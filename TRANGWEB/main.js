@@ -798,9 +798,9 @@ window.currentSubjectData = data;
     </div>
 
     <div class="notice-shoutbox-inputbar">
-        <input type="text" id="txtNoticeChatInput" class="form-control" maxlength="300"
-               placeholder="Nhập tin nhắn trao đổi chung... (Nhấn Enter để gửi)"
-               onkeydown="if(event.key === 'Enter'){ event.preventDefault(); sendNoticePublicChat(); }">
+       <input type="text" id="txtNoticeChatInput" class="form-control" maxlength="2000"
+       placeholder="Nhập tin nhắn trao đổi chung... (Nhấn Enter để gửi)"
+       onkeydown="if(event.key === 'Enter'){ event.preventDefault(); sendNoticePublicChat(); }">
         <button type="button" id="btnSendNoticeChat" class="btn text-white fw-bold px-3 flex-shrink-0"
                 style="background-color: #0f4c81; border-radius: 8px; height: 38px;"
                 onclick="sendNoticePublicChat()">
@@ -8795,4 +8795,33 @@ function formatInstructorEmailWithCopy(rawHtml) {
             </span>
         `;
     });
+}
+function formatNoticeChatMessage(rawText) {
+    if (!rawText) return "";
+    let text = String(rawText).trim();
+
+    // Kiểm tra xem tin nhắn có chứa thẻ HTML không (VD: <div>, <script>, <b>, <marquee>...)
+    let hasHtmlTag = /<[a-z][\s\S]*>/i.test(text);
+
+    if (hasHtmlTag) {
+        // Bọc trong tài liệu HTML gọn nhẹ, nền trong suốt để hòa vào khung chat
+        let iframeDoc = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body { margin: 0; padding: 2px 0; font-family: 'Inter', sans-serif; font-size: 14px; color: #1e293b; background: transparent; overflow-x: auto; }
+</style>
+</head>
+<body>${text}</body>
+</html>`;
+
+        // Escape dấu ngoặc kép để nhét vào thuộc tính srcdoc
+        let safeSrcdoc = iframeDoc.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
+       return `<iframe sandbox="allow-scripts" scrolling="no" srcdoc="${safeSrcdoc}" style="display: inline-block; vertical-align: middle; width: 420px; max-width: 100%; height: 28px; border: none; background: transparent; overflow: hidden;"></iframe>`;
+    }
+
+    // Nếu là tin nhắn chữ bình thường -> escape HTML để hiển thị an toàn
+    return $('<div>').text(text).html();
 }
