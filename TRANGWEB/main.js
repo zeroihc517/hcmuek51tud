@@ -8801,7 +8801,7 @@ function formatNoticeChatMessage(rawText) {
 <body>${text}</body>
 </html>`;
         let safeSrcdoc = iframeDoc.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        return `<iframe sandbox="allow-scripts" scrolling="no" srcdoc="${safeSrcdoc}" style="display: inline-block; vertical-align: middle; width: 340px; max-width: 100%; height: 28px; border: none; background: transparent; overflow: hidden;"></iframe>`;
+        return `<iframe sandbox="allow-scripts" scrolling="no" srcdoc="${safeSrcdoc}" style="display: inline-block; vertical-align: middle; width: 420px; max-width: 100%; height: 28px; border: none; background: transparent; overflow: hidden;"></iframe>`;
     }
 
     // 2. Nếu là tin nhắn thường -> escape HTML rồi tự động biến URL thành link bấm được
