@@ -8530,19 +8530,7 @@ function escapeNoticeChatHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-function formatNoticeChatMessage(rawText) {
-    // 1. Khử mã độc HTML trước
-    let safeText = escapeNoticeChatHtml(rawText);
-
-    // 2. Tự động nhận diện link http:// hoặc https:// và bọc thành thẻ <a>
-    return safeText.replace(/(https?:\/\/[^\s<]+)/gi, function(match) {
-        // Tách dấu câu dính ở cuối link (nếu có) như dấu chấm, phẩy, ngoặc...
-        let cleanUrl = match.replace(/[.,;!?)]+$/, '');
-        let trailing = match.slice(cleanUrl.length);
-        return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color: #0284c7; text-decoration: underline; word-break: break-all;">${cleanUrl}</a>${trailing}`;
-    });
-}
-// Hàm rút gọn thời gian từ "dd/MM/yyyy HH:mm:ss" sang "[HH:mm:ss dd/MM]" giống mẫu
+ // Hàm rút gọn thời gian từ "dd/MM/yyyy HH:mm:ss" sang "[HH:mm:ss dd/MM]" giống mẫu
 function formatNoticeChatTime(rawTime) {
     let str = String(rawTime || '').trim();
     let m = str.match(/(\d{1,2})\/(\d{1,2})\/\d{4}\s+(\d{1,2}:\d{2}:\d{2})/);
@@ -8800,28 +8788,27 @@ function formatNoticeChatMessage(rawText) {
     if (!rawText) return "";
     let text = String(rawText).trim();
 
-    // Kiểm tra xem tin nhắn có chứa thẻ HTML không (VD: <div>, <script>, <b>, <marquee>...)
-    let hasHtmlTag = /<[a-z][\s\S]*>/i.test(text);
-
-    if (hasHtmlTag) {
-        // Bọc trong tài liệu HTML gọn nhẹ, nền trong suốt để hòa vào khung chat
+    // 1. Nếu tin nhắn có chứa thẻ HTML/Script -> chạy trong iframe
+    if (/<[a-z][\s\S]*>/i.test(text)) {
         let iframeDoc = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
 <style>
-  body { margin: 0; padding: 2px 0; font-family: 'Inter', sans-serif; font-size: 14px; color: #1e293b; background: transparent; overflow-x: auto; }
+  body { margin: 0; padding: 2px 0; font-family: 'Inter', sans-serif; font-size: 14px; color: #1e293b; background: transparent; white-space: nowrap; overflow: hidden; }
 </style>
 </head>
 <body>${text}</body>
 </html>`;
-
-        // Escape dấu ngoặc kép để nhét vào thuộc tính srcdoc
         let safeSrcdoc = iframeDoc.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-
-       return `<iframe sandbox="allow-scripts" scrolling="no" srcdoc="${safeSrcdoc}" style="display: inline-block; vertical-align: middle; width: 420px; max-width: 100%; height: 28px; border: none; background: transparent; overflow: hidden;"></iframe>`;
+        return `<iframe sandbox="allow-scripts" scrolling="no" srcdoc="${safeSrcdoc}" style="display: inline-block; vertical-align: middle; width: 340px; max-width: 100%; height: 28px; border: none; background: transparent; overflow: hidden;"></iframe>`;
     }
 
-    // Nếu là tin nhắn chữ bình thường -> escape HTML để hiển thị an toàn
-    return $('<div>').text(text).html();
+    // 2. Nếu là tin nhắn thường -> escape HTML rồi tự động biến URL thành link bấm được
+    let safeText = $('<div>').text(text).html();
+    return safeText.replace(/(https?:\/\/[^\s<]+)/gi, function(url) {
+        let cleanUrl = url.replace(/[.,;!?]+$/, '');
+        let trailing = url.slice(cleanUrl.length);
+        return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color: #0284c7; text-decoration: underline; font-weight: 600;">${cleanUrl}</a>${trailing}`;
+    });
 }
