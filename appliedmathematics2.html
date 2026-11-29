@@ -4901,6 +4901,57 @@
         </div>
     </div>
 </div>
+<!-- MODAL CHỌN TUẦN XUẤT LỊCH HỌC RA EXCEL -->
+<div class="modal fade" id="exportExcelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header text-white" style="background-color: #0f4c81;">
+                <h6 class="modal-title m-0 fw-bold text-uppercase">
+                    <i class="fa-solid fa-file-excel me-2"></i>Chọn tuần xuất Thời khóa biểu (Excel)
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span class="fw-bold text-primary" id="exportExcelSemesterLabel" style="font-size: 14.5px;">
+                        <i class="fa-solid fa-calendar-week me-1"></i> Danh sách các tuần trong học kỳ
+                    </span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary fw-bold" style="border-radius: 50px;" onclick="selectExcelWeeksMode('current')">
+                            Chỉ tuần hiện tại
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success fw-bold" style="border-radius: 50px;" onclick="selectExcelWeeksMode('all')">
+                            Chọn tất cả tuần học
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" style="border-radius: 50px;" onclick="selectExcelWeeksMode('none')">
+                            Bỏ chọn tất cả
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danh sách checkbox các tuần -->
+                <div id="exportExcelWeeksContainer" class="d-flex flex-wrap gap-2 p-3 bg-light border rounded" style="max-height: 320px; overflow-y: auto;">
+                </div>
+
+                <div class="form-check form-switch mt-3">
+                    <input class="form-check-input" type="checkbox" id="cbExportExcelDeadline" checked style="cursor: pointer;">
+                    <label class="form-check-label fw-bold text-dark" for="cbExportExcelDeadline" style="cursor: pointer;">
+                        Kèm theo sheet tổng hợp DEADLINE của học kỳ
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light d-flex justify-content-between align-items-center">
+                <span class="small fw-bold text-muted" id="exportExcelSelectedCount">Đã chọn: 0 tuần</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-light border fw-bold px-4" style="border-radius: 50px;" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn text-white fw-bold px-4 shadow-sm" id="btnConfirmExportExcel" style="background-color: #0f4c81; border-radius: 50px;" onclick="confirmExportHocNhomTKBToExcel()">
+                        <i class="fa-solid fa-download me-2"></i>Xuất file Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <!-- MODAL ĐỔI ẢNH ĐẠI DIỆN -->
 <div class="modal fade" id="changeAvatarModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
