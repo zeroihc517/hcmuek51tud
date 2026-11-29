@@ -4738,430 +4738,686 @@ $(document).ready(function() {
 });
 
 // =========================================================================
-// TÍNH NĂNG: XUẤT THỜI KHÓA BIỂU & DEADLINE RA FILE EXCEL (XLSX) SIÊU ĐẸP
-// CÓ CHỨC NĂNG TỰ ĐỘNG CẬP NHẬT ĐỊNH DẠNG KHI CHỌN "ĐÃ XONG"
+// TÍNH NĂNG: CHỌN TUẦN & XUẤT THỜI KHÓA BIỂU + DEADLINE RA FILE EXCEL (XLSX)
 // =========================================================================
-window.exportHocNhomTKBToExcel = async function(event) {
-    const btn = event.currentTarget || event.target;
-    const originalText = btn.innerHTML;
-    
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang xuất...';
-    btn.disabled = true;
+
+// 1. Mở Modal hỏi người dùng muốn xuất những tuần nào
+window.exportHocNhomTKBToExcel = function(event) {
+    if (typeof updateTkbDetailedView === 'function') updateTkbDetailedView("Xuất Excel");
+
+    const namHoc = $('#namHocSelect').val() || "";
+    const hocKy = $('#hocKySelect').val() || "";
+    const currentWeekVal = $('#weekSelect').val() || "";
+
+    $('#exportExcelSemesterLabel').html(
+        `<i class="fa-solid fa-calendar-week me-1"></i> ${hocKy ? hocKy + ' - ' : ''}${namHoc ? 'Năm học ' + namHoc : 'Tuần hiện tại'}`
+    );
+
+    let weekHtml = '';
+    const weekOptions = $('#weekSelect option').filter(function() {
+        return $(this).val() !== '';
+    });
+
+    if (weekOptions.length > 0) {
+        weekOptions.each(function(idx) {
+            const val = $(this).val();
+            const text = $(this).text().trim();
+            const isBreak = $(this).data('is-break') === true || $(this).attr('data-is-break') === 'true';
+            const isCurrent = (val === currentWeekVal);
+            const parts = text.split('(');
+            const weekLabel = parts[0].trim();
+            const rangeLabel = parts[1] ? '(' + parts[1] : '';
+
+            if (isBreak) {
+                weekHtml += `
+                <div class="form-check border bg-white p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 6px); min-width: 220px; border-color: #fca5a5 !important;">
+                    <input class="form-check-input ms-1 excel-week-cb is-break" type="checkbox"
+                           value="${val}" data-label="${weekLabel}" data-range="${rangeLabel.replace(/[()]/g, '')}" data-is-break="true"
+                           id="excel_wk_${idx}" ${isCurrent ? 'checked' : ''} onchange="updateExportExcelCount()" style="cursor: pointer; border-color: #ef4444;">
+                    <label class="form-check-label ms-2 fw-bold text-danger w-100" for="excel_wk_${idx}" style="font-size: 13px; cursor: pointer;">
+                        ${weekLabel} ${isCurrent ? '<span class="badge bg-danger ms-1" style="font-size:10px;">Đang xem</span>' : ''}
+                        <br><small class="fw-normal">${rangeLabel}</small>
+                    </label>
+                </div>`;
+            } else {
+                weekHtml += `
+                <div class="form-check border bg-white p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 6px); min-width: 220px;">
+                    <input class="form-check-input ms-1 excel-week-cb is-normal border-secondary" type="checkbox"
+                           value="${val}" data-label="${weekLabel}" data-range="${rangeLabel.replace(/[()]/g, '')}" data-is-break="false"
+                           id="excel_wk_${idx}" ${isCurrent ? 'checked' : ''} onchange="updateExportExcelCount()" style="cursor: pointer;">
+                    <label class="form-check-label ms-2 fw-bold text-dark w-100" for="excel_wk_${idx}" style="font-size: 13px; cursor: pointer;">
+                        ${weekLabel} ${isCurrent ? '<span class="badge bg-primary ms-1" style="font-size:10px;">Đang xem</span>' : ''}
+                        <br><small class="text-muted fw-normal">${rangeLabel}</small>
+                    </label>
+                </div>`;
+            }
+        });
+    } else {
+        // Dự phòng nếu chưa chọn học kỳ -> Lấy tuần hiện tại
+        let start = new Date(currentSelectedMonday);
+        let end = new Date(start);
+        end.setDate(end.getDate() + 6);
+        let rangeStr = `${formatDateDDMMYYYY(start)} - ${formatDateDDMMYYYY(end)}`;
+        weekHtml = `
+        <div class="form-check border bg-white p-2 rounded shadow-sm d-flex align-items-center w-100">
+            <input class="form-check-input ms-1 excel-week-cb is-normal border-secondary" type="checkbox"
+                   value="${start.getTime()}" data-label="Tuần hiện tại" data-range="${rangeStr}" data-is-break="false"
+                   id="excel_wk_0" checked onchange="updateExportExcelCount()" style="cursor: pointer;">
+            <label class="form-check-label ms-2 fw-bold text-dark w-100" for="excel_wk_0" style="font-size: 13.5px; cursor: pointer;">
+                Tuần hiện tại <small class="text-muted fw-normal">(${rangeStr})</small>
+            </label>
+        </div>`;
+    }
+
+    $('#exportExcelWeeksContainer').html(weekHtml);
+    updateExportExcelCount();
+    $('#exportExcelModal').modal('show');
+};
+
+window.selectExcelWeeksMode = function(mode) {
+    if (mode === 'current') {
+        const currentVal = $('#weekSelect').val();
+        $('.excel-week-cb').prop('checked', false);
+        $(`.excel-week-cb[value="${currentVal}"]`).prop('checked', true);
+    } else if (mode === 'all') {
+        $('.excel-week-cb.is-normal').prop('checked', true);
+        $('.excel-week-cb.is-break').prop('checked', false);
+    } else {
+        $('.excel-week-cb').prop('checked', false);
+    }
+    updateExportExcelCount();
+};
+
+window.updateExportExcelCount = function() {
+    const count = $('.excel-week-cb:checked').length;
+    $('#exportExcelSelectedCount').text(`Đã chọn: ${count} tuần`);
+};
+
+// 2. Thực thi xuất file Excel: Có Sheet Tổng Hợp (Mục lục bấm nhảy nhanh) + Tự động giãn chiều cao ô
+window.confirmExportHocNhomTKBToExcel = async function() {
+    const selectedWeeks = [];
+    $('.excel-week-cb:checked').each(function() {
+        selectedWeeks.push({
+            mondayMs: parseInt($(this).val(), 10),
+            label: $(this).attr('data-label') || 'TKB',
+            rangeStr: $(this).attr('data-range') || '',
+            isBreak: $(this).attr('data-is-break') === 'true'
+        });
+    });
+
+    if (selectedWeeks.length === 0) {
+        alert("Vui lòng chọn ít nhất 1 tuần để xuất Excel!");
+        return;
+    }
+
+    const includeDeadline = $('#cbExportExcelDeadline').is(':checked');
+    const btn = $('#btnConfirmExportExcel');
+    const originalText = btn.html();
+    btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tạo file...').prop('disabled', true);
 
     try {
-        // 1. Tự động kéo thư viện ExcelJS và FileSaver nếu chưa có
         if (typeof ExcelJS === 'undefined') {
             await $.getScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js");
             await $.getScript("https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js");
         }
 
         const workbook = new ExcelJS.Workbook();
-        
-        // Lấy thông tin chung (Năm học, sinh viên, tuần học...)
-        let namHoc = $('#namHocSelect').val() || ".......";
-        let hocKy = $('#hocKySelect').val() || ".......";
-        let mssv = (currentUser && currentUser.mssv) ? currentUser.mssv : "..........";
-        let tenSV = (currentUser && currentUser.name) ? currentUser.name : "..........";
-        let nganh = (currentUser && currentUser.chuyenNganh) ? currentUser.chuyenNganh : "..............";
+        const namHoc = $('#namHocSelect').val() || ".......";
+        const hocKy = $('#hocKySelect').val() || ".......";
+        const mssv = (currentUser && currentUser.mssv) ? currentUser.mssv : "..........";
+        const tenSV = (currentUser && currentUser.name) ? currentUser.name : "..........";
+        const nganh = (currentUser && currentUser.chuyenNganh) ? currentUser.chuyenNganh : "..............";
 
-        let weekTextRaw = $('#weekSelect option:selected').text() || "";
-        let dateRangeStr = "";
-        let match = weekTextRaw.match(/\((.*?)\)/);
-        if (match) {
-            dateRangeStr = match[1];
-        } else {
-            let start = new Date(currentSelectedMonday);
-            let end = new Date(start);
-            end.setDate(end.getDate() + 6);
-            let pad = n => String(n).padStart(2, '0');
-            dateRangeStr = `${pad(start.getDate())}/${pad(start.getMonth()+1)}/${start.getFullYear()} - ${pad(end.getDate())}/${pad(end.getMonth()+1)}/${end.getFullYear()}`;
-        }
-        let splitDates = dateRangeStr.split(' - ');
-
-        // =====================================================================
-        // SHEET 1: THỜI KHÓA BIỂU (XUẤT THEO TUẦN)
-        // =====================================================================
-        const worksheet = workbook.addWorksheet('ThoiKhoaBieu', {
-            views: [{ showGridLines: false }] 
-        });
-
-        worksheet.columns = [
-            { key: 'tiet', width: 10 },
-            { key: 't2', width: 28 },
-            { key: 't3', width: 28 },
-            { key: 't4', width: 28 },
-            { key: 't5', width: 28 },
-            { key: 't6', width: 28 },
-            { key: 't7', width: 28 },
-            { key: 'cn', width: 28 }
-        ];
-
-        // Tiêu đề TKB
-        worksheet.mergeCells('A1:H1');
-        let titleRow1 = worksheet.getCell('A1');
-        titleRow1.value = `THỜI GIAN BIỂU NĂM HỌC ${namHoc.toUpperCase()} - ${hocKy.toUpperCase()}\n(Từ ngày ${splitDates[0]} đến ngày ${splitDates[1] || dateRangeStr})`;
-        titleRow1.font = { size: 22, bold: true, name: 'Times New Roman', color: { argb: 'FF0F4C81' } }; 
-        titleRow1.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-        worksheet.getRow(1).height = 65;
-
-        // Thông tin SV
-        worksheet.mergeCells('A2:H2');
-        let titleRow2 = worksheet.getCell('A2');
-        titleRow2.value = `Mã số sinh viên: ${mssv}    |    Sinh viên: ${tenSV}    |    Ngành: ${nganh}`;
-        titleRow2.font = { size: 14, italic: true, name: 'Times New Roman', color: { argb: 'FF334155' } };
-        titleRow2.alignment = { horizontal: 'center', vertical: 'middle' };
-        worksheet.getRow(2).height = 30;
-
-        // Header Ngày
-        let headerRow = worksheet.getRow(3);
-        headerRow.height = 40;
-        headerRow.getCell(1).value = "Tiết";
-        for (let i = 2; i <= 8; i++) {
-            headerRow.getCell(i).value = i === 8 ? "Chủ nhật" : `Thứ ${i}`;
-        }
-        headerRow.eachCell((cell) => {
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C81' } };
-            cell.font = { color: { argb: 'FFFFFFFF' }, bold: true, size: 14, name: 'Arial' }; 
-            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-            cell.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
-        });
-
-        // 16 Tiết học
-        for (let i = 1; i <= 16; i++) {
-            let row = worksheet.getRow(i + 3);
-            row.height = 45; 
-            let cellTiet = row.getCell(1);
-            cellTiet.value = i;
-            cellTiet.alignment = { horizontal: 'center', vertical: 'middle' };
-            cellTiet.font = { bold: true, color: { argb: 'FF475569' }, size: 13, name: 'Arial' };
-            cellTiet.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-        }
-
-        // Lưới ô
-        for(let r = 4; r <= 19; r++) {
-            for(let c = 1; c <= 8; c++) {
-                worksheet.getCell(r, c).border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+        const usedSheetNames = new Set(['TongHop', 'DEADLINE']);
+        const makeSafeSheetName = (rawName) => {
+            let clean = String(rawName || 'TKB').replace(/[*?:\\/\[\]]/g, '').trim().substring(0, 28);
+            if (!clean) clean = 'TKB';
+            let finalName = clean;
+            let suffix = 2;
+            while (usedSheetNames.has(finalName)) {
+                finalName = `${clean.substring(0, 25)}_${suffix++}`;
             }
-        }
+            usedSheetNames.add(finalName);
+            return finalName;
+        };
 
-        // Lọc TKB ĐÚNG TUẦN ĐANG XEM
-        let isBreakWeek = $('#weekSelect').find(':selected').data('is-break') === true;
-        let filteredData = globalTkbData.filter(c => {
-            if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return false;
-            if (c.thu < 2 || c.thu > 8 || c.tietBd < 1) return false;
-            let classDateInThisWeek = new Date(currentSelectedMonday); 
-            classDateInThisWeek.setDate(classDateInThisWeek.getDate() + (c.thu - 2));
-            let isRecurring = true; 
-            if (c.ngayBatDau && c.ngayKetThuc) {
-                let s = parseDateString(c.ngayBatDau); let e = parseDateString(c.ngayKetThuc);
-                if (s && e) { let diffDays = (e - s) / (1000 * 60 * 60 * 24); if (diffDays <= 7) isRecurring = false; }
-            }
-            if (isBreakWeek && isRecurring) return false;
-            if (c.ngayBatDau && c.ngayKetThuc) {
-                let startDate = parseDateString(c.ngayBatDau); let endDate = parseDateString(c.ngayKetThuc);
-                if (startDate && endDate) { if (classDateInThisWeek < startDate || classDateInThisWeek > endDate) return false; }
-            } 
-            if (c.ngayNgoaiLe && c.ngayNgoaiLe.trim() !== "") {
-                let skipDates = c.ngayNgoaiLe.split(',').map(d => d.trim()); 
-                let formattedClassDate = formatDateDDMMYYYY(classDateInThisWeek);
-                if (skipDates.includes(formattedClassDate)) return false; 
-            }
-            return true; 
-        });
-
-        // Điền TKB
-        let cellOccupancy = {}; 
-        let mergeRanges = [];
-
-        filteredData.sort((a,b) => a.tietBd - b.tietBd).forEach(c => {
-            let startRow = c.tietBd + 3;
-            let endRow = startRow + (parseInt(c.soTiet) || 1) - 1;
-            if (endRow > 19) endRow = 19; 
-            let col = c.thu;
-
-            let rawHinhThuc = c.hinhThuc || ""; 
-            let extLink = checkAndExtractUrl(rawHinhThuc); 
-            let displayHinhThuc = extLink ? rawHinhThuc.replace(extLink, '').trim() : rawHinhThuc.trim();
-
-            let richTextContent = [];
-            let timeStr = c.thoiGian ? c.thoiGian : `[Tiết ${c.tietBd}-${c.tietBd + parseInt(c.soTiet || 1) - 1}]`;
-            richTextContent.push({ text: timeStr + '\n', font: { color: { argb: 'FFDC2626' }, bold: true, name: 'Arial', size: 12 } });
-            
-            if (displayHinhThuc) {
-                richTextContent.push({ text: displayHinhThuc + '\n', font: { color: { argb: 'FF0284C7' }, bold: true, name: 'Arial', size: 12 } });
-            }
-            richTextContent.push({ text: c.mon + '\n', font: { color: { argb: 'FF1E293B' }, bold: true, name: 'Arial', size: 12 } });
-
-            if (c.phong && c.phong.trim() !== "" && c.phong.trim() !== "-") {
-                richTextContent.push({ text: `Phòng: ${c.phong}\n`, font: { color: { argb: 'FF334155' }, italic: true, name: 'Arial', size: 11 } });
-            }
-            if (c.gv && c.gv.trim() !== "" && c.gv.trim() !== "-") {
-                richTextContent.push({ text: `GV: ${c.gv}`, font: { color: { argb: 'FF334155' }, name: 'Arial', size: 11 } });
-            }
-
-            let targetCell = worksheet.getCell(startRow, col);
-            let isOccupied = false;
-            for(let r = startRow; r <= endRow; r++) { if(cellOccupancy[`${r}_${col}`]) isOccupied = true; }
-
-            if (isOccupied) {
-                let oldRichText = targetCell.value.richText ? [...targetCell.value.richText] : [];
-                oldRichText.push({ text: '\n\n--- TRÙNG LỊCH ---\n\n', font: { color: { argb: 'FFFF0000' }, bold: true, name: 'Arial', size: 13 } });
-                targetCell.value = { richText: oldRichText.concat(richTextContent) };
-                
-                let currentRow = worksheet.getRow(startRow);
-                currentRow.height = (currentRow.height || 45) + 85; 
-            } else {
-                for(let r = startRow; r <= endRow; r++) cellOccupancy[`${r}_${col}`] = true;
-
-                let argbColor = 'FFFFFFFF';
-                let autoColor = c.color;
-                const locUF = displayHinhThuc.toUpperCase();
-                if (locUF.includes("AN DƯƠNG VƯƠNG") || locUF.includes("ADV")) autoColor = "#e0f2fe";
-                else if (locUF.includes("LÊ VĂN SỸ") || locUF.includes("LVS")) autoColor = "#e6f9ef";
-                else if (locUF.includes("LẠC LONG QUÂN") || locUF.includes("LLQ")) autoColor = "#fff3e0";
-                else if (locUF.includes("LÊ THỊ RIÊNG") || locUF.includes("CVLTR") || locUF.includes("NTD.PHU THO")) autoColor = "#fef9c3";
-                else if (locUF.includes("ONLINE") || locUF.includes("HỌP")) autoColor = "#f3e8ff";
-                else if (locUF.includes("PHÂN HIỆU LONG AN") || locUF.includes("PHLA")) autoColor = "#fff5fb";
-                
-                if (autoColor && autoColor.startsWith('#')) {
-                    argbColor = 'FF' + autoColor.substring(1).toUpperCase(); 
+        // Hàm ước lượng chiều cao cần thiết cho 1 ô richText (tránh bị cắt chữ ở ô 1 tiết)
+        const calcRequiredCellHeight = (richTextArr, charsPerLine = 22) => {
+            const fullText = (richTextArr || []).map(item => item.text || '').join('');
+            const lines = fullText.split('\n');
+            let totalVisualLines = 0;
+            lines.forEach(line => {
+                const len = line.trim().length;
+                if (len === 0) {
+                    totalVisualLines += 0.5;
+                } else {
+                    totalVisualLines += Math.ceil(len / charsPerLine);
                 }
+            });
+            return Math.max(45, Math.ceil(totalVisualLines * 19 + 16));
+        };
 
-                if (startRow !== endRow) mergeRanges.push([startRow, col, endRow, col]);
-                
-                targetCell.value = { richText: richTextContent };
-                targetCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argbColor } };
+        const ensureRowSpanHeight = (worksheet, startRow, endRow, richTextArr) => {
+            const requiredHeight = calcRequiredCellHeight(richTextArr, 22);
+            let currentTotal = 0;
+            for (let r = startRow; r <= endRow; r++) {
+                currentTotal += (worksheet.getRow(r).height || 45);
             }
-
-            targetCell.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
-        });
-
-        mergeRanges.forEach(range => {
-            try { worksheet.mergeCells(range[0], range[1], range[2], range[3]); } catch(e) {}
-        });
+            if (requiredHeight > currentTotal) {
+                const extraPerRow = Math.ceil((requiredHeight - currentTotal) / (endRow - startRow + 1));
+                for (let r = startRow; r <= endRow; r++) {
+                    const rowObj = worksheet.getRow(r);
+                    rowObj.height = (rowObj.height || 45) + extraPerRow;
+                }
+            }
+        };
 
         // =====================================================================
-        // SHEET 2: DEADLINE (XUẤT FULL HỌC KỲ VÀ CÓ AUTO-UPDATE BẰNG DROPDOWN)
+        // SHEET 0: TỔNG HỢP (MỤC LỤC NHẤN NHẢY NHANH QUA CÁC TUẦN)
         // =====================================================================
-        const wsDeadline = workbook.addWorksheet('DEADLINE', {
+        const wsSummary = workbook.addWorksheet('TongHop', {
             views: [{ showGridLines: false }]
         });
-        
-        wsDeadline.columns = [
+        wsSummary.columns = [
             { key: 'stt', width: 8 },
-            { key: 'title', width: 45 },
-            { key: 'time', width: 35 },
-            { key: 'tag', width: 25 },
-            { key: 'link', width: 30 },
-            { key: 'status', width: 20 } // Cột F: Trạng thái
+            { key: 'week', width: 24 },
+            { key: 'range', width: 30 },
+            { key: 'sessions', width: 18 },
+            { key: 'link', width: 24 }
         ];
-        
-        wsDeadline.mergeCells('A1:F1');
-        let dlTitle1 = wsDeadline.getCell('A1');
-        dlTitle1.value = `TỔNG HỢP DEADLINE & SỰ KIỆN\nNĂM HỌC ${namHoc.toUpperCase()} - ${hocKy.toUpperCase()}`;
-        dlTitle1.font = { size: 18, bold: true, name: 'Times New Roman', color: { argb: 'FFDC2626' } }; // Màu đỏ cảnh báo
-        dlTitle1.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-        wsDeadline.getRow(1).height = 55;
-        
-        wsDeadline.mergeCells('A2:F2');
-        let dlTitle2 = wsDeadline.getCell('A2');
-        dlTitle2.value = `Mã số sinh viên: ${mssv}    |    Sinh viên: ${tenSV}    |    Ngành: ${nganh}`;
-        dlTitle2.font = { size: 13, italic: true, name: 'Times New Roman', color: { argb: 'FF334155' } };
-        dlTitle2.alignment = { horizontal: 'center', vertical: 'middle' };
-        wsDeadline.getRow(2).height = 30;
-        
-        // Header Bảng Deadline
-        let dlHeader = wsDeadline.getRow(3);
-        dlHeader.height = 35;
-        dlHeader.values = { stt: 'STT', title: 'Tên công việc / Bài tập', time: 'Thời gian diễn ra', tag: 'Hình thức / Phân loại', link: 'Liên kết đính kèm', status: 'Trạng thái' };
-        dlHeader.eachCell((cell) => {
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE61D4A' } }; // Đỏ tươi
-            cell.font = { color: { argb: 'FFFFFFFF' }, bold: true, size: 13, name: 'Arial' };
+
+        wsSummary.mergeCells('A1:E1');
+        const sumTitle1 = wsSummary.getCell('A1');
+        sumTitle1.value = `TỔNG HỢP THỜI KHÓA BIỂU\n${hocKy.toUpperCase()} - NĂM HỌC ${namHoc.toUpperCase()}`;
+        sumTitle1.font = { size: 18, bold: true, name: 'Times New Roman', color: { argb: 'FF0F4C81' } };
+        sumTitle1.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        wsSummary.getRow(1).height = 55;
+
+        wsSummary.mergeCells('A2:E2');
+        const sumTitle2 = wsSummary.getCell('A2');
+        sumTitle2.value = `MSSV: ${mssv}    |    Sinh viên: ${tenSV}    |    Ngành: ${nganh}`;
+        sumTitle2.font = { size: 13, italic: true, name: 'Times New Roman', color: { argb: 'FF334155' } };
+        sumTitle2.alignment = { horizontal: 'center', vertical: 'middle' };
+        wsSummary.getRow(2).height = 28;
+
+        const sumHeader = wsSummary.getRow(3);
+        sumHeader.height = 34;
+        sumHeader.values = { stt: 'STT', week: 'Tuần học', range: 'Thời gian', sessions: 'Số buổi học', link: 'Truy cập nhanh' };
+        sumHeader.eachCell((cell) => {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C81' } };
+            cell.font = { color: { argb: 'FFFFFFFF' }, bold: true, size: 12, name: 'Arial' };
             cell.alignment = { horizontal: 'center', vertical: 'middle' };
             cell.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
         });
-        
-        // Tính toán khoảng thời gian của cả Học kỳ
-        let semesterStartTime = null;
-        let semesterEndTime = null;
-        if (typeof globalConfigHK !== 'undefined') {
-            let config = globalConfigHK.find(item => item[0] === $('#namHocSelect').val() && item[1] === $('#hocKySelect').val());
-            if (config) {
-                let sDate = parseDateString(config[2]); 
-                let numAcademicWeeks = parseInt(config[3]); 
-                let breakWeeksCount = (config[4] || "").split(',').filter(w => w.trim() !== "").length;
-                if (sDate && numAcademicWeeks) {
-                    let startMon = getMondayOfDate(sDate);
-                    semesterStartTime = startMon.getTime();
-                    let endSun = new Date(startMon);
-                    endSun.setDate(endSun.getDate() + ((numAcademicWeeks + breakWeeksCount) * 7) - 1);
-                    endSun.setHours(23, 59, 59, 999);
-                    semesterEndTime = endSun.getTime();
-                }
+
+        const summaryEntries = [];
+
+        // =====================================================================
+        // TẠO SHEET THỜI KHÓA BIỂU CHO TỪNG TUẦN ĐÃ CHỌN
+        // =====================================================================
+        selectedWeeks.forEach((wk) => {
+            const weekMonday = new Date(wk.mondayMs);
+            weekMonday.setHours(0, 0, 0, 0);
+
+            let dateRangeStr = wk.rangeStr;
+            if (!dateRangeStr) {
+                let endSun = new Date(weekMonday);
+                endSun.setDate(endSun.getDate() + 6);
+                dateRangeStr = `${formatDateDDMMYYYY(weekMonday)} - ${formatDateDDMMYYYY(endSun)}`;
             }
-        }
-        
-        let virtualDeadlines = [];
-        if (typeof globalTkbData !== 'undefined') {
-            globalTkbData.forEach(c => {
-                if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
-                    let durationStr = (c.ngayBatDau && c.ngayKetThuc && c.ngayBatDau !== c.ngayKetThuc) ? `Từ ${c.ngayBatDau} đến ${c.ngayKetThuc}` : (c.ngayBatDau || "Chưa rõ");
-                    virtualDeadlines.push({ title: c.mon, duration: durationStr, tag: c.hinhThuc, emoji: "🌐", dateStart: c.ngayBatDau || "", dateEnd: c.ngayKetThuc || "", sheetRowIndex: c.sheetRowIndex, isSystem: c.isSystem, isVirtualVLE: true });
-                }
+            const splitDates = dateRangeStr.split(' - ');
+
+            const sheetName = makeSafeSheetName(wk.label);
+            const worksheet = workbook.addWorksheet(sheetName, {
+                views: [{ showGridLines: false }]
             });
-        }
-        let combinedDeadlineData = [...(globalDeadlineData || []), ...virtualDeadlines];
-        
-        let filteredDeadlines = combinedDeadlineData.filter(d => {
-            if (d.isVirtualVLE && (!d.dateStart || !d.dateEnd)) return true;
-            let sDate = parseDateString(d.dateStart);
-            let eDate = parseDateString(d.dateEnd);
-            let sTime = sDate ? sDate.getTime() : null;
-            let eTime = eDate ? eDate.getTime() : null;
-            
-            if (!sTime && !eTime) return true; 
-            if (semesterStartTime && semesterEndTime) {
-                if (sTime && eTime) return sTime <= semesterEndTime && eTime >= semesterStartTime;
-                if (sTime) return sTime <= semesterEndTime;
-                if (eTime) return eTime >= semesterStartTime;
+
+            // 9 cột: Buổi (A) -> Tiết (B) -> Thứ 2..CN (C..I)
+            worksheet.columns = [
+                { key: 'buoi', width: 15 },
+                { key: 'tiet', width: 9 },
+                { key: 't2', width: 28 },
+                { key: 't3', width: 28 },
+                { key: 't4', width: 28 },
+                { key: 't5', width: 28 },
+                { key: 't6', width: 28 },
+                { key: 't7', width: 28 },
+                { key: 'cn', width: 28 }
+            ];
+
+            // Tiêu đề TKB
+            worksheet.mergeCells('A1:I1');
+            const titleRow1 = worksheet.getCell('A1');
+            titleRow1.value = `THỜI GIAN BIỂU ${wk.label.toUpperCase()} - ${hocKy.toUpperCase()} - NĂM HỌC ${namHoc.toUpperCase()}\n(Từ ngày ${splitDates[0]} đến ngày ${splitDates[1] || dateRangeStr})`;
+            titleRow1.font = { size: 20, bold: true, name: 'Times New Roman', color: { argb: 'FF0F4C81' } };
+            titleRow1.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            worksheet.getRow(1).height = 65;
+
+            // Thông tin SV + Nút quay lại Sheet Tổng hợp ở ô I2
+            worksheet.mergeCells('A2:H2');
+            const titleRow2 = worksheet.getCell('A2');
+            titleRow2.value = `Mã số sinh viên: ${mssv}    |    Sinh viên: ${tenSV}    |    Ngành: ${nganh}`;
+            titleRow2.font = { size: 14, italic: true, name: 'Times New Roman', color: { argb: 'FF334155' } };
+            titleRow2.alignment = { horizontal: 'center', vertical: 'middle' };
+
+            const backCell = worksheet.getCell('I2');
+            backCell.value = { text: '⬅ Về Tổng hợp', hyperlink: "#'TongHop'!A1" };
+            backCell.font = { size: 12, bold: true, underline: true, name: 'Arial', color: { argb: 'FF0F4C81' } };
+            backCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            backCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+            worksheet.getRow(2).height = 30;
+
+            // Header cột (Hàng 3)
+            const headerRow = worksheet.getRow(3);
+            headerRow.height = 44;
+            headerRow.getCell(1).value = "Buổi";
+            headerRow.getCell(2).value = "Tiết";
+            for (let thu = 2; thu <= 8; thu++) {
+                let d = new Date(weekMonday);
+                d.setDate(d.getDate() + (thu - 2));
+                let dayLabel = thu === 8 ? "Chủ nhật" : `Thứ ${thu}`;
+                headerRow.getCell(thu + 1).value = `${dayLabel}\n(${formatShort(d)})`;
             }
-            return true;
+            headerRow.eachCell((cell) => {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C81' } };
+                cell.font = { color: { argb: 'FFFFFFFF' }, bold: true, size: 13, name: 'Arial' };
+                cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                cell.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+            });
+
+            // 16 Tiết học (Cột B: Hàng 4 -> 19)
+            for (let i = 1; i <= 16; i++) {
+                let row = worksheet.getRow(i + 3);
+                row.height = 45;
+                let cellTiet = row.getCell(2);
+                cellTiet.value = i;
+                cellTiet.alignment = { horizontal: 'center', vertical: 'middle' };
+                cellTiet.font = { bold: true, color: { argb: 'FF475569' }, size: 13, name: 'Arial' };
+                cellTiet.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+            }
+
+            // Kẻ viền lưới ô (Cột A -> I, Hàng 4 -> 19)
+            for (let r = 4; r <= 19; r++) {
+                for (let c = 1; c <= 9; c++) {
+                    worksheet.getCell(r, c).border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+                }
+            }
+
+            // Gộp và định dạng Cột Buổi (Cột A): 1-6 Sáng, 7-12 Chiều, 13-16 Tối
+            const sessions = [
+                { range: 'A4:A9',   cell: 'A4',  label: 'Buổi sáng',  bg: 'FFFEF9C3', fg: 'FF854D0E' },
+                { range: 'A10:A15', cell: 'A10', label: 'Buổi chiều', bg: 'FFE0F2FE', fg: 'FF0369A1' },
+                { range: 'A16:A19', cell: 'A16', label: 'Buổi tối',   bg: 'FFEDE9FE', fg: 'FF5B21B6' }
+            ];
+            sessions.forEach((s) => {
+                worksheet.mergeCells(s.range);
+                const c = worksheet.getCell(s.cell);
+                c.value = s.label;
+                c.font = { bold: true, size: 13, name: 'Arial', color: { argb: s.fg } };
+                c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: s.bg } };
+                c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            });
+
+            // Lọc lịch học của đúng tuần này
+            const filteredData = globalTkbData.filter(c => {
+                if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return false;
+                if (c.thu < 2 || c.thu > 8 || c.tietBd < 1) return false;
+                let classDateInThisWeek = new Date(weekMonday);
+                classDateInThisWeek.setDate(classDateInThisWeek.getDate() + (c.thu - 2));
+                let isRecurring = true;
+                if (c.ngayBatDau && c.ngayKetThuc) {
+                    let s = parseDateString(c.ngayBatDau);
+                    let e = parseDateString(c.ngayKetThuc);
+                    if (s && e) {
+                        let diffDays = (e - s) / (1000 * 60 * 60 * 24);
+                        if (diffDays <= 7) isRecurring = false;
+                    }
+                }
+                if (wk.isBreak && isRecurring) return false;
+                if (c.ngayBatDau && c.ngayKetThuc) {
+                    let startDate = parseDateString(c.ngayBatDau);
+                    let endDate = parseDateString(c.ngayKetThuc);
+                    if (startDate && endDate) {
+                        if (classDateInThisWeek < startDate || classDateInThisWeek > endDate) return false;
+                    }
+                }
+                if (c.ngayNgoaiLe && c.ngayNgoaiLe.trim() !== "") {
+                    let skipDates = c.ngayNgoaiLe.split(',').map(d => d.trim());
+                    let formattedClassDate = formatDateDDMMYYYY(classDateInThisWeek);
+                    if (skipDates.includes(formattedClassDate)) return false;
+                }
+                return true;
+            });
+
+            // Ghi nhận thông tin để đổ vào Sheet Tổng hợp
+            summaryEntries.push({
+                label: wk.label,
+                rangeStr: dateRangeStr,
+                count: filteredData.length,
+                sheetName: sheetName,
+                isBreak: wk.isBreak
+            });
+
+            // Điền môn học vào lưới + Tự động mở rộng chiều cao hàng nếu nội dung dài
+            let cellOccupancy = {};
+            let mergeRanges = [];
+
+            filteredData.sort((a, b) => a.tietBd - b.tietBd).forEach(c => {
+                let startRow = c.tietBd + 3;
+                let endRow = startRow + (parseInt(c.soTiet) || 1) - 1;
+                if (endRow > 19) endRow = 19;
+                let col = c.thu + 1;
+
+                let rawHinhThuc = c.hinhThuc || "";
+                let extLink = checkAndExtractUrl(rawHinhThuc);
+                let displayHinhThuc = extLink ? rawHinhThuc.replace(extLink, '').trim() : rawHinhThuc.trim();
+
+                let richTextContent = [];
+                let timeStr = c.thoiGian ? c.thoiGian : `[Tiết ${c.tietBd}-${c.tietBd + parseInt(c.soTiet || 1) - 1}]`;
+                richTextContent.push({ text: timeStr + '\n', font: { color: { argb: 'FFDC2626' }, bold: true, name: 'Arial', size: 12 } });
+
+                if (displayHinhThuc) {
+                    richTextContent.push({ text: displayHinhThuc + '\n', font: { color: { argb: 'FF0284C7' }, bold: true, name: 'Arial', size: 12 } });
+                }
+                richTextContent.push({ text: c.mon + '\n', font: { color: { argb: 'FF1E293B' }, bold: true, name: 'Arial', size: 12 } });
+
+                if (c.phong && c.phong.trim() !== "" && c.phong.trim() !== "-") {
+                    richTextContent.push({ text: `Phòng: ${c.phong}\n`, font: { color: { argb: 'FF334155' }, italic: true, name: 'Arial', size: 11 } });
+                }
+                if (c.gv && c.gv.trim() !== "" && c.gv.trim() !== "-") {
+                    richTextContent.push({ text: `GV: ${c.gv}`, font: { color: { argb: 'FF334155' }, name: 'Arial', size: 11 } });
+                }
+
+                let targetCell = worksheet.getCell(startRow, col);
+                let isOccupied = false;
+                for (let r = startRow; r <= endRow; r++) {
+                    if (cellOccupancy[`${r}_${col}`]) isOccupied = true;
+                }
+
+                if (isOccupied) {
+                    let oldRichText = (targetCell.value && targetCell.value.richText) ? [...targetCell.value.richText] : [];
+                    oldRichText.push({ text: '\n--- TRÙNG LỊCH ---\n', font: { color: { argb: 'FFFF0000' }, bold: true, name: 'Arial', size: 12 } });
+                    const combinedRichText = oldRichText.concat(richTextContent);
+                    targetCell.value = { richText: combinedRichText };
+                    ensureRowSpanHeight(worksheet, startRow, endRow, combinedRichText);
+                } else {
+                    for (let r = startRow; r <= endRow; r++) cellOccupancy[`${r}_${col}`] = true;
+
+                    let argbColor = 'FFFFFFFF';
+                    let autoColor = c.color;
+                    const locUF = displayHinhThuc.toUpperCase();
+                    if (locUF.includes("AN DƯƠNG VƯƠNG") || locUF.includes("ADV")) autoColor = "#e0f2fe";
+                    else if (locUF.includes("LÊ VĂN SỸ") || locUF.includes("LVS")) autoColor = "#e6f9ef";
+                    else if (locUF.includes("LẠC LONG QUÂN") || locUF.includes("LLQ")) autoColor = "#fff3e0";
+                    else if (locUF.includes("LÊ THỊ RIÊNG") || locUF.includes("CVLTR") || locUF.includes("NTD.PHU THO")) autoColor = "#fef9c3";
+                    else if (locUF.includes("ONLINE") || locUF.includes("HỌP")) autoColor = "#f3e8ff";
+                    else if (locUF.includes("PHÂN HIỆU LONG AN") || locUF.includes("PHLA")) autoColor = "#fff5fb";
+
+                    if (autoColor && autoColor.startsWith('#')) {
+                        argbColor = 'FF' + autoColor.substring(1).toUpperCase();
+                    }
+
+                    if (startRow !== endRow) mergeRanges.push([startRow, col, endRow, col]);
+
+                    targetCell.value = { richText: richTextContent };
+                    targetCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argbColor } };
+
+                    // Tự động giãn chiều cao hàng cho ô 1 tiết (hoặc ô nhiều tiết bị tràn chữ)
+                    ensureRowSpanHeight(worksheet, startRow, endRow, richTextContent);
+                }
+
+                targetCell.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
+            });
+
+            mergeRanges.forEach(range => {
+                try { worksheet.mergeCells(range[0], range[1], range[2], range[3]); } catch (e) {}
+            });
         });
-        
-        let completedList = getCompletedDeadlines();
-        let currentMaxRow = 4;
-
-        if (filteredDeadlines.length === 0) {
-            let emptyRow = wsDeadline.addRow({ title: 'Không có deadline hoặc sự kiện nào trong học kỳ này.' });
-            wsDeadline.mergeCells(`B4:F4`);
-            emptyRow.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
-            emptyRow.getCell(2).font = { italic: true, color: { argb: 'FF94A3B8' } };
-            emptyRow.height = 40;
-        } else {
-            // Sắp xếp ưu tiên: Chưa xong lên trên, sau đó xếp theo thời gian
-            filteredDeadlines.sort((a, b) => {
-                let isDoneA = completedList.includes(getDlKey(a)) ? 1 : 0;
-                let isDoneB = completedList.includes(getDlKey(b)) ? 1 : 0;
-                if (isDoneA !== isDoneB) return isDoneA - isDoneB;
-                
-                let timeA = parseDateString(a.dateStart) ? parseDateString(a.dateStart).getTime() : 0;
-                let timeB = parseDateString(b.dateStart) ? parseDateString(b.dateStart).getTime() : 0;
-                return timeA - timeB;
-            }).forEach((d, idx) => {
-                let isDone = completedList.includes(getDlKey(d));
-                let statusText = isDone ? "Đã xong" : "Chưa làm";
-                
-                let cleanTitle = d.title || "";
-                let extLinkTitle = checkAndExtractUrl(cleanTitle);
-                if (extLinkTitle) cleanTitle = cleanTitle.replace(extLinkTitle, '').trim();
-                cleanTitle = cleanTitle.replace(/^([a-zA-Z0-9_\.]+)\s*-\s*/, '').trim();
-                let fullTitle = `${d.emoji || '📌'} ${cleanTitle}`;
-                
-                let rawTag = d.tag || "";
-                let extLinkTag = checkAndExtractUrl(rawTag);
-                let cleanTag = rawTag;
-                if (extLinkTag) cleanTag = cleanTag.replace(extLinkTag, '').trim();
-                if (cleanTag === "") cleanTag = "Nhiệm vụ";
-                
-                let finalLink = extLinkTitle || extLinkTag || "";
-                let linkObj = finalLink ? { text: 'Mở liên kết', hyperlink: finalLink } : '-';
-                
-                let row = wsDeadline.addRow({
-                    stt: idx + 1,
-                    title: fullTitle,
-                    time: d.duration || d.dateStart || '-',
-                    tag: cleanTag,
-                    link: linkObj,
-                    status: statusText
-                });
-                row.height = 35;
-                currentMaxRow++;
-                
-                row.eachCell((cell, colNum) => {
-                    cell.alignment = { vertical: 'middle', horizontal: colNum === 2 ? 'left' : 'center', wrapText: true };
-                    cell.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
-                    
-                    // Thiết lập cơ bản (Sẽ bị ghi đè bởi Conditional Formatting bên dưới khi status thay đổi)
-                    if (colNum === 2) cell.font = { bold: true, size: 12, color: { argb: 'FF1E293B' } }; 
-                    if (colNum === 3) cell.font = { bold: true, size: 12, color: { argb: 'FFDC2626' } };
-                    if (colNum === 4) cell.font = { size: 12, color: { argb: 'FF475569' } };
-                    if (colNum === 5) cell.font = { size: 12, color: { argb: finalLink ? 'FF0284C7' : 'FF94A3B8' }, underline: !!finalLink };
-                    if (colNum === 6) {
-                        cell.font = { bold: true, size: 12, color: { argb: 'FFE61D4A' } }; // Mặc định là đỏ
-                        
-                        // TẠO DROPDOWN CHỌN TRẠNG THÁI NGAY BÊN TRONG EXCEL
-                        cell.dataValidation = {
-                            type: 'list',
-                            allowBlank: false,
-                            formulae: ['"Đã xong,Chưa làm"']
-                        };
-                    }
-                    
-                    if (idx % 2 !== 0) {
-                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-                    } 
-                });
-            });
-
-            // =====================================================================
-            // ÁP DỤNG CONDITIONAL FORMATTING (ĐỊNH DẠNG TỰ ĐỘNG BẰNG HÀM EXCEL)
-            // =====================================================================
-            let rowLimit = currentMaxRow - 1;
-
-            // 1. Nếu Trạng thái (Cột F) là "Đã xong" -> Cả hàng đổi màu nền xám nhạt
-            wsDeadline.addConditionalFormatting({
-                ref: `A4:F${rowLimit}`,
-                rules: [{
-                    type: 'expression',
-                    formulae: ['$F4="Đã xong"'],
-                    style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFF1F5F9' } } }
-                }]
-            });
-
-            // 2. Nếu Trạng thái là "Đã xong" -> Tên công việc (Cột B) bị gạch ngang và đổi màu xám mờ
-            wsDeadline.addConditionalFormatting({
-                ref: `B4:B${rowLimit}`,
-                rules: [{
-                    type: 'expression',
-                    formulae: ['$F4="Đã xong"'],
-                    style: { font: { strike: true, color: { argb: 'FF94A3B8' } } }
-                }]
-            });
-
-            // 3. Tự động đổi màu chữ cho chính Cột Trạng thái (Cột F)
-            wsDeadline.addConditionalFormatting({
-                ref: `F4:F${rowLimit}`,
-                rules: [
-                    { 
-                        type: 'cellIs', operator: 'equal', formulae: ['"Đã xong"'], 
-                        style: { font: { color: { argb: 'FF16A34A' }, bold: true } } // Đã xong -> Màu xanh lá
-                    },
-                    { 
-                        type: 'cellIs', operator: 'equal', formulae: ['"Chưa làm"'], 
-                        style: { font: { color: { argb: 'FFE61D4A' }, bold: true } } // Chưa làm -> Màu đỏ
-                    }
-                ]
-            });
-        }
 
         // =====================================================================
-        // LƯU FILE
+        // ĐỔ DỮ LIỆU & LINK NHẢY NHANH VÀO SHEET TỔNG HỢP
         // =====================================================================
-        let weekText = "Tuan_Hien_Tai";
-        if (dateRangeStr) {
-            weekText = dateRangeStr.replace(/\//g, '').replace(/\s-\s/g, '_');
+        summaryEntries.forEach((entry, idx) => {
+            const row = wsSummary.addRow({
+                stt: idx + 1,
+                week: entry.label,
+                range: entry.rangeStr,
+                sessions: entry.isBreak && entry.count === 0 ? 'Nghỉ lễ' : `${entry.count} buổi`,
+                link: { text: 'Xem lịch tuần →', hyperlink: `#'${entry.sheetName}'!A1` }
+            });
+            row.height = 30;
+            row.eachCell((cell, colNum) => {
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+                if (idx % 2 !== 0) {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+                }
+                if (colNum === 2) cell.font = { bold: true, size: 12, name: 'Arial', color: { argb: entry.isBreak ? 'FFDC2626' : 'FF0F4C81' } };
+                else if (colNum === 5) cell.font = { bold: true, underline: true, size: 12, name: 'Arial', color: { argb: 'FF0284C7' } };
+                else cell.font = { size: 12, name: 'Arial', color: { argb: 'FF334155' } };
+            });
+        });
+
+        // =====================================================================
+        // SHEET DEADLINE (NẾU NGƯỜI DÙNG TICK CHỌN)
+        // =====================================================================
+        if (includeDeadline) {
+            // Thêm 1 dòng link nhanh sang DEADLINE ở cuối Sheet Tổng hợp
+            const dlSumRow = wsSummary.addRow({
+                stt: '📌',
+                week: 'DEADLINE HỌC KỲ',
+                range: `${hocKy} (${namHoc})`,
+                sessions: 'Tổng hợp',
+                link: { text: 'Mở bảng Deadline →', hyperlink: "#'DEADLINE'!A1" }
+            });
+            dlSumRow.height = 32;
+            dlSumRow.eachCell((cell, colNum) => {
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1F2' } };
+                cell.border = { top: { style: 'thin', color: { argb: 'FFFECDD3' } }, left: { style: 'thin', color: { argb: 'FFFECDD3' } }, bottom: { style: 'thin', color: { argb: 'FFFECDD3' } }, right: { style: 'thin', color: { argb: 'FFFECDD3' } } };
+                if (colNum === 5) cell.font = { bold: true, underline: true, size: 12, name: 'Arial', color: { argb: 'FFE61D4A' } };
+                else cell.font = { bold: true, size: 12, name: 'Arial', color: { argb: 'FFBE123C' } };
+            });
+
+            const wsDeadline = workbook.addWorksheet('DEADLINE', {
+                views: [{ showGridLines: false }]
+            });
+
+            wsDeadline.columns = [
+                { key: 'stt', width: 8 },
+                { key: 'title', width: 45 },
+                { key: 'time', width: 35 },
+                { key: 'tag', width: 25 },
+                { key: 'link', width: 30 },
+                { key: 'status', width: 20 }
+            ];
+
+            wsDeadline.mergeCells('A1:F1');
+            let dlTitle1 = wsDeadline.getCell('A1');
+            dlTitle1.value = `TỔNG HỢP DEADLINE & SỰ KIỆN\nNĂM HỌC ${namHoc.toUpperCase()} - ${hocKy.toUpperCase()}`;
+            dlTitle1.font = { size: 18, bold: true, name: 'Times New Roman', color: { argb: 'FFDC2626' } };
+            dlTitle1.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            wsDeadline.getRow(1).height = 55;
+
+            wsDeadline.mergeCells('A2:E2');
+            let dlTitle2 = wsDeadline.getCell('A2');
+            dlTitle2.value = `Mã số sinh viên: ${mssv}    |    Sinh viên: ${tenSV}    |    Ngành: ${nganh}`;
+            dlTitle2.font = { size: 13, italic: true, name: 'Times New Roman', color: { argb: 'FF334155' } };
+            dlTitle2.alignment = { horizontal: 'center', vertical: 'middle' };
+
+            const dlBackCell = wsDeadline.getCell('F2');
+            dlBackCell.value = { text: '⬅ Về Tổng hợp', hyperlink: "#'TongHop'!A1" };
+            dlBackCell.font = { size: 12, bold: true, underline: true, name: 'Arial', color: { argb: 'FF0F4C81' } };
+            dlBackCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            dlBackCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+            wsDeadline.getRow(2).height = 30;
+
+            let dlHeader = wsDeadline.getRow(3);
+            dlHeader.height = 35;
+            dlHeader.values = { stt: 'STT', title: 'Tên công việc / Bài tập', time: 'Thời gian diễn ra', tag: 'Hình thức / Phân loại', link: 'Liên kết đính kèm', status: 'Trạng thái' };
+            dlHeader.eachCell((cell) => {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE61D4A' } };
+                cell.font = { color: { argb: 'FFFFFFFF' }, bold: true, size: 13, name: 'Arial' };
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+            });
+
+            let semesterStartTime = null;
+            let semesterEndTime = null;
+            if (typeof globalConfigHK !== 'undefined') {
+                let config = globalConfigHK.find(item => item[0] === $('#namHocSelect').val() && item[1] === $('#hocKySelect').val());
+                if (config) {
+                    let sDate = parseDateString(config[2]);
+                    let numAcademicWeeks = parseInt(config[3]);
+                    let breakWeeksCount = (config[4] || "").split(',').filter(w => w.trim() !== "").length;
+                    if (sDate && numAcademicWeeks) {
+                        let startMon = getMondayOfDate(sDate);
+                        semesterStartTime = startMon.getTime();
+                        let endSun = new Date(startMon);
+                        endSun.setDate(endSun.getDate() + ((numAcademicWeeks + breakWeeksCount) * 7) - 1);
+                        endSun.setHours(23, 59, 59, 999);
+                        semesterEndTime = endSun.getTime();
+                    }
+                }
+            }
+
+            let virtualDeadlines = [];
+            if (typeof globalTkbData !== 'undefined') {
+                globalTkbData.forEach(c => {
+                    if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
+                        let durationStr = (c.ngayBatDau && c.ngayKetThuc && c.ngayBatDau !== c.ngayKetThuc) ? `Từ ${c.ngayBatDau} đến ${c.ngayKetThuc}` : (c.ngayBatDau || "Chưa rõ");
+                        virtualDeadlines.push({ title: c.mon, duration: durationStr, tag: c.hinhThuc, emoji: "🌐", dateStart: c.ngayBatDau || "", dateEnd: c.ngayKetThuc || "", sheetRowIndex: c.sheetRowIndex, isSystem: c.isSystem, isVirtualVLE: true });
+                    }
+                });
+            }
+            let combinedDeadlineData = [...(globalDeadlineData || []), ...virtualDeadlines];
+
+            let filteredDeadlines = combinedDeadlineData.filter(d => {
+                if (d.isVirtualVLE && (!d.dateStart || !d.dateEnd)) return true;
+                let sDate = parseDateString(d.dateStart);
+                let eDate = parseDateString(d.dateEnd);
+                let sTime = sDate ? sDate.getTime() : null;
+                let eTime = eDate ? eDate.getTime() : null;
+
+                if (!sTime && !eTime) return true;
+                if (semesterStartTime && semesterEndTime) {
+                    if (sTime && eTime) return sTime <= semesterEndTime && eTime >= semesterStartTime;
+                    if (sTime) return sTime <= semesterEndTime;
+                    if (eTime) return eTime >= semesterStartTime;
+                }
+                return true;
+            });
+
+            let completedList = getCompletedDeadlines();
+            let currentMaxRow = 4;
+
+            if (filteredDeadlines.length === 0) {
+                let emptyRow = wsDeadline.addRow({ title: 'Không có deadline hoặc sự kiện nào trong học kỳ này.' });
+                wsDeadline.mergeCells('B4:F4');
+                emptyRow.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
+                emptyRow.getCell(2).font = { italic: true, color: { argb: 'FF94A3B8' } };
+                emptyRow.height = 40;
+            } else {
+                filteredDeadlines.sort((a, b) => {
+                    let isDoneA = completedList.includes(getDlKey(a)) ? 1 : 0;
+                    let isDoneB = completedList.includes(getDlKey(b)) ? 1 : 0;
+                    if (isDoneA !== isDoneB) return isDoneA - isDoneB;
+                    let timeA = parseDateString(a.dateStart) ? parseDateString(a.dateStart).getTime() : 0;
+                    let timeB = parseDateString(b.dateStart) ? parseDateString(b.dateStart).getTime() : 0;
+                    return timeA - timeB;
+                }).forEach((d, idx) => {
+                    let isDone = completedList.includes(getDlKey(d));
+                    let statusText = isDone ? "Đã xong" : "Chưa làm";
+
+                    let cleanTitle = d.title || "";
+                    let extLinkTitle = checkAndExtractUrl(cleanTitle);
+                    if (extLinkTitle) cleanTitle = cleanTitle.replace(extLinkTitle, '').trim();
+                    cleanTitle = cleanTitle.replace(/^([a-zA-Z0-9_\.]+)\s*-\s*/, '').trim();
+                    let fullTitle = `${d.emoji || '📌'} ${cleanTitle}`;
+
+                    let rawTag = d.tag || "";
+                    let extLinkTag = checkAndExtractUrl(rawTag);
+                    let cleanTag = rawTag;
+                    if (extLinkTag) cleanTag = cleanTag.replace(extLinkTag, '').trim();
+                    if (cleanTag === "") cleanTag = "Nhiệm vụ";
+
+                    let finalLink = extLinkTitle || extLinkTag || "";
+                    let linkObj = finalLink ? { text: 'Mở liên kết', hyperlink: finalLink } : '-';
+
+                    let row = wsDeadline.addRow({
+                        stt: idx + 1,
+                        title: fullTitle,
+                        time: d.duration || d.dateStart || '-',
+                        tag: cleanTag,
+                        link: linkObj,
+                        status: statusText
+                    });
+                    row.height = 35;
+                    currentMaxRow++;
+
+                    row.eachCell((cell, colNum) => {
+                        cell.alignment = { vertical: 'middle', horizontal: colNum === 2 ? 'left' : 'center', wrapText: true };
+                        cell.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+
+                        if (colNum === 2) cell.font = { bold: true, size: 12, color: { argb: 'FF1E293B' } };
+                        if (colNum === 3) cell.font = { bold: true, size: 12, color: { argb: 'FFDC2626' } };
+                        if (colNum === 4) cell.font = { size: 12, color: { argb: 'FF475569' } };
+                        if (colNum === 5) cell.font = { size: 12, color: { argb: finalLink ? 'FF0284C7' : 'FF94A3B8' }, underline: !!finalLink };
+                        if (colNum === 6) {
+                            cell.font = { bold: true, size: 12, color: { argb: 'FFE61D4A' } };
+                            cell.dataValidation = {
+                                type: 'list',
+                                allowBlank: false,
+                                formulae: ['"Đã xong,Chưa làm"']
+                            };
+                        }
+                        if (idx % 2 !== 0) {
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+                        }
+                    });
+                });
+
+                let rowLimit = currentMaxRow - 1;
+                wsDeadline.addConditionalFormatting({
+                    ref: `A4:F${rowLimit}`,
+                    rules: [{
+                        type: 'expression',
+                        formulae: ['$F4="Đã xong"'],
+                        style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFF1F5F9' } } }
+                    }]
+                });
+                wsDeadline.addConditionalFormatting({
+                    ref: `B4:B${rowLimit}`,
+                    rules: [{
+                        type: 'expression',
+                        formulae: ['$F4="Đã xong"'],
+                        style: { font: { strike: true, color: { argb: 'FF94A3B8' } } }
+                    }]
+                });
+                wsDeadline.addConditionalFormatting({
+                    ref: `F4:F${rowLimit}`,
+                    rules: [
+                        { type: 'cellIs', operator: 'equal', formulae: ['"Đã xong"'], style: { font: { color: { argb: 'FF16A34A' }, bold: true } } },
+                        { type: 'cellIs', operator: 'equal', formulae: ['"Chưa làm"'], style: { font: { color: { argb: 'FFE61D4A' }, bold: true } } }
+                    ]
+                });
+            }
         }
+
+        // Đặt tên file xuất
+        let fileNameSuffix = selectedWeeks.length === 1
+            ? (selectedWeeks[0].rangeStr || selectedWeeks[0].label).replace(/\//g, '').replace(/\s*-\s*/g, '_').replace(/\s+/g, '_')
+            : `${namHoc}_${selectedWeeks.length}Tuan`.replace(/\s+/g, '_');
 
         const buffer = await workbook.xlsx.writeBuffer();
-        saveAs(new Blob([buffer]), `TKB_APMA_${weekText}.xlsx`);
+        saveAs(new Blob([buffer]), `TKB_APMA_${fileNameSuffix}.xlsx`);
 
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+        $('#exportExcelModal').modal('hide');
+        btn.html(originalText).prop('disabled', false);
 
     } catch (error) {
         console.error("Lỗi xuất Excel: ", error);
         alert("Có lỗi xảy ra khi xuất Excel. Vui lòng kiểm tra lại kết nối mạng!");
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+        btn.html(originalText).prop('disabled', false);
     }
 };
