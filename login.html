@@ -762,6 +762,11 @@ body {
                 <button type="button" class="btn w-100 btn-login-modern mt-1" onclick="loginStudentPage()" id="btnLoginStudent">
                     <i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống
                 </button>
+                <div class="text-center mt-3">
+                    <a href="javascript:void(0)" onclick="openForgotPassModal()" class="text-warning text-decoration-none fw-semibold" style="font-size: 13.5px;">
+                        <i class="fa-solid fa-key me-1"></i>Quên mật khẩu?
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -833,7 +838,63 @@ body {
             </div>
         </div>
     </div>
+<!-- MODAL QUÊN MẬT KHẨU -->
+    <div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-hidden="true" style="z-index: 10850;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content text-light" style="border-radius: 24px; border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(20px);">
+                <div class="modal-header border-0 pb-2">
+                    <h6 class="modal-title fw-bold text-warning">
+                        <i class="fa-solid fa-shield-halved me-2"></i>KHÔI PHỤC MẬT KHẨU
+                    </h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body px-4 pb-4 pt-1">
+                    <!-- BƯỚC 1: NHẬP MSSV -->
+                    <div id="forgotStep1">
+                        <p class="small text-secondary mb-3">
+                            Nhập MSSV của bạn. Hệ thống sẽ gửi mã xác nhận (OTP) về <strong>Email liên hệ</strong> đã lưu trong hồ sơ.
+                        </p>
+                        <div class="input-group-icon mb-3">
+                            <input type="text" id="txtForgotMSSV" class="form-control form-control-modern" placeholder="Nhập MSSV (VD: 51.01...)" onkeypress="if(event.key === 'Enter') requestResetOTP()">
+                            <i class="fa-regular fa-address-card"></i>
+                        </div>
+                        <small class="text-danger d-block d-none mb-3 fw-bold text-center" id="forgotStep1Error"></small>
+                        <button type="button" class="btn w-100 btn-login-modern" id="btnSendOTP" onclick="requestResetOTP()">
+                            <i class="fa-solid fa-paper-plane me-2"></i>Gửi mã xác nhận (OTP)
+                        </button>
+                    </div>
 
+                    <!-- BƯỚC 2: NHẬP OTP & MẬT KHẨU MỚI -->
+                    <div id="forgotStep2" class="d-none">
+                        <div class="alert alert-success py-2 px-3 small mb-3 border-0" id="forgotOtpNotice" style="background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-radius: 12px;"></div>
+                        
+                        <div class="input-group-icon mb-3">
+                            <input type="text" id="txtForgotOTP" class="form-control form-control-modern" placeholder="Nhập mã OTP (6 chữ số)" maxlength="6">
+                            <i class="fa-solid fa-key"></i>
+                        </div>
+                        <div class="input-group-icon mb-3">
+                            <input type="password" id="txtForgotNewPass" class="form-control form-control-modern" placeholder="Mật khẩu mới">
+                            <i class="fa-solid fa-lock"></i>
+                        </div>
+                        <div class="input-group-icon mb-3">
+                            <input type="password" id="txtForgotConfirmPass" class="form-control form-control-modern" placeholder="Nhập lại mật khẩu mới" onkeypress="if(event.key === 'Enter') confirmResetPassword()">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                        <small class="text-danger d-block d-none mb-3 fw-bold text-center" id="forgotStep2Error"></small>
+
+                        <button type="button" class="btn w-100 btn-login-modern mb-2" id="btnConfirmReset" onclick="confirmResetPassword()">
+                            <i class="fa-solid fa-floppy-disk me-2"></i>Xác nhận đổi mật khẩu
+                        </button>
+                        <div class="text-center mt-2">
+                            <a href="javascript:void(0)" onclick="backToForgotStep1()" class="small text-secondary text-decoration-none">
+                                <i class="fa-solid fa-arrow-left me-1"></i>Quay lại / Gửi lại mã
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     <!-- CHÂN TRANG -->
     <div style="position: fixed; bottom: 10px; width: 100%; text-align: center; color: #475569; font-size: 12.5px; font-weight: 700; z-index: 10; left: 0; pointer-events: none; letter-spacing: 0.2px;">
         &copy;2026 Applied Mathematics - Kế thừa và phát triển từ dự án của Nhóm 2 – 12T2 – CBT K32 (HHB, TBC, LTPV, TCN)
@@ -1310,8 +1371,8 @@ body {
 </script>
 <script>
     (function() {
-        const startMaintenance = new Date(2026, 10, 22, 17, 00);  
-        const endMaintenance   = new Date(2026, 10, 22, 18, 01); 
+        const startMaintenance = new Date(2026, 10, 16, 12, 00);  
+        const endMaintenance   = new Date(2026, 10, 16, 12, 01); 
         const pad = (n) => n.toString().padStart(2, '0');
         const endTimeStr = `${pad(endMaintenance.getHours())}:${pad(endMaintenance.getMinutes())} Ngày ${pad(endMaintenance.getDate())}/${pad(endMaintenance.getMonth() + 1)}/${endMaintenance.getFullYear()}`;
 
@@ -1394,5 +1455,107 @@ body {
         }
     })();
 </script>
+<script>
+        function openForgotPassModal() {
+            $('#forgotStep1').removeClass('d-none');
+            $('#forgotStep2').addClass('d-none');
+            $('#forgotStep1Error, #forgotStep2Error').addClass('d-none').text('');
+            $('#txtForgotMSSV').val($('#txtUserMSSV').val().trim());
+            $('#txtForgotOTP, #txtForgotNewPass, #txtForgotConfirmPass').val('');
+            $('#forgotPasswordModal').modal('show');
+            setTimeout(() => $('#txtForgotMSSV').focus(), 400);
+        }
+
+        function backToForgotStep1() {
+            $('#forgotStep2').addClass('d-none');
+            $('#forgotStep1').removeClass('d-none');
+            $('#forgotStep1Error, #forgotStep2Error').addClass('d-none').text('');
+        }
+
+        function requestResetOTP() {
+            let mssv = $('#txtForgotMSSV').val().trim();
+            if (!mssv) {
+                $('#forgotStep1Error').removeClass('d-none').text("Vui lòng nhập Mã số sinh viên!");
+                return;
+            }
+
+            let btn = $('#btnSendOTP');
+            btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang gửi mã...').prop('disabled', true);
+            $('#forgotStep1Error').addClass('d-none');
+
+            postToGAS({ action: "requestPasswordReset", mssv: mssv }, function(res) {
+                let response;
+                try {
+                    response = typeof res === 'string' ? JSON.parse(res) : res;
+                } catch(e) {
+                    $('#forgotStep1Error').removeClass('d-none').text("Lỗi phản hồi từ máy chủ!");
+                    btn.html('<i class="fa-solid fa-paper-plane me-2"></i>Gửi mã xác nhận (OTP)').prop('disabled', false);
+                    return;
+                }
+
+                if (response.success) {
+                    $('#forgotOtpNotice').html('<i class="fa-solid fa-circle-check me-1"></i>' + response.message);
+                    $('#forgotStep1').addClass('d-none');
+                    $('#forgotStep2').removeClass('d-none');
+                    setTimeout(() => $('#txtForgotOTP').focus(), 200);
+                } else {
+                    $('#forgotStep1Error').removeClass('d-none').text(response.message);
+                }
+                btn.html('<i class="fa-solid fa-paper-plane me-2"></i>Gửi mã xác nhận (OTP)').prop('disabled', false);
+            }, function() {
+                $('#forgotStep1Error').removeClass('d-none').text("Lỗi kết nối máy chủ!");
+                btn.html('<i class="fa-solid fa-paper-plane me-2"></i>Gửi mã xác nhận (OTP)').prop('disabled', false);
+            });
+        }
+
+        function confirmResetPassword() {
+            let mssv = $('#txtForgotMSSV').val().trim();
+            let otp = $('#txtForgotOTP').val().trim();
+            let newPass = $('#txtForgotNewPass').val().trim();
+            let confirmPass = $('#txtForgotConfirmPass').val().trim();
+
+            if (!otp || !newPass || !confirmPass) {
+                $('#forgotStep2Error').removeClass('d-none').text("Vui lòng điền đầy đủ thông tin!");
+                return;
+            }
+            if (newPass !== confirmPass) {
+                $('#forgotStep2Error').removeClass('d-none').text("Mật khẩu nhập lại không khớp!");
+                return;
+            }
+
+            let btn = $('#btnConfirmReset');
+            btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang xử lý...').prop('disabled', true);
+            $('#forgotStep2Error').addClass('d-none');
+
+            postToGAS({
+                action: "confirmPasswordReset",
+                mssv: mssv,
+                otp: otp,
+                newPassword: newPass
+            }, function(res) {
+                let response;
+                try {
+                    response = typeof res === 'string' ? JSON.parse(res) : res;
+                } catch(e) {
+                    $('#forgotStep2Error').removeClass('d-none').text("Lỗi phản hồi từ máy chủ!");
+                    btn.html('<i class="fa-solid fa-floppy-disk me-2"></i>Xác nhận đổi mật khẩu').prop('disabled', false);
+                    return;
+                }
+
+                if (response.success) {
+                    $('#forgotPasswordModal').modal('hide');
+                    $('#txtUserMSSV').val(mssv);
+                    $('#txtUserPass').val('').focus();
+                    $('#userAuthError').removeClass('d-none text-danger').addClass('text-success').text(response.message);
+                } else {
+                    $('#forgotStep2Error').removeClass('d-none').text(response.message);
+                }
+                btn.html('<i class="fa-solid fa-floppy-disk me-2"></i>Xác nhận đổi mật khẩu').prop('disabled', false);
+            }, function() {
+                $('#forgotStep2Error').removeClass('d-none').text("Lỗi kết nối máy chủ!");
+                btn.html('<i class="fa-solid fa-floppy-disk me-2"></i>Xác nhận đổi mật khẩu').prop('disabled', false);
+            });
+        }
+    </script>
 </body>
 </html>
