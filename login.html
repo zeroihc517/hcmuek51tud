@@ -1371,12 +1371,12 @@ body {
 </script>
 <script>
     (function() {
-        const startMaintenance = new Date(2026, 10, 16, 12, 00);  
-        const endMaintenance   = new Date(2026, 10, 16, 12, 01); 
+        const startMaintenance = new Date(2026, 11, 24, 00, 00);  
+        const endMaintenance   = new Date(2026, 11, 25, 23, 59); 
         const pad = (n) => n.toString().padStart(2, '0');
         const endTimeStr = `${pad(endMaintenance.getHours())}:${pad(endMaintenance.getMinutes())} Ngày ${pad(endMaintenance.getDate())}/${pad(endMaintenance.getMonth() + 1)}/${endMaintenance.getFullYear()}`;
 
-        let maintenancePage = "Baotri.html"; 
+        let maintenancePage = "loginle29.html"; 
         const now = new Date();
 
         let currentUserData = localStorage.getItem('currentUser');
@@ -1593,6 +1593,42 @@ body {
         z-index: 2;
     }
 </style>
+<!-- HIỆU ỨNG BÔNG TUYẾT RƠI 1 CHIỀU (TO & RÕ TRÊN NỀN SÁNG, ẨN KHI MỞ IFRAME) -->
+<style>
+    #snowfallCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    /* Đẩy các khung nội dung lên trên lớp tuyết */
+    .top-header,
+    .data-card,
+    .tb-list-container,
+    .tb-detail-box,
+    .notice-shoutbox-card,
+    .instructor-card,
+    .nav-week-container,
+    .table-box,
+    .online-box,
+    .tkb-personal-toolbar,
+    .qa-item,
+    .exam-toolbar,
+    .exam-card-modern,
+    .meeting-card-modern,
+    .link-card-modern,
+    .th-link-card,
+    .course-hub-card,
+    .hub-semester-header,
+    .widget-wrapper,
+    #renLuyenSection .table-responsive {
+        position: relative;
+        z-index: 2;
+    }
+</style>
 
 <canvas id="snowfallCanvas"></canvas>
 <script>
@@ -1729,5 +1765,6 @@ body {
     });
 })();
 </script>
+
 </body>
 </html>
