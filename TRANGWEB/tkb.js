@@ -2536,35 +2536,33 @@ window.handleSelectClass = function(newClassId, subjectKey, event) {
     if (event) event.stopPropagation();
 
     let subject = groupedSystemCourses[subjectKey];
-    let newCourseObj = globalSystemCourses.find(c => c.id === newClassId);
+    let newCourseList = globalSystemCourses.filter(c => String(c.id).trim() === String(newClassId).trim());
 
-    // Bỏ qua kiểm tra trùng nếu người dùng vừa chọn "Vẫn đăng ký"
-    if (newCourseObj && subject && !bypassOverlapCheck) {
-        let overlappedMon = checkClassOverlap(newCourseObj, subject.displayName);
-        if (overlappedMon) {
-            // Chuẩn bị thông báo trùng lịch
-            let thuText = newCourseObj.thu === 8 ? "Chủ nhật" : "Thứ " + newCourseObj.thu;
-            let tietText = `Tiết ${newCourseObj.tietBd}-${parseInt(newCourseObj.tietBd) + parseInt(newCourseObj.soTiet || 1) - 1}`;
-            
-            $('#overlapWarningMessage').html(`Lớp học <strong>(${newClassId})</strong> bị trùng lịch (${thuText}, ${tietText}) với học phần <strong class="text-danger">"${overlappedMon}"</strong> trong TKB cá nhân của bạn.`);
+    if (newCourseList.length > 0 && subject && !bypassOverlapCheck) {
+        let allOverlaps = [];
 
-            // Nút 1: "Đã hiểu" -> Hủy tích chọn
+        newCourseList.forEach(courseSlot => {
+            let list = checkClassOverlap(courseSlot, subject.displayName);
+            list.forEach(item => {
+                if (!allOverlaps.includes(item)) allOverlaps.push(item);
+            });
+        });
+
+        if (allOverlaps.length > 0) {
+            let listHtml = `<ul class="text-start text-danger mt-2 mb-0 ps-3">${allOverlaps.map(x => `<li>${x}</li>`).join('')}</ul>`;
+            $('#overlapWarningMessage').html(`Lớp học <strong>(${newClassId})</strong> bị trùng lịch với các học phần sau trong TKB của bạn:${listHtml}`);
+
             $('#btnCancelOverlapAction').off('click').on('click', function() {
                 $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', false);
                 updateFooterActionButtons(subjectKey);
             });
 
-            // Nút 2: "Vẫn đăng ký" -> Tiếp tục giữ tích chọn
             $('#btnForceRegisterAction').off('click').on('click', function() {
-                bypassOverlapCheck = true; // Bật cờ cho phép trùng
+                bypassOverlapCheck = true;
                 $('#overlapWarningModal').modal('hide');
-                
-                // Tích chọn lớp
                 $('.system-course-checkbox').prop('checked', false);
                 $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', true);
                 updateFooterActionButtons(subjectKey);
-                
-                // Reset cờ sau khi xử lý xong
                 setTimeout(() => { bypassOverlapCheck = false; }, 1000);
             });
 
@@ -2573,7 +2571,6 @@ window.handleSelectClass = function(newClassId, subjectKey, event) {
         }
     }
 
-    // Nếu không trùng lịch hoặc người dùng đã nhấn "Vẫn đăng ký"
     $('.system-course-checkbox').prop('checked', false);
     $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', true);
     updateFooterActionButtons(subjectKey);
@@ -2662,9 +2659,7 @@ window.backToSysScreen1 = function() {
 function checkClassOverlap(newClassObj, subjectDisplayName) {
     let isVle = (newClassObj.hinhThuc || '').toUpperCase().includes('VLE') || 
                 (newClassObj.thoiGianList || []).some(t => t.includes('VLE'));
-    
-    // Nếu là môn VLE -> Ngoại lệ, không xét trùng lịch!
-    if (isVle) return null;
+    if (isVle) return [];
 
     let newThu = parseInt(newClassObj.thu);
     let newTietBd = parseInt(newClassObj.tietBd);
@@ -2674,45 +2669,38 @@ function checkClassOverlap(newClassObj, subjectDisplayName) {
     let newStartDate = parseDateString(newClassObj.ngayBatDau);
     let newEndDate = parseDateString(newClassObj.ngayKetThuc);
 
-    let overlapCourseName = null;
+    let overlaps = [];
 
-    // Duyệt qua toàn bộ lịch học đang có trong TKB cá nhân
     globalTkbData.forEach(existingCourse => {
-        // Bỏ qua chính môn đang xét trùng (đối với trường hợp chuyển lớp)
-        if (getBaseSubjectName(existingCourse.mon) === getBaseSubjectName(subjectDisplayName)) return;
-        
-        // Bỏ qua các môn VLE trong TKB
+        if (subjectDisplayName && getBaseSubjectName(existingCourse.mon) === getBaseSubjectName(subjectDisplayName)) return;
         if ((existingCourse.hinhThuc || '').toUpperCase().includes('VLE')) return;
 
-        // 1. Kiểm tra trùng Thứ
-        if (existingCourse.thu === newThu) {
+        if (parseInt(existingCourse.thu) === newThu) {
             let existingTietBd = parseInt(existingCourse.tietBd);
             let existingTietKt = existingTietBd + parseInt(existingCourse.soTiet || 1) - 1;
 
-            // 2. Kiểm tra giao/trùng Tiết học
-            let isTietOverlap = Math.max(newTietBd, existingTietBd) <= Math.min(newTietKt, existingTietKt);
-
-            if (isTietOverlap) {
-                // 3. Kiểm tra trùng khoảng Thời gian (Ngày Bắt đầu - Kết thúc)
+            if (Math.max(newTietBd, existingTietBd) <= Math.min(newTietKt, existingTietKt)) {
                 let isDateOverlap = true;
                 if (newStartDate && newEndDate && existingCourse.ngayBatDau && existingCourse.ngayKetThuc) {
                     let exStartDate = parseDateString(existingCourse.ngayBatDau);
                     let exEndDate = parseDateString(existingCourse.ngayKetThuc);
-
                     if (exStartDate && exEndDate) {
                         isDateOverlap = (newStartDate <= exEndDate && newEndDate >= exStartDate);
                     }
                 }
 
                 if (isDateOverlap) {
-                    overlapCourseName = existingCourse.mon;
+                    let thuText = newThu === 8 ? "Chủ nhật" : "Thứ " + newThu;
+                    let label = `<strong>${existingCourse.mon}</strong> (${thuText}, Tiết ${existingTietBd}-${existingTietKt})`;
+                    if (!overlaps.includes(label)) overlaps.push(label);
                 }
             }
         }
     });
 
-    return overlapCourseName; // Trả về tên môn bị trùng (nếu có)
+    return overlaps;
 }
+
 window.saveSystemTkbSelection = function(syncType = 'system') {
     let selectedIds = []; 
     $('.system-course-checkbox:checked').each(function() { selectedIds.push($(this).val()); });
@@ -4616,19 +4604,47 @@ window.currentRegBtnElement = null;
 
 // 1. Hàm được gọi khi bấm nút Đăng ký / Hủy đăng ký ở bảng
 window.toggleGroupStudyReg = function(id, actionType, btnElement) {
-    window.currentRegBtnElement = btnElement; // Lưu vết nút vừa bấm
-    
+    window.currentRegBtnElement = btnElement;
+
     if (actionType === 'register') {
-        // Thay vì dùng prompt xấu xí, ta mở Modal xịn xò
+        let item = (window.groupStudyCache || []).find(x => String(x.id) === String(id));
+        if (item) {
+            let overlaps = checkClassOverlap({
+                thu: item.thu,
+                tietBd: item.tietBd,
+                soTiet: item.soTiet,
+                hinhThuc: item.hinhThuc || '',
+                ngayBatDau: item.ngayBatDau,
+                ngayKetThuc: item.ngayKetThuc
+            }, item.mon);
+
+            if (overlaps.length > 0) {
+                let thuText = parseInt(item.thu) === 8 ? "Chủ nhật" : "Thứ " + item.thu;
+                let tietText = `Tiết ${item.tietBd}-${parseInt(item.tietBd) + parseInt(item.soTiet || 1) - 1}`;
+                let listHtml = `<ul class="text-start text-danger mt-2 mb-0 ps-3">${overlaps.map(x => `<li>${x}</li>`).join('')}</ul>`;
+
+                $('#overlapWarningMessage').html(`Lịch hẹn <strong>"${item.mon}"</strong> (${thuText}, ${tietText}) bị trùng lịch với:${listHtml}`);
+
+                $('#btnCancelOverlapAction').off('click');
+                $('#btnForceRegisterAction').off('click').on('click', function() {
+                    $('#overlapWarningModal').modal('hide');
+                    $('#gsRegTargetId').val(id);
+                    $('#gsRegNoteInput').val('');
+                    $('#groupStudyNoteModal').modal('show');
+                });
+
+                $('#overlapWarningModal').modal('show');
+                return;
+            }
+        }
+
         $('#gsRegTargetId').val(id);
-        $('#gsRegNoteInput').val(''); // Làm sạch ô nhập
+        $('#gsRegNoteInput').val('');
         $('#groupStudyNoteModal').modal('show');
     } else {
-        // Nếu là Hủy đăng ký thì cho chạy lệnh thẳng luôn, không cần hỏi ghi chú
         executeGroupStudyAction(id, actionType, "");
     }
 };
-
 // 2. Hàm được gọi khi sinh viên bấm "Xác nhận Đăng ký" trên Modal
 window.confirmGroupStudyReg = function() {
     let id = $('#gsRegTargetId').val();
