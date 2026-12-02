@@ -1,5 +1,5 @@
 function loadTKBView() {
-    document.title = "Thời gian biểu | Học nhóm APMA Khoa Toán";
+    document.title = "Thời gian biểu | APMA K51 HCMUE";
     resetNavActive(); 
     $('#btnNavTKB').addClass('active'); 
     $('#tkbSection').removeClass('d-none');

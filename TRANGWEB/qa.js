@@ -290,7 +290,7 @@ if (currentUser && !currentUser.isGuest) {
     });
 }
 function openQASection() { 
-    document.title = "Hỗ trợ & Giải đáp | Học nhóm APMA Khoa Toán";
+    document.title = "Hỗ trợ & Giải đáp | APMA K51 HCMUE";
     resetNavActive(); 
     $('#btnNavShareCode').addClass('active'); 
     $('#qaSection').removeClass('d-none'); 
@@ -805,7 +805,7 @@ $(document).ready(function() {
 // 1. Mở màn hình Thảo luận chung
 // 1. Mở màn hình Thảo luận chung
 function openShareCodeSection() { 
-    document.title = "Thảo luận | Học nhóm APMA Khoa Toán";
+    document.title = "Thảo luận | APMA K51 HCMUE";
     resetNavActive(); 
     $('#btnNavShareCode').addClass('active'); 
     $('#shareCodeSection').removeClass('d-none'); 
@@ -1549,7 +1549,7 @@ window.groupLinksData = [];
 // 1. Mở màn hình danh sách nhóm
 // 1. Mở màn hình danh sách nhóm
 window.openGroupLinksSection = function() {
-    document.title = "Nhóm học tập | Học nhóm APMA Khoa Toán";
+    document.title = "Nhóm học tập | APMA K51 HCMUE";
     
     resetNavActive(); // Reset các menu
     $('#btnNavShareCode').addClass('active'); // Giữ thanh sáng ở menu Thảo luận

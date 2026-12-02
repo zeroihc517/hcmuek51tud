@@ -8,7 +8,7 @@ resetNavActive = function() {
 };
 
 function loadRenLuyenView() {
-    document.title = "Điểm rèn luyện | Học nhóm APMA Khoa Toán";
+    document.title = "Điểm rèn luyện | APMA K51 HCMUE";
     resetNavActive();
     $('#btnNavRenLuyen').addClass('active');
     $('#renLuyenSection').removeClass('d-none');

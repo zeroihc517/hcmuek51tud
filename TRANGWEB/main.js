@@ -27,7 +27,7 @@ $('#customHtmlSection').addClass('d-none');
 }
 
 function loadTongHopView() {
-    document.title = "Tổng hợp Link | Học nhóm APMA Khoa Toán";
+    document.title = "Tổng hợp Link | APMA K51 HCMUE";
     resetNavActive(); 
     $('#btnNavTongHop').addClass('active'); 
     $('#tongHopSection').removeClass('d-none');
@@ -549,7 +549,7 @@ function generateChessLoaderHTML() {
 
 function loadDataByHocPhan(sheetName, element) {
     if(!sheetName) return; 
-    document.title = sheetName + " | Học nhóm APMA Khoa Toán";
+    document.title = sheetName + " | APMA K51 HCMUE";
     currentSheetName = sheetName; 
     resetNavActive(); 
     
@@ -2568,7 +2568,7 @@ function loadGPAView() {
 
         return; // DỪNG HOÀN TOÀN: Sinh viên ở nguyên trang hiện tại, không mở trang GPA
     } */  // (Vô hiệu hóa tính năng Đang cập nhật của Kết quả học tập
-    document.title = "Tính điểm GPA | Học nhóm APMA Khoa Toán";
+    document.title = "Tính điểm GPA | APMA K51 HCMUE";
     resetNavActive(); 
     $('#btnNavGPA').addClass('active'); 
     $('#gpaSection').removeClass('d-none');
@@ -5409,7 +5409,7 @@ $(document).ready(function() {
     setTimeout(batDauTaiNgam, 3000);
 });
 function loadProfileView() {
-    document.title = "Hồ sơ cá nhân | Học nhóm APMA Khoa Toán";
+    document.title = "Hồ sơ cá nhân | APMA K51 HCMUE";
     resetNavActive(); 
     $('#profileSection').removeClass('d-none');
     
@@ -6228,7 +6228,7 @@ window.loadDatLichHenView = function(mode = 'kythi') {
     $('#txtSearchExam').val('');
 
     if (isMeeting) {
-        document.title = "Phòng họp & Thảo luận | Học nhóm APMA Khoa Toán";
+        document.title = "Phòng họp & Thảo luận | APMA K51 HCMUE";
         $('#datLichPageTitle').html('<i class="fa-solid fa-video" style="color: #6366f1;"></i> Phòng họp & Thảo luận');
         $('#btnOpenFormDatLich')
             .css('background-color', '#6366f1')
@@ -6249,7 +6249,7 @@ window.loadDatLichHenView = function(mode = 'kythi') {
         if (typeof window.setDetailedView === 'function') window.setDetailedView("Tiện ích - Cuộc họp");
         updateSystemUrl('view', 'cuochop');
     } else {
-        document.title = "Phòng thi & Kiểm tra | Học nhóm APMA Khoa Toán";
+        document.title = "Phòng thi & Kiểm tra | APMA K51 HCMUE";
         $('#datLichPageTitle').html('<i class="fa-solid fa-file-signature text-danger"></i> Phòng thi & Kiểm tra');
         $('#btnOpenFormDatLich')
             .css('background-color', '#e61d4a')
@@ -8194,7 +8194,7 @@ window.openCourseHubView = function(element) {
         return;
     }
 
-    document.title = "Danh mục Học phần | Học nhóm APMA Khoa Toán";
+    document.title = "Danh mục Học phần | APMA K51 HCMUE";
     resetNavActive();
     $('#btnNavHocPhanHub').addClass('active');
     $('#courseHubSection').removeClass('d-none');
