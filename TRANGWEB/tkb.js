@@ -1,3 +1,43 @@
+window.currentTkbTypeFilter = 'truong'; // 'all' | 'truong' | 'canhan'
+
+function normalizeLoaiLich(rawVal) {
+    let str = String(rawVal || '').toLowerCase().trim();
+    if (str.includes('cá nhân') || str === 'canhan') return 'canhan';
+    return 'truong'; // Mặc định dữ liệu cũ chưa điền cột N là Lịch học trong trường
+}
+
+function matchTkbTypeFilter(course, filterMode) {
+    if (!filterMode || filterMode === 'all') return true;
+    return (course.loaiLich || 'truong') === filterMode;
+}
+
+window.setTkbTypeFilter = function(mode) {
+    window.currentTkbTypeFilter = mode;
+    $('.btn-tkb-type-filter').removeClass('active text-white').css('background-color', '#ffffff');
+    let activeBtn = $(`.btn-tkb-type-filter[data-mode="${mode}"]`);
+    let bg = mode === 'truong' ? '#0f4c81' : (mode === 'canhan' ? '#10b981' : '#334155');
+    activeBtn.addClass('active text-white').css('background-color', bg);
+    filterAndRenderTKB();
+};
+function sanitizeGlobalTkbData() {
+    if (!Array.isArray(globalTkbData)) return;
+    globalTkbData.forEach(c => {
+        // 1. Nếu main.js lỡ gán cột N vào classId thì trả về đúng loaiLich
+        if (c.classId && (String(c.classId).includes('Lịch') || String(c.classId).toLowerCase().includes('cá nhân'))) {
+            c.loaiLich = normalizeLoaiLich(c.classId);
+            c.loaiLichText = c.loaiLich === 'canhan' ? "Lịch cá nhân" : "Lịch học trong trường";
+            c.classId = "";
+        }
+        // 2. Tách #MãLớp ra khỏi Cơ sở (hinhThuc) và đưa về đúng classId
+        if (c.hinhThuc && c.hinhThuc.includes('#')) {
+            let m = c.hinhThuc.match(/#([^\s]+)/);
+            if (m) {
+                if (!c.classId) c.classId = m[1];
+                c.hinhThuc = c.hinhThuc.replace(m[0], '').trim();
+            }
+        }
+    });
+}
 function loadTKBView() {
     document.title = "Thời gian biểu | APMA K51 HCMUE";
     resetNavActive(); 
@@ -12,6 +52,7 @@ function loadTKBView() {
     let isDataLoaded = window.isGpaDataLoaded === true;
 
     if (isDataLoaded || (typeof globalTkbData !== 'undefined' && globalTkbData.length > 0)) {
+	sanitizeGlobalTkbData();
         filterAndRenderTKB();
         renderTkbToolBar();
     } else {
@@ -137,7 +178,7 @@ function renderDeadlines() {
     let virtualDeadlines = [];
     if (typeof globalTkbData !== 'undefined') {
         globalTkbData.forEach(c => {
-            if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
+	            if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
                 let durationStr = (c.ngayBatDau && c.ngayKetThuc && c.ngayBatDau !== c.ngayKetThuc) ? 
                                   `Từ ${c.ngayBatDau} đến ${c.ngayKetThuc}` : (c.ngayBatDau || "Chưa rõ");
                 virtualDeadlines.push({
@@ -362,6 +403,7 @@ function addPendingUTkb() {
             pendingTkbSchedules.push({
                 maHP: maHP, mon: mon, thu: thu, tietBd: tietBd, soTiet: soTiet, thoiGian: thoiGian, hinhThuc: finalHinhThuc, phong: phong,
                 gv: gv, color: color, ngayBatDau: ngayBatDau, ngayKetThuc: ngayKetThuc, ngayNgoaiLe: ngayNgoaiLe, scopeDisplay: scopeDisplay, isWeekMode: isWeekMode, selectedWeekMs: selectedWeekMs,
+		loaiLich: $('#uTkbLoaiLich').val() || 'Lịch học trong trường',
                 overlapWarning: isOverlap ? overlapCourseName : ""
             });
             addedCount++;
@@ -500,6 +542,7 @@ function deletePersonalDeadline(sheetRowIndex) {
 
 function renderTkbToolBar() {
     $('.tkb-personal-toolbar').remove(); 
+	let curMode = window.currentTkbTypeFilter || 'truong';
     let toolbarHtml = `
         <div class="tkb-personal-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-3 bg-white rounded border shadow-sm">
             <div>
@@ -509,6 +552,11 @@ function renderTkbToolBar() {
                     <i class="fa-solid fa-clock-rotate-left" style="color: #2563eb; font-size: 15px;"></i> Làm mới
                 </button>
             </div>
+<div class="btn-group shadow-sm" role="group" style="border-radius: 50px; overflow: hidden; border: 1.5px solid #cbd5e1;">
+        <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'all' ? 'active text-white' : ''}" data-mode="all" style="background-color: ${curMode === 'all' ? '#334155' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('all')">Cả 2</button>
+        <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'truong' ? 'active text-white' : ''}" data-mode="truong" style="background-color: ${curMode === 'truong' ? '#0f4c81' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('truong')">Trong trường</button>
+        <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'canhan' ? 'active text-white' : ''}" data-mode="canhan" style="background-color: ${curMode === 'canhan' ? '#10b981' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('canhan')">Cá nhân</button>
+    </div>
             <div class="d-flex gap-2 flex-wrap">
                 <button class="btn btn-sm text-white fw-bold" style="background-color: #0f4c81;" onclick="openSystemTkbModal()"><i class="fa-solid fa-cloud-arrow-down"></i> Đồng bộ học phần</button>
                 <button class="btn btn-sm text-white fw-bold" style="background-color: #0f4c81;" onclick="openManageTkbListModal()"><i class="fa-solid fa-calendar-days text-info"></i> Lịch học</button>
@@ -747,9 +795,11 @@ for (let g of groupOrder) {
                 </td>
             </tr>`;
         } else {
-            let noteBadge = getNoteFromSubject(c); 
-            
-            
+            let noteBadge = getNoteFromSubject(c);
+let loaiBadge = c.loaiLich === 'canhan'
+    ? `<br><span class="badge bg-success-subtle text-success border border-success-subtle mt-1" style="font-size: 11px;">Cá nhân</span>`
+    : `<br><span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1" style="font-size: 11px;">Trong trường</span>`;
+noteBadge += loaiBadge;
 
             let phongDisplayHtml = c.phong || '-';
             if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
@@ -831,6 +881,7 @@ let tkbSubjectNames = new Set(filteredTkbData.map(c => getBaseSubjectName(c.mon)
     let virtualManualVLEs = [];
     if (typeof globalTkbData !== 'undefined') {
         globalTkbData.forEach(c => {
+
             if (!c.isSystem && (c.hinhThuc || '').toUpperCase().includes('VLE')) {
                 // Chỉ hiển thị bên Deadline nếu CHƯA có học phần trùng tên
                 if (!existingDeadlineNames.includes(getBaseSubjectName(c.mon))) {
@@ -998,35 +1049,36 @@ function processTKBData(data) {
             actualRowIndex = parseInt(lastElement) || -1;
         }
 
-        let extractedClassId = row[12] || ""; 
-        let hinhThucRaw = row[4] || "";
-        
-        // BẢN VÁ CŨ: Cứu dữ liệu classId bị mất thông qua marker '#'
-        if (!extractedClassId && hinhThucRaw.includes("#")) {
-            let match = hinhThucRaw.match(/#([a-zA-Z0-9_]+)/);
-            if (match) {
-                extractedClassId = match[1];
-                hinhThucRaw = hinhThucRaw.replace(match[0], '').trim();
-                row[4] = hinhThucRaw; 
-            }
-        }
+       let loaiLichRaw = row[12] || "";
+let loaiLichCode = (typeof normalizeLoaiLich === 'function')
+    ? normalizeLoaiLich(loaiLichRaw)
+    : (String(loaiLichRaw).toLowerCase().includes('cá nhân') ? 'canhan' : 'truong');
+let loaiLichText = loaiLichCode === 'canhan' ? "Lịch cá nhân" : "Lịch học trong trường";
 
-        // ---> THÊM MỚI Ở ĐÂY: Khôi phục classId cho học phần Hệ thống (SYS) <---
-        if (isSystemFlag && !extractedClassId) {
-            // actualRowIndex có dạng "SYS_MÃHP" (VD: SYS_COMP1013)
-            let parts = actualRowIndex.split('_'); 
-            if (parts.length >= 2) {
-                extractedClassId = parts[1]; // Lấy phần MÃHP
-            }
-        }
-        // -----------------------------------------------------------------------
+let extractedClassId = "";
+let hinhThucRaw = row[4] || "";
+if (hinhThucRaw.includes("#")) {
+    let match = hinhThucRaw.match(/#([^\s]+)/);
+    if (match) {
+        extractedClassId = match[1];
+        hinhThucRaw = hinhThucRaw.replace(match[0], '').trim();
+        row[4] = hinhThucRaw;
+    }
+}
 
-        return {
-            thu: parseInt(row[0]) || 0, tietBd: parseInt(row[1]) || 0, soTiet: parseInt(row[2]) || 1,
-            thoiGian: row[3] || "", hinhThuc: row[4] || "", mon: row[5] || "", phong: row[6] || "",
-            gv: row[7] || "", color: row[8] || "#e0f2fe", ngayBatDau: row[9] || "", ngayKetThuc: row[10] || "",
-            ngayNgoaiLe: row[11] || "", classId: extractedClassId, sheetRowIndex: actualRowIndex, isSystem: isSystemFlag
-        };
+if (isSystemFlag && !extractedClassId) {
+    let parts = actualRowIndex.split('_');
+    if (parts.length >= 2) extractedClassId = parts[1];
+}
+
+return {
+    thu: parseInt(row[0]) || 0, tietBd: parseInt(row[1]) || 0, soTiet: parseInt(row[2]) || 1,
+    thoiGian: row[3] || "", hinhThuc: row[4] || "", mon: row[5] || "", phong: row[6] || "",
+    gv: row[7] || "", color: row[8] || "#e0f2fe", ngayBatDau: row[9] || "", ngayKetThuc: row[10] || "",
+    ngayNgoaiLe: row[11] || "", classId: extractedClassId,
+    loaiLich: loaiLichCode, loaiLichText: loaiLichText,
+    sheetRowIndex: actualRowIndex, isSystem: isSystemFlag
+};
     }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE'));
     
     filterAndRenderTKB();
@@ -1124,9 +1176,11 @@ function openAddTkbModal(triggerAuthModal = false) {
     $('#uTkbMaHP, #uTkbMon, #uTkbPhong, #uTkbThoiGian, #uTkbNgayBD, #uTkbNgayKT, #uTkbHinhThuc, #uTkbLink, #uTkbNgoaiLe').val('');
     $('#uTkbThu').val(''); $('#uTkbTiet').val(''); $('#uTkbSoTiet').val(''); $('#uTkbColor').val('#e0f2fe');
     $('#uTkbGV').val('');
+$('#uTkbLoaiLich').val('Lịch học trong trường');
     $('#uTkbMaHP, #uTkbThu, #uTkbTiet, #uTkbSoTiet, #uTkbPhong, #uTkbThoiGian, #uTkbGV, #uTkbNgayBD, #uTkbNgayKT, #uTkbHinhThuc, #uTkbLink').prop('readonly', false).css('background-color', '#fff');
     $('#uTkbOverlapAlert').addClass('d-none');
     $('#uTkbTimeModeSelection, #uTkbPendingSection, #uTkbQuickBtns').removeClass('d-none');
+
     $('#modeWeek').prop('checked', true); // Thay đổi thành modeWeek
     toggleTkbTimeMode();
     $('#btnAddPendingUTkb').html('<i class="fa-solid fa-plus me-1"></i> Thêm vào danh sách chờ lưu').removeClass('btn-warning text-dark').addClass('text-white').css('background-color', '#8b5cf6');
@@ -1205,7 +1259,7 @@ function openEditTkbModal(sheetRowIndex) {
     $('#uTkbNgayBD').val(course.ngayBatDau); 
     $('#uTkbNgayKT').val(course.ngayKetThuc); 
     $('#uTkbNgoaiLe').val(course.ngayNgoaiLe); 
-    
+    $('#uTkbLoaiLich').val(course.loaiLichText || 'Lịch học trong trường');
     if (course.isSystem) {
         $('#uTkbMaHP, #uTkbThu, #uTkbTiet, #uTkbSoTiet, #uTkbPhong, #uTkbThoiGian, #uTkbGV, #uTkbNgayBD, #uTkbNgayKT, #uTkbHinhThuc, #uTkbLink').prop('readonly', true).css('background-color', '#e9ecef');
         $('#uTkbOverlapAlert').removeClass('d-none');
@@ -1357,7 +1411,7 @@ function editPendingUTkb(idx) {
     let rawHinhThuc = s.hinhThuc || ""; let extLink = checkAndExtractUrl(rawHinhThuc); let displayHT = rawHinhThuc;
     if (extLink) displayHT = rawHinhThuc.replace(extLink, '').trim();
     $('#uTkbHinhThuc').val(displayHT.replace(/#[a-zA-Z0-9_]+/g, '').trim()); $('#uTkbLink').val(extLink || ""); $('#uTkbPhong').val(s.phong); $('#uTkbGV').val(s.gv); $('#uTkbColor').val(s.color);
-
+$('#uTkbLoaiLich').val(s.loaiLich || 'Lịch học trong trường');
     if (s.isWeekMode) {
         $('#modeWeek').prop('checked', true); toggleTkbTimeMode(); $('.utkb-week-cb').prop('checked', false); 
         if (s.selectedWeekMs && s.selectedWeekMs.length > 0) { s.selectedWeekMs.forEach(ms => { $(`.utkb-week-cb[value="${ms}"]`).prop('checked', true); }); }
@@ -1571,6 +1625,7 @@ function executeSavePersonalTkb() {
         hinhThuc: finalHinhThuc, mon: monVal, phong: $('#uTkbPhong').val(), gv: $('#uTkbGV').val(), color: $('#uTkbColor').val(),
         ngayBatDau: ngayBdRaw, ngayKetThuc: ngayKtRaw, ngayNgoaiLe: finalNgoaiLe,
         editScope: pendingEventAction.scope || "all", 
+	loaiLich: $('#uTkbLoaiLich').val() || 'Lịch học trong trường',
         targetDate: pendingEventAction.targetDate || ""
     };
 
@@ -1985,6 +2040,7 @@ function jumpToCurrentWeek(forceRealTime = false) {
 function filterAndRenderTKB() {
     let isBreakWeek = $('#weekSelect').find(':selected').data('is-break') === true;
     let filteredData = globalTkbData.filter(c => {
+	if (!matchTkbTypeFilter(c, window.currentTkbTypeFilter)) return false;
 	if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return false;
         if (c.thu < 2 || c.thu > 8 || c.tietBd < 1) return false;
         let classDateInThisWeek = new Date(currentSelectedMonday); classDateInThisWeek.setDate(classDateInThisWeek.getDate() + (c.thu - 2));
@@ -3123,6 +3179,8 @@ window.renderSyncCourseList = function() {
 
     if ((option === 'both' || option === 'tkb') && typeof globalTkbData !== 'undefined') {
         globalTkbData.forEach(c => {
+	let loaiLichFilter = $('input[name="exportLoaiLich"]:checked').val() || 'all';
+if (!matchTkbTypeFilter(c, loaiLichFilter)) return;
             if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return;
 
             let startRange = parseDateFast(c.ngayBatDau) || fromDate;
@@ -3210,7 +3268,8 @@ window.openExportCalendarModal = function() {
 
     $('#expFromDate, #expToDate').off('change').on('change', window.renderSyncCourseList);
     $('input[name="exportDataOption"]').off('change').on('change', window.renderSyncCourseList);
-
+$(`input[name="exportLoaiLich"][value="${window.currentTkbTypeFilter || 'all'}"]`).prop('checked', true);
+$('input[name="exportLoaiLich"]').off('change').on('change', window.renderSyncCourseList);
     window.renderSyncCourseList();
 let isRootAdmin = (currentUser && String(currentUser.mssv).trim() === "51.01.108.008");
     
@@ -3389,6 +3448,8 @@ window.processDirectCalendarSync = function() {
     // --- XỬ LÝ TKB ---
     if ((config.option === 'both' || config.option === 'tkb') && typeof globalTkbData !== 'undefined') {
         globalTkbData.forEach(c => {
+	let loaiLichFilter = $('input[name="exportLoaiLich"]:checked').val() || 'all';
+if (!matchTkbTypeFilter(c, loaiLichFilter)) return;
             if (!config.selectedItems.includes(c.mon)) return; 
             if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return; 
 
@@ -3502,6 +3563,8 @@ window.processExportCalendar = function() {
     // TKB ICS
     if ((config.option === 'both' || config.option === 'tkb') && typeof globalTkbData !== 'undefined') {
         globalTkbData.forEach(c => {
+	let loaiLichFilter = $('input[name="exportLoaiLich"]:checked').val() || 'all';
+if (!matchTkbTypeFilter(c, loaiLichFilter)) return;
             if (!config.selectedItems.includes(c.mon)) return;
             if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return; 
             
@@ -3720,7 +3783,9 @@ window.exportHocNhomTKBToImage = function(event) {
         headerDiv.style.fontFamily = "'Inter', sans-serif";
 
         // Dòng 1: Chữ to (28px), in đậm, màu xanh chủ đạo của trang (#0f4c81)
-        let titleHtml = `<div style="font-size: 28px; font-weight: 900; margin-bottom: 8px; text-transform: uppercase; color: #0f4c81;">THỜI KHÓA BIỂU - ${hocKyText} - NĂM HỌC: ${namHocText}</div>`;
+       let typeSuffix = window.currentTkbTypeFilter === 'truong' ? ' (LỊCH HỌC TRONG TRƯỜNG)'
+               : (window.currentTkbTypeFilter === 'canhan' ? ' (LỊCH CÁ NHÂN)' : '');
+let titleHtml = `<div style="font-size: 28px; font-weight: 900; margin-bottom: 8px; text-transform: uppercase; color: #0f4c81;">THỜI KHÓA BIỂU${typeSuffix} - ${hocKyText} - NĂM HỌC: ${namHocText}</div>`;
         
         // Dòng 2: Chữ màu đỏ (#dc2626), to (20px) nhưng nhỏ hơn dòng 1
         if (dateRangeText) {
@@ -4827,6 +4892,7 @@ window.exportHocNhomTKBToExcel = function(event) {
 
     $('#exportExcelWeeksContainer').html(weekHtml);
     updateExportExcelCount();
+	$(`input[name="excelLoaiLich"][value="${window.currentTkbTypeFilter || 'all'}"]`).prop('checked', true);
     $('#exportExcelModal').modal('show');
 };
 
@@ -5076,6 +5142,8 @@ window.confirmExportHocNhomTKBToExcel = async function() {
 
             // Lọc lịch học của đúng tuần này
             const filteredData = globalTkbData.filter(c => {
+		const excelLoaiLich = $('input[name="excelLoaiLich"]:checked').val() || 'all';
+if (!matchTkbTypeFilter(c, excelLoaiLich)) return false;
                 if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return false;
                 if (c.thu < 2 || c.thu > 8 || c.tietBd < 1) return false;
                 let classDateInThisWeek = new Date(weekMonday);
@@ -5299,7 +5367,7 @@ window.confirmExportHocNhomTKBToExcel = async function() {
             let virtualDeadlines = [];
             if (typeof globalTkbData !== 'undefined') {
                 globalTkbData.forEach(c => {
-                    if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
+	                    if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
                         let durationStr = (c.ngayBatDau && c.ngayKetThuc && c.ngayBatDau !== c.ngayKetThuc) ? `Từ ${c.ngayBatDau} đến ${c.ngayKetThuc}` : (c.ngayBatDau || "Chưa rõ");
                         virtualDeadlines.push({ title: c.mon, duration: durationStr, tag: c.hinhThuc, emoji: "🌐", dateStart: c.ngayBatDau || "", dateEnd: c.ngayKetThuc || "", sheetRowIndex: c.sheetRowIndex, isSystem: c.isSystem, isVirtualVLE: true });
                     }
