@@ -3760,6 +3760,14 @@
                         <label class="form-label fw-bold">Giảng viên</label>
                         <input type="text" id="uTkbGV" class="form-control" placeholder="Nguyễn Văn A">
                     </div>
+<div class="col-md-4">
+    <label class="form-label fw-bold text-primary">Phân loại lịch (Cột N) <span class="text-danger">*</span></label>
+    <select id="uTkbLoaiLich" class="form-select fw-bold border-primary-subtle">
+	 <option value="Lịch học trong trường">Lịch học trong trường</option>
+        <option value="Lịch cá nhân">Lịch cá nhân</option>
+       
+    </select>
+</div>
                     <div class="col-md-12">
                         <label class="form-label fw-bold text-primary">Link địa điểm (URL), đối với các cơ sở "An Dương Vương, Lê Văn Sỹ, Lạc Long Quân, Nhà thi đấu Phú Thọ, Phân hiệu Long An" không cần chèn link</label>
                         <input type="text" id="uTkbLink" class="form-control" placeholder="https://...">
@@ -4885,7 +4893,26 @@
             </div>
         </div>
     </div>
-
+<!-- CHỌN PHÂN LOẠI LỊCH XUẤT GOOGLE CALENDAR -->
+<div class="mb-3">
+    <label class="form-label fw-bold text-primary mb-2">
+        <i class="fa-solid fa-filter me-1"></i> Loại lịch học cần xuất
+    </label>
+    <div class="d-flex flex-wrap gap-3 bg-light p-2.5 rounded border">
+        <div class="form-check m-0">
+            <input class="form-check-input" type="radio" name="exportLoaiLich" id="expLoaiAll" value="all" checked>
+            <label class="form-check-label fw-bold" for="expLoaiAll">Cả 2</label>
+        </div>
+        <div class="form-check m-0">
+            <input class="form-check-input" type="radio" name="exportLoaiLich" id="expLoaiTruong" value="truong">
+            <label class="form-check-label fw-bold text-primary" for="expLoaiTruong">Lịch trong trường</label>
+        </div>
+        <div class="form-check m-0">
+            <input class="form-check-input" type="radio" name="exportLoaiLich" id="expLoaiCaNhan" value="canhan">
+            <label class="form-check-label fw-bold text-success" for="expLoaiCaNhan">Lịch cá nhân</label>
+        </div>
+    </div>
+</div>
     <!-- KHU VỰC CHỌN HỌC PHẦN ĐỂ ĐỒNG BỘ -->
     <div class="mb-3">
         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -4955,7 +4982,22 @@
                         </button>
                     </div>
                 </div>
-
+<!-- CHỌN PHÂN LOẠI LỊCH XUẤT EXCEL -->
+<div class="d-flex flex-wrap align-items-center gap-3 p-2.5 mb-3 bg-light border rounded">
+    <span class="fw-bold text-primary small"><i class="fa-solid fa-filter me-1"></i> Loại lịch xuất:</span>
+    <div class="form-check m-0">
+        <input class="form-check-input" type="radio" name="excelLoaiLich" id="excelLoaiAll" value="all" checked>
+        <label class="form-check-label fw-bold small" for="excelLoaiAll">Cả 2</label>
+    </div>
+    <div class="form-check m-0">
+        <input class="form-check-input" type="radio" name="excelLoaiLich" id="excelLoaiTruong" value="truong">
+        <label class="form-check-label fw-bold small text-primary" for="excelLoaiTruong">Lịch trong trường</label>
+    </div>
+    <div class="form-check m-0">
+        <input class="form-check-input" type="radio" name="excelLoaiLich" id="excelLoaiCaNhan" value="canhan">
+        <label class="form-check-label fw-bold small text-success" for="excelLoaiCaNhan">Lịch cá nhân</label>
+    </div>
+</div>
                 <!-- Danh sách checkbox các tuần -->
                 <div id="exportExcelWeeksContainer" class="d-flex flex-wrap gap-2 p-3 bg-light border rounded" style="max-height: 320px; overflow-y: auto;">
                 </div>
@@ -5275,6 +5317,7 @@
                         <label class="form-label fw-bold small text-muted">Màu nền TKB</label>
                         <input type="color" id="gsColor" class="form-control form-control-color w-100" value="#dcfce7">
                     </div>
+
 
                     <div class="col-md-4">
                         <label class="form-label fw-bold small text-muted">Giờ học (07:00-09:30)</label>
