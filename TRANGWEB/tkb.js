@@ -1755,7 +1755,7 @@ function renderTKBTable(courses) {
     // 4. Render các dòng dữ liệu <tr> <td>
     let tableHtml = "";
     for (let i = 1; i <= totalRows; i++) {
-        tableHtml += `<tr>`;
+        tableHtml += `<tr data-tiet="${i}">`;
         tableHtml += `<td class="col-tiet">${i}</td>`;
         for (let thu = 2; thu <= 8; thu++) {
             if (hideDay[thu]) continue; 
@@ -1867,7 +1867,7 @@ function renderTKBTable(courses) {
                     tableHtml += `</td>`;
                 }
             } else { 
-                tableHtml += `<td class="day"></td>`; 
+               tableHtml += `<td class="day tkb-empty-cell" data-thu="${thu}" data-tiet="${i}"></td>`;
             }
         }
         tableHtml += `</tr>`;
@@ -5504,3 +5504,214 @@ if (!matchTkbTypeFilter(c, excelLoaiLich)) return false;
         btn.html(originalText).prop('disabled', false);
     }
 };
+
+// =========================================================================
+// TÍNH NĂNG: ĐÈ & KÉO CHUỘT CHỌN TIẾT TRÊN TKB -> TỰ MỞ BẢNG THÊM LỊCH MỚI
+// =========================================================================
+(function initTkbDragToAdd() {
+    // 1. Chèn CSS hiệu ứng bôi chọn ô
+    if (!document.getElementById('tkbDragSelectStyle')) {
+        $('<style id="tkbDragSelectStyle">').text(`
+            #tkb-body td.tkb-empty-cell {
+                cursor: cell;
+                transition: background-color 0.1s ease;
+                position: relative;
+            }
+            #tkb-body td.tkb-empty-cell:hover {
+                background-color: #f0f9ff;
+            }
+            #tkb-body.tkb-is-dragging {
+                user-select: none;
+                -webkit-user-select: none;
+            }
+            #tkb-body td.tkb-empty-cell.tkb-drag-selecting {
+                background-color: #bae6fd !important;
+                box-shadow: inset 0 0 0 1.5px #0284c7;
+            }
+            .tkb-drag-badge {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: #0f4c81;
+                color: #ffffff;
+                font-size: 11px;
+                font-weight: 700;
+                padding: 2px 8px;
+                border-radius: 50px;
+                white-space: nowrap;
+                pointer-events: none;
+                z-index: 15;
+                box-shadow: 0 2px 6px rgba(15, 76, 129, 0.3);
+            }
+        `).appendTo('head');
+    }
+
+    const tietTimeMap = {
+        1:  { start: "06:30", end: "07:20" },
+        2:  { start: "07:20", end: "08:10" },
+        3:  { start: "08:10", end: "09:00" },
+        4:  { start: "09:10", end: "10:00" },
+        5:  { start: "10:00", end: "10:50" },
+        6:  { start: "10:50", end: "11:40" },
+        7:  { start: "12:30", end: "13:20" },
+        8:  { start: "13:20", end: "14:10" },
+        9:  { start: "14:10", end: "15:00" },
+        10: { start: "15:10", end: "16:00" },
+        11: { start: "16:00", end: "16:50" },
+        12: { start: "16:50", end: "17:40" },
+        13: { start: "17:40", end: "18:30" },
+        14: { start: "18:30", end: "19:20" },
+        15: { start: "19:20", end: "20:10" },
+        16: { start: "20:20", end: "21:10" }
+    };
+
+    let isDragging = false;
+    let dragThu = null;
+    let startTiet = null;
+    let endTiet = null;
+
+    function renderDragHighlight() {
+        $('#tkb-body td.tkb-empty-cell').removeClass('tkb-drag-selecting');
+        $('#tkb-body .tkb-drag-badge').remove();
+
+        if (!isDragging || !dragThu || !startTiet || !endTiet) return;
+
+        let minT = Math.min(startTiet, endTiet);
+        let maxT = Math.max(startTiet, endTiet);
+        let soTiet = maxT - minT + 1;
+        let thuLabel = dragThu === 8 ? 'CN' : `T${dragThu}`;
+        let badgeText = minT === maxT
+            ? `${thuLabel} • Tiết ${minT}`
+            : `${thuLabel} • Tiết ${minT}-${maxT} (${soTiet}t)`;
+
+        for (let t = minT; t <= maxT; t++) {
+            let cell = $(`#tkb-body td.tkb-empty-cell[data-thu="${dragThu}"][data-tiet="${t}"]`);
+            if (cell.length) {
+                cell.addClass('tkb-drag-selecting');
+                if (t === minT) {
+                    cell.append(`<span class="tkb-drag-badge">${badgeText}</span>`);
+                }
+            }
+        }
+    }
+
+    function clearDragState() {
+        isDragging = false;
+        dragThu = null;
+        startTiet = null;
+        endTiet = null;
+        $('#tkb-body').removeClass('tkb-is-dragging');
+        $('#tkb-body td.tkb-empty-cell').removeClass('tkb-drag-selecting');
+        $('#tkb-body .tkb-drag-badge').remove();
+    }
+
+    // Nhấn giữ chuột trái trên ô trống
+    $(document).on('mousedown', '#tkb-body td.tkb-empty-cell', function(e) {
+        if (e.which !== 1) return; // Chỉ nhận chuột trái
+        if (!currentUser || currentUser.isGuest) return;
+
+        e.preventDefault();
+        isDragging = true;
+        dragThu = parseInt($(this).attr('data-thu'), 10);
+        startTiet = parseInt($(this).attr('data-tiet'), 10);
+        endTiet = startTiet;
+
+        $('#tkb-body').addClass('tkb-is-dragging');
+        renderDragHighlight();
+    });
+
+    // Di chuột qua các hàng khác để kéo rộng vùng tiết (vẫn khóa theo đúng Thứ ban đầu)
+    $(document).on('mouseenter', '#tkb-body tr[data-tiet] td', function() {
+        if (!isDragging) return;
+        let rowTiet = parseInt($(this).closest('tr').attr('data-tiet'), 10);
+        if (!isNaN(rowTiet) && rowTiet !== endTiet) {
+            endTiet = rowTiet;
+            renderDragHighlight();
+        }
+    });
+
+    // Thả chuột -> Mở bảng Thêm lịch mới & điền sẵn thông tin
+    $(document).on('mouseup', function() {
+        if (!isDragging) return;
+
+        let chosenThu = dragThu;
+        let minTiet = Math.min(startTiet, endTiet);
+        let maxTiet = Math.max(startTiet, endTiet);
+        let soTiet = maxTiet - minTiet + 1;
+
+        clearDragState();
+
+        // Mở bảng Thêm lịch mới
+        openAddTkbModal(false);
+
+        // Xóa các ca phụ thừa (nếu lần trước còn sót) và điền sẵn dữ liệu vừa kéo
+        $('#tkbTimeSlotsContainer .tkb-time-slot:not(#firstTkbSlot)').remove();
+        $('#uTkbThu').val(chosenThu);
+        $('#uTkbTiet').val(minTiet);
+        $('#uTkbSoTiet').val(soTiet);
+
+        // Tự động điền luôn Giờ học tương ứng
+        if (tietTimeMap[minTiet] && tietTimeMap[maxTiet]) {
+            $('#uTkbThoiGian').val(`${tietTimeMap[minTiet].start}-${tietTimeMap[maxTiet].end}`);
+        }
+
+        // Tự khớp phân loại lịch nếu đang xem bộ lọc "Cá nhân"
+       if (window.currentTkbTypeFilter === 'canhan') {
+    $('#uTkbLoaiLich').val('Lịch cá nhân').trigger('change');
+} else {
+    $('#uTkbLoaiLich').val('Lịch học trong trường').trigger('change');
+}
+
+        // Đưa con trỏ vào ô nhập Tên học phần
+        setTimeout(() => $('#uTkbMon').focus(), 350);
+    });
+})();
+
+// Tự động đổi màu nền khi chuyển Phân loại lịch (vẫn cho phép người dùng tự đổi màu khác)
+$(document).on('change', '#uTkbLoaiLich', function() {
+    if ($(this).val() === 'Lịch cá nhân') {
+        $('#uTkbColor').val('#fef9c3'); // Màu vàng (CV. Lê Thị Riêng / NTD Phú Thọ)
+    } else {
+        $('#uTkbColor').val('#e0f2fe'); // Màu xanh mặc định (Lịch học trong trường)
+    }
+});
+
+// =========================================================================
+// CHỌN MÀU NHANH THEO CƠ SỞ & TỰ ĐỘNG ĐỔI MÀU THÔNG MINH THEO TỪ KHÓA
+// =========================================================================
+window.pickTkbPresetColor = function(hexColor) {
+    $('#uTkbColor').val(hexColor);
+    $('.tkb-color-btn').css('box-shadow', 'none');
+    $(`.tkb-color-btn[data-color="${hexColor}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
+};
+
+function detectSmartTkbColor(text) {
+    if (!text) return null;
+    let t = text.toUpperCase();
+
+    if (t.includes("AN DƯƠNG VƯƠNG") || t.includes("AN DUONG VUONG") || /\bADV\b/.test(t)) return "#e0f2fe";
+    if (t.includes("LÊ VĂN SỸ") || t.includes("LE VAN SY") || /\bLVS\b/.test(t)) return "#e6f9ef";
+    if (t.includes("LẠC LONG QUÂN") || t.includes("LAC LONG QUAN") || /\bLLQ\b/.test(t)) return "#fff3e0";
+    if (t.includes("PHÂN HIỆU LONG AN") || t.includes("LONG AN") || /\bPHLA\b/.test(t)) return "#fff5fb";
+    if (t.includes("PHÚ THỌ") || t.includes("PHU THO") || t.includes("LÊ THỊ RIÊNG") || t.includes("LE THI RIENG") || /\bCVLTR\b/.test(t)) return "#fef9c3";
+    if (t.includes("ONLINE") || t.includes("HỌP") || t.includes("MEET") || t.includes("ZOOM") || t.includes("TEAMS")) return "#f3e8ff";
+
+    return null;
+}
+
+// Tự động đổi màu khi gõ vào ô Cơ sở/Hình thức hoặc Tên học phần
+$(document).on('input', '#uTkbHinhThuc, #uTkbMon', function() {
+    let combinedText = ($('#uTkbHinhThuc').val() || '') + ' ' + ($('#uTkbMon').val() || '');
+    let matchedColor = detectSmartTkbColor(combinedText);
+    if (matchedColor) {
+        pickTkbPresetColor(matchedColor);
+    }
+});
+
+// Đồng bộ vòng viền khi người dùng tự chọn màu thủ công bằng bảng màu
+$(document).on('input change', '#uTkbColor', function() {
+    let val = ($(this).val() || '').toLowerCase();
+    $('.tkb-color-btn').css('box-shadow', 'none');
+    $(`.tkb-color-btn[data-color="${val}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
+});
