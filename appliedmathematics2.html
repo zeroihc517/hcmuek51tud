@@ -3744,9 +3744,17 @@
     </div>
 </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-bold">Màu nền</label>
-                        <input type="color" id="uTkbColor" class="form-control form-control-color w-100" value="#e0f2fe">
-                    </div>
+    <label class="form-label fw-bold">Màu nền</label>
+    <input type="color" id="uTkbColor" class="form-control form-control-color w-100" value="#e0f2fe">
+    <div class="d-flex flex-wrap gap-1 mt-1" id="tkbColorPresets">
+        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#e0f2fe" title="An Dương Vương (ADV)" style="width: 24px; height: 24px; border-radius: 50%; background: #e0f2fe;" onclick="pickTkbPresetColor('#e0f2fe')"></button>
+        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#e6f9ef" title="Lê Văn Sỹ (LVS)" style="width: 24px; height: 24px; border-radius: 50%; background: #e6f9ef;" onclick="pickTkbPresetColor('#e6f9ef')"></button>
+        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#fff3e0" title="Lạc Long Quân (LLQ)" style="width: 24px; height: 24px; border-radius: 50%; background: #fff3e0;" onclick="pickTkbPresetColor('#fff3e0')"></button>
+        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#fff5fb" title="Phân hiệu Long An (PHLA)" style="width: 24px; height: 24px; border-radius: 50%; background: #fff5fb;" onclick="pickTkbPresetColor('#fff5fb')"></button>
+        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#fef9c3" title="NTD Phú Thọ / CV Lê Thị Riêng / Lịch cá nhân" style="width: 24px; height: 24px; border-radius: 50%; background: #fef9c3;" onclick="pickTkbPresetColor('#fef9c3')"></button>
+        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#f3e8ff" title="Học / Họp Online" style="width: 24px; height: 24px; border-radius: 50%; background: #f3e8ff;" onclick="pickTkbPresetColor('#f3e8ff')"></button>
+    </div>
+</div>
 
                     <div class="col-md-3">
                         <label class="form-label fw-bold">Cơ sở/Hình thức</label>
