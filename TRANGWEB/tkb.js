@@ -1783,7 +1783,7 @@ for (let i = 1; i <= totalRows; i++) {
                     let course = group.courses[0];
                     let rawHinhThuc = course.hinhThuc || ""; let customLink = checkAndExtractUrl(rawHinhThuc); let displayHinhThuc = rawHinhThuc;
                     if(customLink) displayHinhThuc = rawHinhThuc.replace(customLink, '').trim();
-
+displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                     let autoColor = course.color; const locUF = displayHinhThuc.toUpperCase();
                     if (locUF.includes("AN DƯƠNG VƯƠNG") || locUF.includes("ADV")) autoColor = "#e0f2fe";
                     else if (locUF.includes("LÊ VĂN SỸ") || locUF.includes("LVS")) autoColor = "#e6f9ef";
@@ -1827,7 +1827,7 @@ for (let i = 1; i <= totalRows; i++) {
                     group.courses.forEach((course, cIndex) => {
                         let rawHinhThuc = course.hinhThuc || ""; let customLink = checkAndExtractUrl(rawHinhThuc); let displayHinhThuc = rawHinhThuc;
                         if(customLink) displayHinhThuc = rawHinhThuc.replace(customLink, '').trim();
-
+displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                         // => TÍNH MÀU NỀN ĐỘC LẬP CHO TỪNG KHỐI NHỎ
                         let autoColor = course.color; const locUF = displayHinhThuc.toUpperCase();
                         if (locUF.includes("AN DƯƠNG VƯƠNG") || locUF.includes("ADV")) autoColor = "#e0f2fe";
@@ -2047,6 +2047,7 @@ function jumpToCurrentWeek(forceRealTime = false) {
 }
 
 function filterAndRenderTKB() {
+sanitizeGlobalTkbData();
     let isBreakWeek = $('#weekSelect').find(':selected').data('is-break') === true;
     let filteredData = globalTkbData.filter(c => {
 	if (!matchTkbTypeFilter(c, window.currentTkbTypeFilter)) return false;
