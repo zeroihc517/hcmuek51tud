@@ -71,13 +71,13 @@ function loadTKBView() {
 function loadThoiGianBieu() {
     $('.tkb-personal-toolbar').remove();
     if (!currentUser) {
-        $('#tkb-body').html(`<tr><td colspan="8" style="text-align: center; padding: 60px; color: #6b7280;"><i class="fa-solid fa-lock fs-1 mb-3 text-secondary"></i><br><h6 class="fw-bold">Bạn chưa đăng nhập</h6><p class="mb-3">Vui lòng đăng nhập để xem và tự điều chỉnh lịch học thời gian biểu cá nhân.</p><button class="btn btn-primary fw-bold px-4" onclick="openAddTkbModal(true)">Đăng nhập / Đăng ký</button></td></tr>`);
+    $('#tkb-body').html(`<tr><td colspan="9" style="text-align: center; padding: 60px; color: #6b7280;"><i class="fa-solid fa-lock fs-1 mb-3 text-secondary"></i><br><h6 class="fw-bold">Bạn chưa đăng nhập</h6><p class="mb-3">Vui lòng đăng nhập để xem và tự điều chỉnh lịch học thời gian biểu cá nhân.</p><button class="btn btn-primary fw-bold px-4" onclick="openAddTkbModal(true)">Đăng nhập / Đăng ký</button></td></tr>`);
         $('#deadlineBox').addClass('d-none'); return;
     }
 
     let loadingHtml = `
     <tr>
-        <td colspan="8" style="text-align: center; padding: 60px 20px; background: #f8fafc;">
+    <td colspan="9" style="text-align: center; padding: 60px 20px; background: #f8fafc;">
             <div class="pro-triangle-loader mx-auto mb-4" style="width: 220px; height: 220px; position: relative;">
                 <svg viewBox="0 0 200 200" width="100%" height="100%" style="overflow: visible;">
                     <polygon points="100,25 175,155 25,155" fill="none" stroke="#e2e8f0" stroke-width="3.5" stroke-linejoin="round"/>
@@ -104,7 +104,7 @@ function loadThoiGianBieu() {
         url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv + "&_=" + new Date().getTime(), 
         method: "GET", dataType: "json", cache: false,
         success: function(data) { processTKBData(data); renderTkbToolBar(); },
-        error: function() { $('#tkb-body').html('<tr><td colspan="8" class="text-danger text-center">Lỗi khi tải dữ liệu TKB!</td></tr>'); }
+        error: function() { $('#tkb-body').html('<tr><td colspan="9" class="text-danger text-center">Lỗi khi tải dữ liệu TKB!</td></tr>'); }
     });
 }
 
@@ -617,6 +617,7 @@ function getNoteFromSubject(c) {
 // HÀM 1: MỞ BẢNG TỔNG HỢP TKB (Sắp xếp theo Ngày thực tế diễn ra sớm nhất)
 // ----------------------------------------------------
 function openManageTkbListModal() {
+	sanitizeGlobalTkbData();
    if (typeof updateTkbDetailedView === 'function') updateTkbDetailedView("Tổng hợp Lịch học");
     let selectedNH = $('#namHocSelect').val(); let selectedHK = $('#hocKySelect').val();
     let filteredTkbData = globalTkbData; let titleSuffix = '';
@@ -1079,7 +1080,9 @@ return {
     loaiLich: loaiLichCode, loaiLichText: loaiLichText,
     sheetRowIndex: actualRowIndex, isSystem: isSystemFlag
 };
-    }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE'));
+   }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE'));
+
+        if (typeof sanitizeGlobalTkbData === 'function') sanitizeGlobalTkbData();
     
     filterAndRenderTKB();
     autoSyncTkbToGpa();
