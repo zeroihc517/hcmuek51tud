@@ -1,4 +1,4 @@
-window.currentTkbTypeFilter = 'truong'; // 'all' | 'truong' | 'canhan'
+window.currentTkbTypeFilter = 'all'; // 'all' | 'truong' | 'canhan'
 
 function normalizeLoaiLich(rawVal) {
     let str = String(rawVal || '').toLowerCase().trim();
@@ -542,7 +542,7 @@ function deletePersonalDeadline(sheetRowIndex) {
 
 function renderTkbToolBar() {
     $('.tkb-personal-toolbar').remove(); 
-	let curMode = window.currentTkbTypeFilter || 'truong';
+	let curMode = window.currentTkbTypeFilter || 'all';
     let toolbarHtml = `
         <div class="tkb-personal-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-3 bg-white rounded border shadow-sm">
             <div>
