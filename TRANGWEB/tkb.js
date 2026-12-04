@@ -97,8 +97,8 @@ function loadThoiGianBieu() {
     $('#tkb-body').html(loadingHtml);
     
     for (let thu = 2; thu <= 8; thu++) {
-        $(`#th-day-${thu}`).show().css("width", "calc((100% - 60px) / 7)");
-    }
+    $(`#th-day-${thu}`).show().css("width", "calc((100% - 120px) / 7)");
+}
     
     $.ajax({
         url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv + "&_=" + new Date().getTime(), 
@@ -1720,13 +1720,13 @@ function renderTKBTable(courses) {
     }
 
     for (let thu = 2; thu <= 8; thu++) {
-        if (hideDay[thu]) {
-            $(`#th-day-${thu}`).hide();
-        } else {
-            let colWidth = `calc((100% - 60px) * ${weights[thu]} / ${totalWeight})`;
-            $(`#th-day-${thu}`).show().css("width", colWidth);
-        }
+    if (hideDay[thu]) {
+        $(`#th-day-${thu}`).hide();
+    } else {
+        let colWidth = `calc((100% - 120px) * ${weights[thu]} / ${totalWeight})`;
+        $(`#th-day-${thu}`).show().css("width", colWidth);
     }
+}
 
     // --- NHÓM CÁC MÔN CÓ KHẢ NĂNG TRÙNG LỊCH LẠI VỚI NHAU ---
     let dailyGroups = {};
@@ -1754,9 +1754,18 @@ function renderTKBTable(courses) {
 
     // 4. Render các dòng dữ liệu <tr> <td>
     let tableHtml = "";
-    for (let i = 1; i <= totalRows; i++) {
-        tableHtml += `<tr data-tiet="${i}">`;
-        tableHtml += `<td class="col-tiet">${i}</td>`;
+for (let i = 1; i <= totalRows; i++) {
+    tableHtml += `<tr data-tiet="${i}">`;
+
+    if (i === 1) {
+        tableHtml += `<td rowspan="6" class="col-buoi buoi-sang">Sáng</td>`;
+    } else if (i === 7) {
+        tableHtml += `<td rowspan="6" class="col-buoi buoi-chieu">Chiều</td>`;
+    } else if (i === 13) {
+        tableHtml += `<td rowspan="4" class="col-buoi buoi-toi">Tối</td>`;
+    }
+
+    tableHtml += `<td class="col-tiet">${i}</td>`;
         for (let thu = 2; thu <= 8; thu++) {
             if (hideDay[thu]) continue; 
             if (occupied[i][thu]) continue; 

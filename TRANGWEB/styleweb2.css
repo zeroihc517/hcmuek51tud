@@ -506,9 +506,44 @@ body.dark-mode .qa-question table td {
 }
         .sched { width: 100%; min-width: 1000px; border-collapse: collapse; table-layout: fixed; }
         .sched th { background: #0f4c81; color: #fff; padding: 14px 8px; font-size: 14px; border-right: 1px solid rgba(255,255,255,.15); text-align: center; }
-        .sched th:nth-child(1), .sched td:nth-child(1) { width: 60px; }
-        .sched th:nth-child(2), .sched td:nth-child(2) { width: 50px; }
-        .sched th:nth-child(n+3), .sched td:nth-child(n+3) { width: calc((100% - 150px) / 6); }
+       .sched th:nth-child(1) { width: 70px; }
+.sched th:nth-child(2) { width: 50px; }
+.sched th:nth-child(n+3) { width: calc((100% - 120px) / 7); }
+
+/* Định dạng cột Buổi */
+.sched td.col-buoi {
+    font-weight: 700;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    vertical-align: middle;
+}
+.sched td.col-buoi.buoi-sang {
+    background-color: #fef9c3 !important;
+    color: #854d0e !important;
+}
+.sched td.col-buoi.buoi-chieu {
+    background-color: #e0f2fe !important;
+    color: #0369a1 !important;
+}
+.sched td.col-buoi.buoi-toi {
+    background-color: #ede9fe !important;
+    color: #5b21b6 !important;
+}
+
+/* Hỗ trợ Dark Mode cho cột Buổi */
+body.dark-mode .sched td.col-buoi.buoi-sang {
+    background-color: #422006 !important;
+    color: #fef08a !important;
+}
+body.dark-mode .sched td.col-buoi.buoi-chieu {
+    background-color: #082f49 !important;
+    color: #7dd3fc !important;
+}
+body.dark-mode .sched td.col-buoi.buoi-toi {
+    background-color: #2e1065 !important;
+    color: #ddd6fe !important;
+}
         
         .sched td { border: 2.4px solid var(--line); padding: 8px 8px; text-align: center; height: 50px; font-size: 16px; }
         .sched td[rowspan] { background: #ffffff; width: 80px; }
