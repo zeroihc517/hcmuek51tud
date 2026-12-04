@@ -365,55 +365,7 @@ function getNoteFromSubject(mon) {
     if (monLower.includes('thực hành')) return `<span style="color: #16a34a; font-weight: bold;">Thực hành</span>`;
     return '<span class="text-muted" style="font-size: 13px;">Chính khóa</span>';
 }
-function processTKBData(data) {
-    globalTkbData = data.map((row) => {
-        let lastElement = row.pop(); 
-        let actualRowIndex = -1;
-        let isSystemFlag = false;
 
-        if (typeof lastElement === 'string' && lastElement.startsWith('SYS_')) {
-            isSystemFlag = true; actualRowIndex = lastElement; 
-        } else {
-            actualRowIndex = parseInt(lastElement) || -1;
-        }
-
-        // Tách mã HP triệt để khỏi Hình thức (Khắc phục lỗi mã HP dính ở cột Cơ sở)
-        let extractedClassId = row[12] || ""; 
-        let hinhThucRaw = row[4] || "";
-        
-        let match = hinhThucRaw.match(/#([a-zA-Z0-9_]+)/);
-        if (match) {
-            if (!extractedClassId) extractedClassId = match[1];
-            hinhThucRaw = hinhThucRaw.replace(match[0], '').trim();
-            row[4] = hinhThucRaw; 
-        }
-
-        if (isSystemFlag && !extractedClassId) {
-            let parts = actualRowIndex.split('_'); 
-            if (parts.length >= 2) extractedClassId = parts[1];
-        }
-
-        // Xử lý làm sạch tên môn học (Tách mã lớp nếu nó bị dính ở đầu tên)
-        let tenMon = row[5] || "";
-        // Bắt đầu bằng chữ/số dài 6-15 ký tự, nối với tên môn bằng khoảng trắng hoặc gạch ngang
-        let prefixMatch = tenMon.match(/^([A-Za-z0-9]{6,15})\s*[-_:]*\s+(.*)/);
-        // BẮT BUỘC PHẢI CHỨA SỐ mới được xem là mã HP
-        if (prefixMatch && /\d/.test(prefixMatch[1])) {
-            if (!extractedClassId) extractedClassId = prefixMatch[1];
-            tenMon = prefixMatch[2]; 
-        }
-
-        return {
-            thu: parseInt(row[0]) || 0, tietBd: parseInt(row[1]) || 0, soTiet: parseInt(row[2]) || 1,
-            thoiGian: row[3] || "", hinhThuc: row[4] || "", mon: tenMon, phong: row[6] || "",     
-            gv: row[7] || "", color: row[8] || "#e0f2fe", ngayBatDau: row[9] || "", ngayKetThuc: row[10] || "",
-            ngayNgoaiLe: row[11] || "", sheetRowIndex: actualRowIndex, isSystem: isSystemFlag,
-            classId: extractedClassId
-        };
-    }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE'));
-    
-    filterAndRenderTKB();
-}
 // BỘ CÔNG CỤ XỬ LÝ BẢNG TỔNG HỢP 
 function getBaseSubjectName(name) {
     if (!name) return "KHÁC";

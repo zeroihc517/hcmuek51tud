@@ -284,7 +284,20 @@
     </button>
                   </div>
               </div>
-
+<div style="display: flex; justify-content: center; gap: 8px; margin: 14px 20px 0; flex-wrap: wrap;">
+    <button type="button" class="btn-tkb-filter" data-mode="all" onclick="setTkbTypeFilter('all')"
+            style="padding: 7px 18px; border-radius: 50px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; font-weight: 700; cursor: pointer;">
+        Cả 2
+    </button>
+    <button type="button" class="btn-tkb-filter active" data-mode="truong" onclick="setTkbTypeFilter('truong')"
+            style="padding: 7px 18px; border-radius: 50px; border: 1.5px solid #0f4c81; background: #0f4c81; color: #ffffff; font-weight: 700; cursor: pointer;">
+        Lịch trong trường
+    </button>
+    <button type="button" class="btn-tkb-filter" data-mode="canhan" onclick="setTkbTypeFilter('canhan')"
+            style="padding: 7px 18px; border-radius: 50px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; font-weight: 700; cursor: pointer;">
+        Lịch cá nhân
+    </button>
+</div>
               <div class="table-box" style="padding: 0 20px;">
                   <table class="sched">
                       <thead>
@@ -534,10 +547,36 @@ function loadPersonalLinks() {
     });
 </script>
 <script>
-   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzf6XyJ5qcv3reQUtom-TYL19CJhkuOHMrV4qtJJ-eOoulIzAPODJKgJJ9wuHzWUQz3/exec';
+ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzJo8Gu7fCnJM-vz5IegXN_nahoPemarR1KJyHNd-ggIVWqtRT2_JpfGsXkowNqq_kX/exec';
     const ADMIN_MSSV = "51.01.108.008"; 
 
     let globalTkbData = [];
+let currentTkbTypeFilter = 'truong'; // 'all' | 'truong' | 'canhan'
+
+function normalizeLoaiLich(rawVal) {
+    let str = String(rawVal || '').toLowerCase().trim();
+    if (str.includes('cá nhân') || str === 'canhan') return 'canhan';
+    return 'truong';
+}
+
+function matchTkbTypeFilter(course, filterMode) {
+    if (!filterMode || filterMode === 'all') return true;
+    return (course.loaiLich || 'truong') === filterMode;
+}
+
+function setTkbTypeFilter(mode) {
+    currentTkbTypeFilter = mode;
+    $('.btn-tkb-filter').each(function() {
+        let btnMode = $(this).attr('data-mode');
+        if (btnMode === mode) {
+            let bg = mode === 'truong' ? '#0f4c81' : (mode === 'canhan' ? '#10b981' : '#334155');
+            $(this).css({ background: bg, color: '#ffffff', borderColor: bg });
+        } else {
+            $(this).css({ background: '#ffffff', color: '#334155', borderColor: '#cbd5e1' });
+        }
+    });
+    filterAndRenderTKB();
+}
     let globalDeadlineData = [];
     let globalConfigHK = [];
     let currentSelectedMonday = new Date();
@@ -822,12 +861,16 @@ function loadPersonalLinks() {
         }
 
         // Tách mã HP triệt để khỏi Hình thức (Khắc phục lỗi mã HP dính ở cột Cơ sở)
-        let extractedClassId = row[12] || ""; 
+        let loaiLichRaw = row[12] || "";
+        let loaiLichCode = normalizeLoaiLich(loaiLichRaw);
+        let loaiLichText = loaiLichCode === 'canhan' ? "Lịch cá nhân" : "Lịch học trong trường";
+
+        let extractedClassId = "";
         let hinhThucRaw = row[4] || "";
         
-        let match = hinhThucRaw.match(/#([a-zA-Z0-9_]+)/);
+        let match = hinhThucRaw.match(/#([^\s]+)/);
         if (match) {
-            if (!extractedClassId) extractedClassId = match[1];
+            extractedClassId = match[1];
             hinhThucRaw = hinhThucRaw.replace(match[0], '').trim();
             row[4] = hinhThucRaw; 
         }
@@ -852,6 +895,8 @@ function loadPersonalLinks() {
             thoiGian: row[3] || "", hinhThuc: row[4] || "", mon: tenMon, phong: row[6] || "",     
             gv: row[7] || "", color: row[8] || "#e0f2fe", ngayBatDau: row[9] || "", ngayKetThuc: row[10] || "",
             ngayNgoaiLe: row[11] || "", sheetRowIndex: actualRowIndex, isSystem: isSystemFlag,
+	loaiLich: loaiLichCode,
+            loaiLichText: loaiLichText,
             classId: extractedClassId
         };
     }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE'));
@@ -876,6 +921,7 @@ function loadPersonalLinks() {
         let isBreakWeek = $('#apiWeek').find(':selected').data('is-break') === true;
 
         let filteredData = globalTkbData.filter(c => {
+	if (!matchTkbTypeFilter(c, currentTkbTypeFilter)) return false;
             if (c.thu < 2 || c.thu > 8 || c.tietBd < 1) return false;
             let classDateInThisWeek = new Date(currentSelectedMonday); 
             classDateInThisWeek.setDate(classDateInThisWeek.getDate() + (c.thu - 2));
@@ -902,7 +948,7 @@ function loadPersonalLinks() {
         renderTKBTable(filteredData);
     }
 
-   function renderTKBTable(courses) {
+ function renderTKBTable(courses) {
     const tbody = document.getElementById('tkb-body'); 
     if (!tbody) return;
     
@@ -910,25 +956,37 @@ function loadPersonalLinks() {
     const occupied = Array.from({ length: totalRows + 1 }, () => Array(9).fill(false));
     let tableHtml = "";
     
-    const courseMap = {};
-    
-    // 1. Quét dữ liệu để xác định các thứ có lịch học
+    // 1. Quét các ngày có lịch & gom nhóm các môn trùng/gối tiết
     let activeDays = {2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false};
-    courses.forEach(c => {
-        courseMap[`${c.thu}-${c.tietBd}`] = c;
-        activeDays[c.thu] = true;
-    });
+    let dailyGroups = {};
+
+    for (let thu = 2; thu <= 8; thu++) {
+        dailyGroups[thu] = [];
+        let dayCourses = courses.filter(c => c.thu === thu).sort((a, b) => a.tietBd - b.tietBd);
+        if (dayCourses.length > 0) activeDays[thu] = true;
+
+        let currentGroup = null;
+        for (let c of dayCourses) {
+            let tietBd = parseInt(c.tietBd);
+            let tietKt = tietBd + parseInt(c.soTiet || 1) - 1;
+            if (!currentGroup || tietBd > currentGroup.maxTiet) {
+                currentGroup = { minTiet: tietBd, maxTiet: tietKt, courses: [c] };
+                dailyGroups[thu].push(currentGroup);
+            } else {
+                currentGroup.maxTiet = Math.max(currentGroup.maxTiet, tietKt);
+                currentGroup.courses.push(c);
+            }
+        }
+    }
     
-    // 2. Xử lý logic Ẩn Chủ Nhật & Thu hẹp các ngày trống
-    let hideSunday = !activeDays[8]; // Không có lịch CN -> Ẩn CN
+    // 2. Xử lý Ẩn Chủ Nhật & Thu hẹp các ngày trống
+    let hideSunday = !activeDays[8];
     let shrinkDays = {2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false};
     let shrinkCount = 0;
     let visibleNormalCols = 0;
 
     for (let i = 2; i <= 8; i++) {
-        if (i === 8 && hideSunday) continue; // Bỏ qua đếm cột bị ẩn
-
-        // Nếu CN có lịch, kiểm tra xem Thứ 2 -> Thứ 7 có ngày trống không
+        if (i === 8 && hideSunday) continue;
         if (!hideSunday && i >= 2 && i <= 7 && !activeDays[i]) {
             shrinkDays[i] = true;
             shrinkCount++;
@@ -937,24 +995,22 @@ function loadPersonalLinks() {
         }
     }
 
-    // 3. Tự động điều chỉnh độ rộng (Width) của các Header
+    // 3. Điều chỉnh độ rộng Header
     for (let i = 2; i <= 8; i++) {
         let th = document.getElementById(`th-day-${i}`);
         if (!th) continue;
 
         if (i === 8 && hideSunday) {
-            th.style.display = 'none'; // Ẩn cột Chủ nhật
+            th.style.display = 'none';
         } else {
             th.style.display = ''; 
-            let spanDate = th.querySelector('span'); // Thẻ chứa ngày tháng
-
+            let spanDate = th.querySelector('span');
             if (shrinkDays[i]) {
                 th.style.width = '30px'; 
                 th.style.padding = '14px 2px'; 
-                th.childNodes[0].nodeValue = "T" + i + " "; // Viết tắt text thành T2, T3...
-                if (spanDate) spanDate.style.display = 'none'; // Ẩn luôn (Ngày/Tháng)
+                th.childNodes[0].nodeValue = "T" + i + " ";
+                if (spanDate) spanDate.style.display = 'none';
             } else {
-                // 110px là tổng độ rộng 2 cột: Buổi (60px) + Tiết (50px). Cột thu hẹp = 30px.
                 let totalFixed = 110 + (shrinkCount * 30);
                 th.style.width = `calc((100% - ${totalFixed}px) / ${visibleNormalCols})`;
                 th.style.padding = '14px 8px'; 
@@ -964,6 +1020,49 @@ function loadPersonalLinks() {
             }
         }
     }
+
+    // Hàm phụ định dạng từng môn học
+    const formatCourseInfo = (course) => {
+        let rawHinhThuc = course.hinhThuc || "";
+        let customLink = checkAndExtractUrl(rawHinhThuc);
+        let displayHinhThuc = customLink ? rawHinhThuc.replace(customLink, '').trim() : rawHinhThuc;
+        displayHinhThuc = displayHinhThuc.replace(/#\S+/g, '').trim();
+
+        let autoColor = course.color;
+        const locU = displayHinhThuc.toUpperCase();
+        if (locU.includes("AN DƯƠNG VƯƠNG") || locU.includes("ADV")) autoColor = "#e0f2fe";
+        else if (locU.includes("LÊ VĂN SỸ") || locU.includes("LVS")) autoColor = "#e6f9ef";
+        else if (locU.includes("LẠC LONG QUÂN") || locU.includes("LLQ")) autoColor = "#fff3e0";
+        else if (locU.includes("LÊ THỊ RIÊNG") || locU.includes("CVLTR") || locU.includes("NTD.PHU THO")) autoColor = "#fef9c3";
+        else if (locU.includes("ONLINE") || locU.includes("HỌP")) autoColor = "#f3e8ff";
+        else if (locU.includes("PHÂN HIỆU LONG AN") || locU.includes("PHLA")) autoColor = "#fff5fb";
+
+        const finalLink = getAutoLink(displayHinhThuc, customLink);
+        let monDisplay = course.mon;
+        let examTypes = ["Kiểm tra Quá trình", "Kiểm tra Giữa học phần", "Kiểm tra Kết thúc học phần"];
+        for (let type of examTypes) {
+            let regex = new RegExp(`^(${type})\\s*[-:]?\\s*`, "i");
+            if (regex.test(monDisplay)) {
+                let subjectName = monDisplay.replace(regex, "").trim();
+                monDisplay = `<b>${type}</b><br>${subjectName}`;
+                break;
+            }
+        }
+
+        let innerHtml = `
+            <div class="subject">
+                ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : `<div class="time" style="color:#6b7280;">Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}</div>`}
+                <div style="font-weight:600;">
+                    <a href="${customLink || finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">
+                        ${displayHinhThuc || "Xem liên kết"}
+                    </a>
+                </div>
+                <div>${monDisplay}</div>
+                ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
+                ${course.gv ? `<span class="teacher">GV: ${course.gv}</span>` : ''}
+            </div>`;
+        return { bg: autoColor || '#fff', innerHtml };
+    };
     
     // 4. Kết xuất thân bảng (TBody)
     for (let i = 1; i <= totalRows; i++) {
@@ -975,67 +1074,32 @@ function loadPersonalLinks() {
         tableHtml += `<td class="col-tiet">${i}</td>`;
         
         for (let thu = 2; thu <= 8; thu++) {
-            if (thu === 8 && hideSunday) continue; // Không in td Chủ nhật nếu ẩn
+            if (thu === 8 && hideSunday) continue;
             if (occupied[i][thu]) continue; 
             
-            const course = courseMap[`${thu}-${i}`];
+            let group = dailyGroups[thu].find(g => g.minTiet === i);
             
-            if (course) {
-                const len = course.soTiet;
+            if (group) {
+                const len = group.maxTiet - group.minTiet + 1;
                 for (let r = 0; r < len; r++) { 
                     if (i + r <= totalRows) occupied[i + r][thu] = true; 
                 }
-                
-                let rawHinhThuc = course.hinhThuc || "";
-                let customLink = checkAndExtractUrl(rawHinhThuc);
-                let displayHinhThuc = rawHinhThuc;
 
-                if (customLink) {
-                    displayHinhThuc = rawHinhThuc.replace(customLink, '').trim();
+                if (group.courses.length === 1) {
+                    let info = formatCourseInfo(group.courses[0]);
+                    tableHtml += `<td rowspan="${len}" class="td-subject" style="background:${info.bg}">${info.innerHtml}</td>`;
+                } else {
+                    tableHtml += `<td rowspan="${len}" class="td-subject" style="background:#fff; border: 2px solid #fca5a5; vertical-align: top; padding: 6px;">`;
+                    group.courses.forEach((course, idx) => {
+                        let info = formatCourseInfo(course);
+                        tableHtml += `<div style="background:${info.bg}; border-radius: 8px; padding: 6px; border: 1px solid rgba(0,0,0,0.08);">${info.innerHtml}</div>`;
+                        if (idx < group.courses.length - 1) {
+                            tableHtml += `<div style="color:#dc2626; font-weight:800; font-size:11px; margin: 5px 0; text-transform:uppercase;">⚠ ----- Trùng lịch -----</div>`;
+                        }
+                    });
+                    tableHtml += `</td>`;
                 }
-
-                // Lọc bỏ mã học phần dạng #XXXXXX khỏi dòng Địa điểm / Hình thức
-                displayHinhThuc = displayHinhThuc.replace(/#\S+/g, '').trim();
-                
-                let autoColor = course.color;
-                const locU = displayHinhThuc.toUpperCase();
-                if (locU.includes("AN DƯƠNG VƯƠNG") || locU.includes("ADV")) autoColor = "#e0f2fe";
-                else if (locU.includes("LÊ VĂN SỸ") || locU.includes("LVS")) autoColor = "#e6f9ef";
-                else if (locU.includes("LẠC LONG QUÂN") || locU.includes("LLQ")) autoColor = "#fff3e0";
-                else if (locU.includes("LÊ THỊ RIÊNG") || locU.includes("CVLTR") || locU.includes("NTD.PHU THO")) autoColor = "#fef9c3";
-                else if (locU.includes("ONLINE") || locU.includes("HỌP")) autoColor = "#f3e8ff";
-                else if (locU.includes("PHÂN HIỆU LONG AN") || locU.includes("PHLA")) autoColor = "#fff5fb";
-
-                const finalLink = getAutoLink(displayHinhThuc, customLink);
-                
-                // Chuẩn hóa định dạng hiển thị các môn kiểm tra/thi cử
-                let monDisplay = course.mon;
-                let examTypes = ["Kiểm tra Quá trình", "Kiểm tra Giữa học phần", "Kiểm tra Kết thúc học phần"];
-                for (let type of examTypes) {
-                    let regex = new RegExp(`^(${type})\\s*[-:]?\\s*`, "i");
-                    if (regex.test(monDisplay)) {
-                        let subjectName = monDisplay.replace(regex, "").trim();
-                        monDisplay = `<b>${type}</b><br>${subjectName}`; 
-                        break; 
-                    }
-                }
-
-                tableHtml += `
-                <td rowspan="${len}" class="td-subject" style="background:${autoColor || '#fff'}">
-                    <div class="subject">
-                        ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : ''}
-                        <div style="font-weight:600;">
-                            <a href="${customLink || finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">
-                                ${displayHinhThuc || "Xem liên kết"}
-                            </a>
-                        </div>
-                        <div>${monDisplay}</div>
-                        ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
-                        ${course.gv ? `<span class="teacher">GV: ${course.gv}</span>` : ''}
-                    </div>
-                </td>`;
             } else { 
-                // Cột trống: Nếu thuộc ngày bị thu hẹp thì bỏ padding đi cho ô gọn lại
                 if (shrinkDays[thu]) {
                     tableHtml += `<td class="day" style="padding: 0;"></td>`;
                 } else {
@@ -1071,7 +1135,7 @@ function fetchUserAccessHistory() {
     tbody.html('<tr><td colspan="10" style="padding: 20px; color: #6b7280;"><i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i>Đang tải lịch sử truy cập...</td></tr>');
 
     // Đảm bảo SCRIPT_URL luôn tồn tại
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxdDHXPlzYl5IcCniqvfBIwPt8wnkaPX6KhWY_uI5PFLMXnGufTNPyjpESo8yo-CSdP/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzJo8Gu7fCnJM-vz5IegXN_nahoPemarR1KJyHNd-ggIVWqtRT2_JpfGsXkowNqq_kX/exec';
 
     $.ajax({
         url: API_URL + "?action=getAllUsersAccessHistory",
