@@ -489,9 +489,9 @@ for (const [groupName, html] of Object.entries(groupHtml)) {
         'Hình học vi phân', 
         'Cấu trúc đại số', 
         'Cấu trúc dữ liệu', 
-        'Lập trình hướng đối tượng', 
+   
         'Tư tưởng Hồ Chí Minh',
-        'Năm 1',
+    
 	'Giải tích hàm nhiều biến', 'Không gian tuyến tính', 'Hình học cao cấp hai chiều và ba chiều',
 	
 		
