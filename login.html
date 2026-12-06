@@ -1371,12 +1371,12 @@ body {
 </script>
 <script>
     (function() {
-        const startMaintenance = new Date(2026, 11, 24, 00, 00);  
-        const endMaintenance   = new Date(2026, 11, 25, 23, 59); 
+        const startMaintenance = new Date(2027, 00, 07, 09, 30);  
+        const endMaintenance   = new Date(2027, 00, 16, 06, 00); 
         const pad = (n) => n.toString().padStart(2, '0');
         const endTimeStr = `${pad(endMaintenance.getHours())}:${pad(endMaintenance.getMinutes())} Ngày ${pad(endMaintenance.getDate())}/${pad(endMaintenance.getMonth() + 1)}/${endMaintenance.getFullYear()}`;
 
-        let maintenancePage = "loginle29.html"; 
+        let maintenancePage = "Baotri.html"; 
         const now = new Date();
 
         let currentUserData = localStorage.getItem('currentUser');
