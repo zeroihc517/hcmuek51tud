@@ -2007,7 +2007,110 @@
     </div>
     <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 th-links-grid" id="personalLinksContainer"></div>
 </div>
+<!-- KHU VỰC KHO THƯ MỤC & LINK CÁ NHÂN -->
+<div id="personalFolderSection" class="d-none">
+    <header class="top-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center">
+            <button class="btn btn-light fw-bold shadow-sm me-3" onclick="openShareCodeSection()">
+                <i class="fa-solid fa-arrow-left"></i> Trở lại
+            </button>
+            <div class="page-title m-0">
+                <i class="fa-solid fa-folder-tree text-warning"></i> Kho lưu trữ cá nhân
+            </div>
+        </div>
 
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="input-group input-group-sm" style="width: 220px;">
+                <input type="text" id="txtSearchPersonalFolder" class="form-control border-primary-subtle" placeholder="Tìm thư mục, link..." style="border-radius: 50px 0 0 50px;" oninput="renderPersonalFolderView()">
+                <span class="input-group-text bg-white border-primary-subtle" style="border-radius: 0 50px 50px 0;"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            </div>
+            <button class="btn btn-sm fw-bold d-inline-flex align-items-center gap-2 shadow-sm"
+                    style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #94a3b8; border-radius: 50px; padding: 6px 14px;"
+                    onclick="fetchPersonalFolders()">
+                <i class="fa-solid fa-clock-rotate-left text-primary"></i> Làm mới
+            </button>
+            <button class="btn btn-sm fw-bold text-dark shadow-sm" style="background-color: #fef08a; border: 1.5px solid #eab308; border-radius: 50px; padding: 6px 16px;" onclick="openPersonalFolderModal('folder')">
+                <i class="fa-solid fa-folder-plus me-1"></i> Tạo thư mục
+            </button>
+            <button class="btn btn-sm fw-bold text-white shadow-sm" style="background-color: #0f4c81; border-radius: 50px; padding: 6px 16px;" onclick="openPersonalFolderModal('link')">
+                <i class="fa-solid fa-link me-1"></i> Thêm liên kết
+            </button>
+        </div>
+    </header>
+
+    <!-- Thanh điều hướng đường dẫn (Breadcrumb) -->
+    <div class="bg-white px-3 py-2 rounded-3 border shadow-sm mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <nav aria-label="breadcrumb" class="m-0">
+            <ol class="breadcrumb m-0 fw-bold" id="pfBreadcrumb" style="font-size: 14.5px;"></ol>
+        </nav>
+        <span class="badge bg-light text-secondary border" id="pfItemCount">0 mục</span>
+    </div>
+
+    <!-- Lưới hiển thị Thư mục và Liên kết -->
+    <div class="row g-3 mb-5" id="pfItemsContainer"></div>
+</div>
+
+<!-- MODAL THÊM / SỬA THƯ MỤC HOẶC LIÊN KẾT CÁ NHÂN -->
+<div class="modal fade" id="pfItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header text-white" style="background-color: #0f4c81;">
+                <h6 class="modal-title m-0 fw-bold" id="pfModalTitle"><i class="fa-solid fa-folder-plus me-2"></i>Tạo mới</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="pfEditId" value="">
+                <input type="hidden" id="pfItemType" value="folder">
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-muted" id="pfLblTitle">Tên thư mục <span class="text-danger">*</span></label>
+                    <input type="text" id="pfInputTitle" class="form-control fw-bold" placeholder="VD: Tài liệu HK2, Bài tập C++...">
+                </div>
+
+                <div class="mb-3 d-none" id="pfUrlGroup">
+                    <label class="form-label fw-bold small text-muted">Đường dẫn (URL) <span class="text-danger">*</span></label>
+                    <input type="text" id="pfInputUrl" class="form-control" placeholder="https://...">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-muted">Mô tả / Ghi chú ngắn</label>
+                    <input type="text" id="pfInputDesc" class="form-control" placeholder="Không bắt buộc...">
+                </div>
+
+                <!-- Chọn màu cho Thư mục -->
+                <div class="mb-2" id="pfFolderColorGroup">
+                    <label class="form-label fw-bold small text-muted">Màu thư mục</label>
+                    <select id="pfInputColor" class="form-select fw-bold">
+                        <option value="#f59e0b">🟡 Vàng hổ phách (Mặc định)</option>
+                        <option value="#0f4c81">🔵 Xanh Navy</option>
+                        <option value="#0ea5e9">🩵 Xanh dương nhạt</option>
+                        <option value="#10b981">🟢 Xanh lá</option>
+                        <option value="#8b5cf6">🟣 Tím</option>
+                        <option value="#e61d4a">🔴 Đỏ hồng</option>
+                    </select>
+                </div>
+
+                <!-- Chọn icon cho Liên kết -->
+                <div class="mb-2 d-none" id="pfLinkIconGroup">
+                    <label class="form-label fw-bold small text-muted">Biểu tượng liên kết</label>
+                    <select id="pfInputIcon" class="form-select">
+                        <option value="fa-solid fa-link">🔗 Liên kết mặc định</option>
+                        <option value="fa-brands fa-google-drive">📂 Google Drive</option>
+                        <option value="fa-solid fa-file-pdf">📄 Tài liệu PDF</option>
+                        <option value="fa-brands fa-youtube">📺 Video / YouTube</option>
+                        <option value="fa-brands fa-github">🐙 GitHub / Code</option>
+                        <option value="fa-solid fa-book">📚 Sách / Giáo trình</option>
+                        <option value="fa-solid fa-star">⭐ Quan trọng</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-light border fw-bold" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn text-white fw-bold px-4" style="background-color: #0f4c81;" id="btnSavePfItem" onclick="savePersonalFolderItem()">Lưu lại</button>
+            </div>
+        </div>
+    </div>
+</div>
 <!-- MODAL 1: THÊM LIÊN KẾT CÁ NHÂN -->
 <div class="modal fade" id="addWebLinkModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -3365,7 +3468,18 @@
         </div>
     </div>
 </div>
-
+<!-- Thẻ: Kho lưu trữ cá nhân (Thư mục nhiều lớp) -->
+<div class="col">
+    <div class="link-card-modern" style="cursor:pointer; border-bottom: 4px solid #f59e0b;" onclick="loadPersonalFolderView()">
+        <div class="icon-box position-relative">
+            <i class="fa-solid fa-folder-tree" style="color: #f59e0b;"></i>
+        </div>
+        <div class="card-text-wrapper">
+            <h5>Kho của tôi</h5>
+            <p class="card-desc">Tạo thư mục nhiều lớp & lưu link riêng tư</p>
+        </div>
+    </div>
+</div>
        </div>
 
 </div>
@@ -5743,6 +5857,7 @@ else if (viewParam === 'datlich' || viewParam === 'temp' || viewParam === 'kythi
 	else if (viewParam === 'hocphan') {
             if (typeof openCourseHubView === 'function') openCourseHubView();
         }
+	else if (viewParam === 'myfolders') loadPersonalFolderView();
         else if (viewParam === 'sharecode' || viewParam === 'tienich') {
             openShareCodeSection();
             if (categoryParam) {
