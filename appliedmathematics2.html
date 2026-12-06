@@ -2006,33 +2006,34 @@
     </div>
     <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 th-links-grid" id="personalLinksContainer"></div>
 </div>
-<!-- KHU VỰC KHO THƯ MỤC & LINK CÁ NHÂN -->
+<!-- KHU VỰC KHO THƯ MỤC & TÀI LIỆU CÁ NHÂN -->
 <div id="personalFolderSection" class="d-none">
-    <header class="top-header d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div class="d-flex align-items-center">
-            <button class="btn btn-light fw-bold shadow-sm me-3" onclick="openShareCodeSection()">
-                <i class="fa-solid fa-arrow-left"></i> Trở lại
+    <header class="top-header pf-header">
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-light fw-bold shadow-sm border" style="border-radius: 50px; padding: 6px 14px;" onclick="openShareCodeSection()">
+                <i class="fa-solid fa-arrow-left me-1"></i> Trở lại
             </button>
             <div class="page-title m-0">
                 <i class="fa-solid fa-folder-tree text-warning"></i> Kho lưu trữ cá nhân
             </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-            <div class="input-group input-group-sm" style="width: 220px;">
-                <input type="text" id="txtSearchPersonalFolder" class="form-control border-primary-subtle" placeholder="Tìm thư mục, link..." style="border-radius: 50px 0 0 50px;" oninput="renderPersonalFolderView()">
-                <span class="input-group-text bg-white border-primary-subtle" style="border-radius: 0 50px 50px 0;"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+        <div class="pf-toolbar">
+            <div class="pf-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="txtSearchPersonalFolder" placeholder="Tìm thư mục, tệp, link..." oninput="renderPersonalFolderView()">
             </div>
-            <button class="btn btn-sm fw-bold d-inline-flex align-items-center gap-2 shadow-sm"
-                    style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #94a3b8; border-radius: 50px; padding: 6px 14px;"
-                    onclick="fetchPersonalFolders()">
-                <i class="fa-solid fa-clock-rotate-left text-primary"></i> Làm mới
+
+            <button class="btn pf-btn pf-btn-refresh" onclick="fetchPersonalFolders()" title="Làm mới dữ liệu">
+                <i class="fa-solid fa-rotate-right"></i> <span>Làm mới</span>
             </button>
-            <button class="btn btn-sm fw-bold text-dark shadow-sm" style="background-color: #fef08a; border: 1.5px solid #eab308; border-radius: 50px; padding: 6px 16px;" onclick="openPersonalFolderModal('folder')">
-                <i class="fa-solid fa-folder-plus me-1"></i> Tạo thư mục
+
+            <button class="btn pf-btn pf-btn-folder" onclick="openPersonalFolderModal('folder')">
+                <i class="fa-solid fa-folder-plus"></i> <span>Tạo thư mục</span>
             </button>
-            <button class="btn btn-sm fw-bold text-white shadow-sm" style="background-color: #0f4c81; border-radius: 50px; padding: 6px 16px;" onclick="openPersonalFolderModal('link')">
-                <i class="fa-solid fa-link me-1"></i> Thêm liên kết
+
+            <button class="btn pf-btn pf-btn-add" onclick="openPersonalFolderModal('link')">
+                <i class="fa-solid fa-plus"></i> <span>Thêm tài liệu</span>
             </button>
         </div>
     </header>
@@ -2045,30 +2046,50 @@
         <span class="badge bg-light text-secondary border" id="pfItemCount">0 mục</span>
     </div>
 
-    <!-- Lưới hiển thị Thư mục và Liên kết -->
+    <!-- Lưới hiển thị Thư mục, Tệp tin và Liên kết -->
     <div class="row g-3 mb-5" id="pfItemsContainer"></div>
 </div>
 
-<!-- MODAL THÊM / SỬA THƯ MỤC HOẶC LIÊN KẾT CÁ NHÂN -->
+<!-- MODAL THÊM / SỬA THƯ MỤC, LIÊN KẾT HOẶC TỆP TIN -->
 <div class="modal fade" id="pfItemModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
             <div class="modal-header text-white" style="background-color: #0f4c81;">
-                <h6 class="modal-title m-0 fw-bold" id="pfModalTitle"><i class="fa-solid fa-folder-plus me-2"></i>Tạo mới</h6>
+                <h6 class="modal-title m-0 fw-bold" id="pfModalTitle"><i class="fa-solid fa-plus me-2"></i>Thêm mới</h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
                 <input type="hidden" id="pfEditId" value="">
-                <input type="hidden" id="pfItemType" value="folder">
+                <input type="hidden" id="pfItemType" value="link">
+
+                <!-- Thanh chuyển đổi giữa Đường link và Tải tệp tin -->
+                <div class="pf-mode-tabs d-none mb-3" id="pfResourceTabs">
+                    <button type="button" class="pf-tab-btn active" id="pfTabLink" onclick="switchPfResourceTab('link')">
+                        <i class="fa-solid fa-link me-1"></i> Đường liên kết
+                    </button>
+                    <button type="button" class="pf-tab-btn" id="pfTabFile" onclick="switchPfResourceTab('file')">
+                        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Tải tệp tin
+                    </button>
+                </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold small text-muted" id="pfLblTitle">Tên thư mục <span class="text-danger">*</span></label>
-                    <input type="text" id="pfInputTitle" class="form-control fw-bold" placeholder="VD: Tài liệu HK2, Bài tập C++...">
+                    <label class="form-label fw-bold small text-muted" id="pfLblTitle">Tên hiển thị <span class="text-danger">*</span></label>
+                    <input type="text" id="pfInputTitle" class="form-control fw-bold" placeholder="VD: Tài liệu HK2, Đề cương ôn tập...">
                 </div>
 
                 <div class="mb-3 d-none" id="pfUrlGroup">
                     <label class="form-label fw-bold small text-muted">Đường dẫn (URL) <span class="text-danger">*</span></label>
                     <input type="text" id="pfInputUrl" class="form-control" placeholder="https://...">
+                </div>
+
+                <div class="mb-3 d-none" id="pfFileGroup">
+                    <label class="form-label fw-bold small text-muted">Chọn tệp tin (PDF, Word, Excel, PPT, Ảnh) <span class="text-danger">*</span></label>
+                    <input type="file" id="pfInputFile" class="form-control"
+                           accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,image/*"
+                           onchange="onPersonalFolderFileSelected(this)">
+                    <small class="text-muted d-block mt-1" id="pfFileHint" style="font-size: 12px;">
+                        Hỗ trợ: PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, JPG/PNG/WEBP (Tối đa 15MB)
+                    </small>
                 </div>
 
                 <div class="mb-3">
@@ -2077,7 +2098,7 @@
                 </div>
 
                 <!-- Chọn màu cho Thư mục -->
-                <div class="mb-2" id="pfFolderColorGroup">
+                <div class="mb-2 d-none" id="pfFolderColorGroup">
                     <label class="form-label fw-bold small text-muted">Màu thư mục</label>
                     <select id="pfInputColor" class="form-select fw-bold">
                         <option value="#f59e0b">🟡 Vàng hổ phách (Mặc định)</option>
@@ -2109,8 +2130,7 @@
             </div>
         </div>
     </div>
-</div>
-<!-- MODAL 1: THÊM LIÊN KẾT CÁ NHÂN -->
+</div><!-- MODAL 1: THÊM LIÊN KẾT CÁ NHÂN -->
 <div class="modal fade" id="addWebLinkModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
@@ -5632,31 +5652,67 @@
         </div>
     </div>
 </div>
-<!-- MODAL SINH VIÊN ĐĂNG BÀI VÀO DANH MỤC HỌC PHẦN -->
+<!-- MODAL SINH VIÊN ĐĂNG / SỬA BÀI VÀO DANH MỤC HỌC PHẦN -->
 <div class="modal fade" id="studentCoursePostModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
             <div class="modal-header bg-success text-white" style="border-radius: 16px 16px 0 0;">
-                <h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-pen-nib me-2"></i>Đăng bài thảo luận (Chờ duyệt)</h6>
+                <h6 class="modal-title m-0 fw-bold" id="stuCourseModalTitle">
+                    <i class="fa-solid fa-pen-nib me-2"></i>Đăng bài thảo luận (Chờ duyệt)
+                </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
+                <input type="hidden" id="stuCourseEditRowIndex" value="">
+                <input type="hidden" id="stuCourseMode" value="link">
+
                 <div class="alert alert-success border-0 p-2 small mb-3">
-                    <i class="fa-solid fa-circle-info me-1"></i> Bài viết của bạn sẽ được Ban quản trị duyệt trước khi hiển thị công khai cho mọi người.
+                    <i class="fa-solid fa-circle-info me-1"></i> Bài viết sẽ hiển thị công khai sau khi Admin duyệt. Trong lúc chờ duyệt, bạn có thể tự chỉnh sửa hoặc xóa.
                 </div>
-                <div class="row g-3">
-                    <div class="col-12">
-                        <label class="form-label fw-bold small text-muted">Tiêu đề bài đăng <span class="text-danger">*</span></label>
-                        <input type="text" id="stuCourseTitle" class="form-control fw-bold" placeholder="Nhập tiêu đề hoặc chủ đề thảo luận...">
-                    </div>
-                                      <div class="col-md-6">
-                        <label class="form-label fw-bold small text-muted">Link đính kèm (Nếu có)</label>
-                        <input type="text" id="stuCourseLink" class="form-control" placeholder="https://...">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold small text-muted">Ghi chú thêm</label>
-                        <input type="text" id="stuCourseNote" class="form-control" placeholder="Ghi chú ngắn...">
-                    </div>
+
+                <!-- Chọn vị trí muốn chèn trong học phần -->
+                <div class="mb-3" id="stuCoursePosGroup">
+                    <label class="form-label fw-bold small text-muted">
+                        <i class="fa-solid fa-location-dot text-danger me-1"></i>Bạn muốn thêm vào chỗ nào trong học phần? <span class="text-danger">*</span>
+                    </label>
+                    <select id="stuCoursePosition" class="form-select fw-bold border-success-subtle"></select>
+                </div>
+
+                <!-- 2 Tab chuyển đổi Đường link / Tải tệp tin -->
+                <div class="pf-mode-tabs mb-3">
+                    <button type="button" class="pf-tab-btn active" id="stuTabLink" onclick="switchStuCourseTab('link')">
+                        <i class="fa-solid fa-link me-1"></i> Đường liên kết
+                    </button>
+                    <button type="button" class="pf-tab-btn" id="stuTabFile" onclick="switchStuCourseTab('file')">
+                        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Tải tệp tin
+                    </button>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-muted">Tiêu đề bài đăng / Tên tài liệu <span class="text-danger">*</span></label>
+                    <input type="text" id="stuCourseTitle" class="form-control fw-bold" placeholder="Nhập tiêu đề hoặc tên tài liệu...">
+                </div>
+
+                <!-- Nhập Link -->
+                <div class="mb-3" id="stuCourseLinkGroup">
+                    <label class="form-label fw-bold small text-muted">Link đính kèm (URL)</label>
+                    <input type="text" id="stuCourseLink" class="form-control" placeholder="https://...">
+                </div>
+
+                <!-- Chọn Tệp tin -->
+                <div class="mb-3 d-none" id="stuCourseFileGroup">
+                    <label class="form-label fw-bold small text-muted">Chọn tệp tin (PDF, Word, Excel, PPT, Ảnh)</label>
+                    <input type="file" id="stuCourseFile" class="form-control"
+                           accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,image/*"
+                           onchange="onStuCourseFileSelected(this)">
+                    <small class="text-muted d-block mt-1" id="stuCourseFileHint" style="font-size: 12px;">
+                        Hỗ trợ: PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, Ảnh (Tối đa 15MB)
+                    </small>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-bold small text-muted">Ghi chú thêm</label>
+                    <input type="text" id="stuCourseNote" class="form-control" placeholder="Ghi chú ngắn...">
                 </div>
             </div>
             <div class="modal-footer border-0 bg-light" style="border-radius: 0 0 16px 16px;">
@@ -5668,6 +5724,7 @@
         </div>
     </div>
 </div>
+
 <!-- MENU CHUỘT PHẢI TÙY CHỈNH -->
 <div id="customContextMenu" class="custom-context-menu d-none">
     <div class="ctx-item" id="ctxCopy">
@@ -5824,6 +5881,7 @@ async function initSystemUrlRouter() {
         else if (viewParam === 'gpa') loadGPAView();
         else if (viewParam === 'profile') loadProfileView();
         else if (viewParam === 'qa') openQASection();
+else if (viewParam === 'myfolders') loadPersonalFolderView();
        else if (viewParam === 'cuochop') loadDatLichHenView('cuochop');
 else if (viewParam === 'datlich' || viewParam === 'temp' || viewParam === 'kythi') loadDatLichHenView('kythi');
         else if (viewParam === 'renluyen') loadRenLuyenView();
