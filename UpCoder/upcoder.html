@@ -1127,7 +1127,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.6/ace.js"></script>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKdvjDWDNOZl2bonSDHS0jtwpO0uzhhl-LUzj0iX_IKScju5i7eSCrmwjpK0HUpI56Yg/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4eKmvKVnQPMUKzmRivdLb_H0skgmqgARrqoSyju2zlfm60yP0iPF4DIH99vuDNmIE_g/exec";
 
   let currentUser = JSON.parse(localStorage.getItem('upcoder_user') || 'null');
   let allProblems = [];
@@ -1918,13 +1918,17 @@ function resetFilters() {
       $('#gradingSpinner').hide();
     }
   }
-
-  const CLIENT_LANG_MAP = {
-    'C++': 54, 'C++14': 54, 'C': 50,
-    'Python 3': 71, 'Java': 62, 'C#': 51, 'Pascal': 67
+const CLIENT_WANDBOX_MAP = {
+    'C++':      { compiler: 'gcc-head',     options: 'gnu++17' },
+    'C++14':    { compiler: 'gcc-head',     options: 'gnu++14' },
+    'C':        { compiler: 'gcc-head-c',   options: '' },
+    'Python 3': { compiler: 'cpython-head', options: '' },
+    'Java':     { compiler: 'openjdk-head', options: '' },
+    'C#':       { compiler: 'mono-head',    options: '' },
+    'Pascal':   { compiler: 'fpc-head',     options: '' }
   };
 
- async function runCustom() {
+  async function runCustom() {
     $('#btnRunCustom').prop('disabled', true).text('Đang chạy...');
     $('#myoutput').val('');
     $('#panel_baoloi').hide();
@@ -1932,50 +1936,39 @@ function resetFilters() {
     const lang = $('#ngonngu').val();
     const code = editor.getValue();
     const stdin = $('#myinput').val();
+    const cfg = CLIENT_WANDBOX_MAP[lang] || CLIENT_WANDBOX_MAP['C++'];
 
     try {
-      const res = await fetch('https://ce.judge0.com/submissions?base64_encoded=false&wait=true', {
+      const payload = { compiler: cfg.compiler, code: code, stdin: stdin };
+      if (cfg.options) payload.options = cfg.options;
+
+      const res = await fetch('https://wandbox.org/api/compile.json', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          source_code: code,
-          language_id: CLIENT_LANG_MAP[lang] || 54,
-          stdin: stdin,
-          cpu_time_limit: 2.0
-        })
+        body: JSON.stringify(payload)
       });
 
-      if (!res.ok) throw new Error('Direct API bận');
-      const data = await res.json();
-      const stId = data.status ? data.status.id : 3;
-      const errText = String(data.compile_output || data.stderr || data.message || '').toLowerCase();
+      if (!res.ok) throw new Error('Wandbox bận');
+      const wb = await res.json();
+      const compErr = wb.compiler_error || wb.compiler_message || '';
+      const progErr = wb.program_error || '';
+      const exitCode = Number(wb.status || 0);
 
-      // Nếu Judge0 bị lỗi quá tải nội bộ -> chủ động ném lỗi để chuyển sang server dự phòng (Wandbox)
-      if (
-        stId === 13 ||
-        errText.includes('oci runtime error') ||
-        errText.includes('resource temporarily unavailable') ||
-        errText.includes('crun:') ||
-        errText.includes('internal error')
-      ) {
-        throw new Error('Judge0 quá tải');
-      }
-
-      if (stId === 6) {
-        $('#new_baoloi').text(data.compile_output || 'Lỗi biên dịch!');
-      } else if (stId === 5) {
-        $('#myoutput').val(data.stdout || '');
+      if (exitCode !== 0 && compErr && !wb.program_output && !progErr) {
+        $('#new_baoloi').text(compErr);
+      } else if (wb.signal) {
+        $('#myoutput').val(wb.program_output || '');
         $('#new_baoloi').text('Time Limit Exceeded (Quá thời gian chạy).');
-      } else if (stId !== 3) {
-        $('#myoutput').val(data.stdout || '');
-        $('#new_baoloi').text(data.stderr || data.message || 'Runtime Error');
+      } else if (exitCode !== 0) {
+        $('#myoutput').val(wb.program_output || '');
+        $('#new_baoloi').text(progErr || ('Runtime Error (Exit code: ' + exitCode + ')'));
       } else {
-        $('#myoutput').val(data.stdout || '');
-        $('#new_baoloi').text(`Chạy thử thành công! (${data.time || 0}s | ${data.memory || 0} KB)`);
+        $('#myoutput').val(wb.program_output || '');
+        $('#new_baoloi').text('Chạy thử thành công!');
       }
       $('#panel_baoloi').show();
     } catch (err) {
-      // Tự động gọi về Apps Script để chạy bằng Wandbox
+      // Dự phòng về Apps Script nếu trình duyệt bị chặn mạng
       try {
         const fb = await callApi('runCustomCode', { language: lang, code, customInput: stdin });
         $('#myoutput').val(fb.output || '');
@@ -1988,7 +1981,6 @@ function resetFilters() {
       $('#btnRunCustom').prop('disabled', false).html('<i class="fa fa-play"></i> Chạy thử');
     }
   }
-
   // ==================== THẢO LUẬN ====================
   function renderComments(list) {
     if (!list.length) {
