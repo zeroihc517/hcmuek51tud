@@ -37,6 +37,7 @@ function doGet(e) {
       case "getShareCodeData": result = getShareCodeData(); break;
       case "getRenLuyen": result = getRenLuyen(e.parameter.mssv, e.parameter.namHoc, e.parameter.hocKy); break;
       case "getGroupLinks": result = getGroupLinks(); break;
+      case "getPersonalFolders": result = getPersonalFolders(e.parameter.mssv); break;
       case "adminGetUserData": result = adminGetUserData(e.parameter.targetMssv, e.parameter.adminMssv); break;
       case "getAllUsers": result = getAllUsers(); break;
       // Thêm dòng này vào bên trong khối switch(action) của hàm doGet(e):
@@ -94,10 +95,34 @@ function doPost(e) {
         case "bulkAddTKBUser": 
   result = bulkAddTKBUser(payload.mssv, payload.schedules); 
   break;
+  case "uploadPersonalFolderFile":
+  result = uploadPersonalFolderFile(
+    payload.mssv, payload.parentId, payload.title, payload.desc,
+    payload.base64Data, payload.mimeType, payload.fileName
+  );
+  break;
+  case "submitStudentCoursePost":
+  result = submitStudentCoursePost(payload);
+  break;
+case "editStudentCoursePost":
+  result = editStudentCoursePost(payload);
+  break;
+case "deleteStudentCoursePost":
+  result = deleteStudentCoursePost(payload.sheetName, payload.rowIndex, payload.mssv);
+  break;
   case "saveExerciseStatus": result = saveExerciseStatus(payload.mssv, payload.course, payload.statusData); break;
   case "saveRenLuyen": result = saveRenLuyen(payload.mssv, payload.namHoc, payload.hocKy, payload.rlData, payload.totalScore, payload.rank); break;
   case "markAsRead": 
   result = markAsRead(payload.sheetName, payload.rowIndex, payload.mssv); 
+  break;
+  case "addPersonalFolderItem":
+  result = addPersonalFolderItem(payload.mssv, payload.parentId, payload.type, payload.title, payload.url, payload.desc, payload.icon);
+  break;
+case "editPersonalFolderItem":
+  result = editPersonalFolderItem(payload.id, payload.mssv, payload.title, payload.url, payload.desc, payload.icon);
+  break;
+case "deletePersonalFolderItem":
+  result = deletePersonalFolderItem(payload.id, payload.mssv);
   break;
   case "editExerciseQuestion": result = editExerciseQuestion(payload); break;
   case "editGroupStudy": result = editGroupStudy(payload); break;
@@ -3317,4 +3342,303 @@ function confirmPasswordReset(mssv, otp, newPassword) {
   }
 
   return { success: false, message: "Không tìm thấy tài khoản để cập nhật!" };
+}
+
+// ==========================================
+// API KHO THƯ MỤC & LINK CÁ NHÂN (NHIỀU LỚP, RIÊNG TƯ)
+// ==========================================
+function getPersonalFoldersSheet() {
+  var sheet = ss.getSheetByName("PersonalFolders");
+  if (!sheet) {
+    sheet = ss.insertSheet("PersonalFolders");
+    sheet.appendRow(["ID", "MSSV", "ParentID", "Type", "Title", "URL", "Desc", "Icon", "UpdatedAt"]);
+    sheet.getRange("A1:I1").setFontWeight("bold").setBackground("#0f4c81").setFontColor("white");
+  }
+  return sheet;
+}
+
+function getPersonalFolders(mssv) {
+  if (!mssv || mssv === "Khách") return [];
+  var sheet = ss.getSheetByName("PersonalFolders");
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+
+  var data = sheet.getDataRange().getDisplayValues();
+  var result = [];
+  var targetMssv = String(mssv).trim();
+
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][1]).trim() === targetMssv) {
+      result.push({
+        id: data[i][0],
+        mssv: data[i][1],
+        parentId: data[i][2] || "root",
+        type: data[i][3] || "link", // "folder" hoặc "link"
+        title: data[i][4] || "",
+        url: data[i][5] || "",
+        desc: data[i][6] || "",
+        icon: data[i][7] || "",
+        updatedAt: data[i][8] || ""
+      });
+    }
+  }
+  return result;
+}
+
+function addPersonalFolderItem(mssv, parentId, type, title, url, desc, icon) {
+  if (!mssv || mssv === "Khách") return { success: false, message: "Vui lòng đăng nhập!" };
+  var sheet = getPersonalFoldersSheet();
+  var id = "PF_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+  var timestamp = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm");
+
+  sheet.appendRow([
+    id,
+    String(mssv).trim(),
+    parentId || "root",
+    type || "link",
+    title || "",
+    url || "",
+    desc || "",
+    icon || (type === "folder" ? "#f59e0b" : "fa-solid fa-link"),
+    timestamp
+  ]);
+  return { success: true, id: id, message: type === "folder" ? "Đã tạo thư mục!" : "Đã lưu liên kết!" };
+}
+
+function editPersonalFolderItem(id, mssv, title, url, desc, icon) {
+  var sheet = ss.getSheetByName("PersonalFolders");
+  if (!sheet || sheet.getLastRow() <= 1) return { success: false, message: "Không tìm thấy dữ liệu!" };
+
+  var data = sheet.getDataRange().getValues();
+  var timestamp = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm");
+
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim() === String(id).trim() && String(data[i][1]).trim() === String(mssv).trim()) {
+      sheet.getRange(i + 1, 5, 1, 5).setValues([[title, url || "", desc || "", icon || "", timestamp]]);
+      return { success: true, message: "Đã cập nhật thành công!" };
+    }
+  }
+  return { success: false, message: "Không tìm thấy mục hoặc bạn không có quyền sửa!" };
+}
+
+function detectFileIconByName(fileName, mimeType) {
+  var name = String(fileName || "").toLowerCase();
+  var mime = String(mimeType || "").toLowerCase();
+
+  if (name.endsWith(".pdf") || mime.indexOf("pdf") !== -1) return "fa-solid fa-file-pdf";
+  if (name.endsWith(".doc") || name.endsWith(".docx") || mime.indexOf("word") !== -1) return "fa-solid fa-file-word";
+  if (name.endsWith(".xls") || name.endsWith(".xlsx") || name.endsWith(".csv") || mime.indexOf("spreadsheet") !== -1 || mime.indexOf("excel") !== -1) return "fa-solid fa-file-excel";
+  if (name.endsWith(".ppt") || name.endsWith(".pptx") || mime.indexOf("presentation") !== -1 || mime.indexOf("powerpoint") !== -1) return "fa-solid fa-file-powerpoint";
+  if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/.test(name) || mime.indexOf("image/") === 0) return "fa-solid fa-file-image";
+  return "fa-solid fa-file";
+}
+
+function uploadPersonalFolderFile(mssv, parentId, title, desc, base64Data, mimeType, fileName) {
+  try {
+    if (!mssv || mssv === "Khách") return { success: false, message: "Vui lòng đăng nhập!" };
+    if (!base64Data) return { success: false, message: "Dữ liệu tệp tin trống!" };
+
+    var cleanBase64 = base64Data.indexOf(",") !== -1 ? base64Data.split(",")[1] : base64Data;
+    var bytes = Utilities.base64Decode(cleanBase64);
+    var safeFileName = fileName || ("file_" + Date.now());
+    var blob = Utilities.newBlob(bytes, mimeType || "application/octet-stream", safeFileName);
+
+    // Thư mục Drive gốc bạn chỉ định
+    var rootFolder = DriveApp.getFolderById("0B94dawwGKWlgfm1YSk9aTVRvb2ctYzhLOVROT0VQZ1YwX2tjcGhwb1YwdjgyMUJYTFZLVzg");
+
+    // Tự động tách thư mục con theo MSSV trên Drive cho dễ quản lý
+    var targetFolder = rootFolder;
+    var subFolders = rootFolder.getFoldersByName(String(mssv).trim());
+    if (subFolders.hasNext()) {
+      targetFolder = subFolders.next();
+    } else {
+      targetFolder = rootFolder.createFolder(String(mssv).trim());
+    }
+
+    var file = targetFolder.createFile(blob);
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (shareErr) {
+      // Nếu thư mục cha đã chia sẻ sẵn thì bỏ qua lỗi cấp quyền lẻ
+    }
+
+    var fileUrl = "https://drive.google.com/file/d/" + file.getId() + "/view";
+    var icon = detectFileIconByName(safeFileName, mimeType);
+    var finalTitle = (title && String(title).trim() !== "") ? String(title).trim() : safeFileName;
+
+    var sheet = getPersonalFoldersSheet();
+    var id = "PF_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+    var timestamp = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm");
+
+    sheet.appendRow([
+      id,
+      String(mssv).trim(),
+      parentId || "root",
+      "file",
+      finalTitle,
+      fileUrl,
+      desc || safeFileName,
+      icon,
+      timestamp
+    ]);
+
+    return { success: true, id: id, url: fileUrl, message: "Đã tải tệp tin lên thành công!" };
+  } catch (err) {
+    return { success: false, message: "Lỗi tải tệp lên Drive: " + err.toString() };
+  }
+}
+
+function deletePersonalFolderItem(id, mssv) {
+  var sheet = ss.getSheetByName("PersonalFolders");
+  if (!sheet || sheet.getLastRow() <= 1) return { success: false, message: "Không tìm thấy dữ liệu!" };
+
+  var data = sheet.getDataRange().getValues();
+  var targetMssv = String(mssv).trim();
+  var idsToDelete = {};
+  idsToDelete[String(id).trim()] = true;
+
+  var foundMore = true;
+  while (foundMore) {
+    foundMore = false;
+    for (var i = 1; i < data.length; i++) {
+      var rowId = String(data[i][0]).trim();
+      var rowMssv = String(data[i][1]).trim();
+      var rowParent = String(data[i][2]).trim();
+      if (rowMssv === targetMssv && idsToDelete[rowParent] && !idsToDelete[rowId]) {
+        idsToDelete[rowId] = true;
+        foundMore = true;
+      }
+    }
+  }
+
+  var deletedCount = 0;
+  for (var r = data.length - 1; r >= 1; r--) {
+    var curId = String(data[r][0]).trim();
+    var curMssv = String(data[r][1]).trim();
+    if (curMssv === targetMssv && idsToDelete[curId]) {
+      // Nếu là tệp tin đã upload lên Drive thì chuyển file vào thùng rác
+      if (String(data[r][3]).trim() === "file") {
+        var fileUrl = String(data[r][5] || "");
+        var m = fileUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (m && m[1]) {
+          try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (e) {}
+        }
+      }
+      sheet.deleteRow(r + 1);
+      deletedCount++;
+    }
+  }
+
+  return { success: deletedCount > 0, message: deletedCount > 0 ? "Đã xóa thành công (" + deletedCount + " mục)!" : "Không tìm thấy mục để xóa!" };
+}
+
+// ==========================================
+// API SINH VIÊN ĐĂNG / SỬA / XÓA BÀI TRONG HỌC PHẦN (CHỜ DUYỆT)
+// ==========================================
+function uploadCoursePostFileToDrive(sheetName, mssv, base64Data, mimeType, fileName) {
+  var cleanBase64 = base64Data.indexOf(",") !== -1 ? base64Data.split(",")[1] : base64Data;
+  var bytes = Utilities.base64Decode(cleanBase64);
+  var safeFileName = fileName || ("tailieu_" + Date.now());
+  var blob = Utilities.newBlob(bytes, mimeType || "application/octet-stream", safeFileName);
+
+  var rootFolder = DriveApp.getFolderById("0B94dawwGKWlgfm1YSk9aTVRvb2ctYzhLOVROT0VQZ1YwX2tjcGhwb1YwdjgyMUJYTFZLVzg");
+  var folderName = "HocPhan_" + String(sheetName || "Khac").trim();
+  var subFolders = rootFolder.getFoldersByName(folderName);
+  var targetFolder = subFolders.hasNext() ? subFolders.next() : rootFolder.createFolder(folderName);
+
+  var file = targetFolder.createFile(blob);
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {}
+
+  return "https://drive.google.com/file/d/" + file.getId() + "/view";
+}
+
+function submitStudentCoursePost(p) {
+  try {
+    var sheet = ss.getSheetByName(p.sheetName);
+    if (!sheet) return { success: false, message: "Không tìm thấy học phần!" };
+
+    var finalUrl = p.url || "";
+    if (p.mode === "file" && p.base64Data) {
+      finalUrl = uploadCoursePostFileToDrive(p.sheetName, p.mssv, p.base64Data, p.mimeType, p.fileName);
+    }
+
+    var timestamp = Utilities.formatDate(new Date(), "GMT+7", "HH:mm dd/MM/yyyy");
+    var col1 = "PENDING";
+    var col2 = String(p.title || "").trim() + " [POSTER:" + p.mssv + "|" + (p.authorName || "SV") + "]";
+    var col3 = finalUrl;
+    var col4 = (p.note ? String(p.note).trim() + " " : "") + "ĐĂNG=" + timestamp;
+
+    var afterRow = parseInt(p.afterRowIndex, 10);
+    var lastRow = sheet.getLastRow();
+
+    if (!isNaN(afterRow) && afterRow >= 1 && afterRow <= lastRow) {
+      sheet.insertRowAfter(afterRow);
+      sheet.getRange(afterRow + 1, 1, 1, 7).setValues([[col1, col2, col3, col4, "", "", ""]]);
+    } else {
+      sheet.appendRow([col1, col2, col3, col4, "", "", ""]);
+    }
+
+    return { success: true, message: "Đã gửi bài thành công! Bài viết đang chờ Ban quản trị duyệt." };
+  } catch (err) {
+    return { success: false, message: "Lỗi máy chủ: " + err.toString() };
+  }
+}
+
+function editStudentCoursePost(p) {
+  try {
+    var sheet = ss.getSheetByName(p.sheetName);
+    if (!sheet) return { success: false, message: "Không tìm thấy học phần!" };
+
+    var rowIdx = parseInt(p.rowIndex, 10);
+    var rowData = sheet.getRange(rowIdx, 1, 1, 4).getValues()[0];
+    var c1 = String(rowData[0] || "").trim().toUpperCase();
+    var c2 = String(rowData[1] || "");
+
+    // Bảo mật: Chỉ cho sửa khi bài vẫn đang PENDING và đúng chính chủ MSSV
+    if (c1.indexOf("PENDING") === -1) {
+      return { success: false, message: "Bài viết đã được duyệt, không thể tự chỉnh sửa!" };
+    }
+    if (c2.indexOf("[POSTER:" + p.mssv + "|") === -1 && String(p.mssv) !== "51.01.108.008") {
+      return { success: false, message: "Bạn không có quyền sửa bài viết này!" };
+    }
+
+    var finalUrl = p.url || rowData[2] || "";
+    if (p.mode === "file" && p.base64Data) {
+      finalUrl = uploadCoursePostFileToDrive(p.sheetName, p.mssv, p.base64Data, p.mimeType, p.fileName);
+    }
+
+    var timestamp = Utilities.formatDate(new Date(), "GMT+7", "HH:mm dd/MM/yyyy");
+    var newCol2 = String(p.title || "").trim() + " [POSTER:" + p.mssv + "|" + (p.authorName || "SV") + "]";
+    var newCol4 = (p.note ? String(p.note).trim() + " " : "") + "ĐĂNG=" + timestamp;
+
+    sheet.getRange(rowIdx, 2, 1, 3).setValues([[newCol2, finalUrl, newCol4]]);
+    return { success: true, message: "Đã cập nhật bài chờ duyệt thành công!" };
+  } catch (err) {
+    return { success: false, message: "Lỗi máy chủ: " + err.toString() };
+  }
+}
+
+function deleteStudentCoursePost(sheetName, rowIndex, mssv) {
+  try {
+    var sheet = ss.getSheetByName(sheetName);
+    if (!sheet) return { success: false, message: "Không tìm thấy học phần!" };
+
+    var rowIdx = parseInt(rowIndex, 10);
+    var rowData = sheet.getRange(rowIdx, 1, 1, 3).getValues()[0];
+    var c1 = String(rowData[0] || "").trim().toUpperCase();
+    var c2 = String(rowData[1] || "");
+
+    if (c1.indexOf("PENDING") === -1) {
+      return { success: false, message: "Bài viết đã được duyệt, không thể tự xóa!" };
+    }
+    if (c2.indexOf("[POSTER:" + mssv + "|") === -1 && String(mssv) !== "51.01.108.008") {
+      return { success: false, message: "Bạn không có quyền xóa bài viết này!" };
+    }
+
+    sheet.deleteRow(rowIdx);
+    return { success: true, message: "Đã xóa bài chờ duyệt thành công!" };
+  } catch (err) {
+    return { success: false, message: "Lỗi máy chủ: " + err.toString() };
+  }
 }

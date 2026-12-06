@@ -1963,7 +1963,15 @@ if (isPending && !isRealAdmin && !isMyPending) {
 }
 
 if (isPending) {
-    c1 = '<span class="badge bg-warning text-dark shadow-sm"><i class="fa-solid fa-hourglass-half"></i> Chờ duyệt</span>';
+    let myPendingBtns = '';
+    if (isMyPending) {
+        myPendingBtns = `
+        <div class="d-flex gap-1 mt-1" onclick="event.stopPropagation();">
+            <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2 fw-bold" title="Sửa bài chờ duyệt" onclick="openEditStudentCoursePost(${rowIndex})"><i class="fa-solid fa-pen" style="font-size: 11px;"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 fw-bold" title="Xóa bài chờ duyệt" onclick="deleteStudentCoursePost(${rowIndex + 1})"><i class="fa-solid fa-trash" style="font-size: 11px;"></i></button>
+        </div>`;
+    }
+    c1 = `<span class="badge bg-warning text-dark shadow-sm"><i class="fa-solid fa-hourglass-half"></i> Chờ duyệt</span>${myPendingBtns}`;
 }
 
 // XỬ LÝ NHẬN DIỆN VÀ RENDER TÊN TÁC GIẢ BÀI ĐĂNG
@@ -8867,11 +8875,33 @@ window.enterPersonalFolder = function(folderId) {
     renderPersonalFolderView();
 };
 
+
+window.onPersonalFolderFileSelected = function(input) {
+    let file = input.files && input.files[0];
+    if (!file) return;
+    // Tự điền tên tệp vào ô Tên hiển thị nếu đang để trống
+    if (!$('#pfInputTitle').val().trim()) {
+        $('#pfInputTitle').val(file.name);
+    }
+    let sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+    $('#pfFileHint').html(`<i class="fa-solid fa-paperclip text-success me-1"></i>Đã chọn: <b>${file.name}</b> (${sizeMB} MB)`);
+};
+
+function getPfFileStyle(iconClass) {
+    if (!iconClass) return { color: '#0f4c81', bg: '#e8f1f8', label: 'Tệp tin' };
+    if (iconClass.includes('pdf')) return { color: '#dc2626', bg: '#fee2e2', label: 'PDF' };
+    if (iconClass.includes('word')) return { color: '#2563eb', bg: '#dbeafe', label: 'Word' };
+    if (iconClass.includes('excel')) return { color: '#16a34a', bg: '#dcfce7', label: 'Excel' };
+    if (iconClass.includes('powerpoint')) return { color: '#ea580c', bg: '#ffedd5', label: 'PowerPoint' };
+    if (iconClass.includes('image')) return { color: '#9333ea', bg: '#f3e8ff', label: 'Hình ảnh' };
+    return { color: '#0f4c81', bg: '#e8f1f8', label: 'Tệp tin' };
+}
+
 window.renderPersonalFolderView = function() {
     let allItems = window.personalFoldersData || [];
     let keyword = ($('#txtSearchPersonalFolder').val() || '').toLowerCase().trim();
 
-    // 1. Vẽ thanh Breadcrumb (Đường dẫn nhiều lớp)
+    // 1. Vẽ thanh Breadcrumb
     let path = [];
     let currId = window.currentPfParentId;
     let safety = 0;
@@ -8900,22 +8930,22 @@ window.renderPersonalFolderView = function() {
     });
     $('#pfBreadcrumb').html(bcHtml);
 
-    // 2. Lọc danh sách mục hiển thị (Nếu đang tìm kiếm thì tìm toàn bộ các lớp)
-    let visibleItems = [];
-    if (keyword !== '') {
-        visibleItems = allItems.filter(item =>
+    // 2. Lọc mục hiển thị
+    let visibleItems = keyword !== ''
+        ? allItems.filter(item =>
             (item.title || '').toLowerCase().includes(keyword) ||
             (item.desc || '').toLowerCase().includes(keyword) ||
             (item.url || '').toLowerCase().includes(keyword)
-        );
-    } else {
-        visibleItems = allItems.filter(item => (item.parentId || 'root') === window.currentPfParentId);
-    }
+        )
+        : allItems.filter(item => (item.parentId || 'root') === window.currentPfParentId);
 
-    // Sắp xếp: Thư mục lên trước, Link ở sau
+    // Sắp xếp: Thư mục -> Tệp tin -> Liên kết
+    const typeOrder = { folder: 0, file: 1, link: 2 };
     visibleItems.sort((a, b) => {
-        if (a.type === b.type) return (a.title || '').localeCompare(b.title || '');
-        return a.type === 'folder' ? -1 : 1;
+        let oa = typeOrder[a.type] ?? 2;
+        let ob = typeOrder[b.type] ?? 2;
+        if (oa !== ob) return oa - ob;
+        return (a.title || '').localeCompare(b.title || '');
     });
 
     $('#pfItemCount').text(`${visibleItems.length} mục`);
@@ -8924,13 +8954,13 @@ window.renderPersonalFolderView = function() {
         $('#pfItemsContainer').html(`
             <div class="col-12 text-center py-5 bg-white rounded-4 border text-muted">
                 <i class="fa-regular fa-folder-open fs-1 mb-2 opacity-50"></i><br>
-                ${keyword ? 'Không tìm thấy kết quả phù hợp.' : 'Thư mục này đang trống. Hãy tạo thư mục con hoặc thêm liên kết mới!'}
+                ${keyword ? 'Không tìm thấy kết quả phù hợp.' : 'Thư mục này đang trống. Hãy tạo thư mục, thêm liên kết hoặc tải tệp tin lên!'}
             </div>
         `);
         return;
     }
 
-    // 3. Render các thẻ Thư mục và Liên kết
+    // 3. Render thẻ Thư mục / Tệp tin / Liên kết
     let html = '';
     visibleItems.forEach(item => {
         if (item.type === 'folder') {
@@ -8954,6 +8984,32 @@ window.renderPersonalFolderView = function() {
                     <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
                         <small class="text-muted fw-semibold" style="font-size: 11.5px;">${childCount} mục bên trong</small>
                         <i class="fa-solid fa-chevron-right text-muted" style="font-size: 11px;"></i>
+                    </div>
+                </div>
+            </div>`;
+        } else if (item.type === 'file') {
+            let iconClass = item.icon || 'fa-solid fa-file';
+            let st = getPfFileStyle(iconClass);
+            html += `
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="bg-white p-3 rounded-4 border shadow-sm h-100 d-flex flex-column position-relative"
+                     style="cursor: pointer; border-left: 4px solid ${st.color} !important; transition: transform 0.15s;"
+                     onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"
+                     onclick="window.open('${item.url}', '_blank')">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: ${st.bg}; color: ${st.color};">
+                            <i class="${iconClass} fs-5"></i>
+                        </div>
+                        <div class="d-flex gap-1" onclick="event.stopPropagation();">
+                            <button class="btn btn-sm btn-light border py-0 px-2" title="Sửa" onclick="openEditPersonalFolderModal('${item.id}')"><i class="fa-solid fa-pen text-warning" style="font-size: 11px;"></i></button>
+                            <button class="btn btn-sm btn-light border py-0 px-2" title="Xóa" onclick="deletePersonalFolderItem('${item.id}', 'file')"><i class="fa-solid fa-trash text-danger" style="font-size: 11px;"></i></button>
+                        </div>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="${item.title}">${item.title}</h6>
+                    ${item.desc ? `<p class="text-muted small mb-2 text-truncate">${item.desc}</p>` : ''}
+                    <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                        <small class="fw-bold text-truncate" style="font-size: 11px; color: ${st.color};">${st.label} • ${item.updatedAt || ''}</small>
+                        <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 11px; color: ${st.color};"></i>
                     </div>
                 </div>
             </div>`;
@@ -8988,24 +9044,46 @@ window.renderPersonalFolderView = function() {
     $('#pfItemsContainer').html(html);
 };
 
+window.switchPfResourceTab = function(tabType) {
+    $('#pfItemType').val(tabType);
+    $('#pfTabLink, #pfTabFile').removeClass('active');
+
+    if (tabType === 'file') {
+        $('#pfTabFile').addClass('active');
+        $('#pfLblTitle').html('Tên hiển thị tệp tin <span class="text-danger">*</span>');
+        $('#pfUrlGroup, #pfLinkIconGroup').addClass('d-none');
+        $('#pfFileGroup').removeClass('d-none');
+        $('#btnSavePfItem').html('<i class="fa-solid fa-cloud-arrow-up me-1"></i> Tải lên');
+    } else {
+        $('#pfTabLink').addClass('active');
+        $('#pfLblTitle').html('Tên liên kết <span class="text-danger">*</span>');
+        $('#pfFileGroup').addClass('d-none');
+        $('#pfUrlGroup, #pfLinkIconGroup').removeClass('d-none');
+        $('#btnSavePfItem').html('<i class="fa-solid fa-floppy-disk me-1"></i> Lưu lại');
+    }
+};
+
 window.openPersonalFolderModal = function(type) {
     $('#pfEditId').val('');
-    $('#pfItemType').val(type);
-    $('#pfInputTitle, #pfInputUrl, #pfInputDesc').val('');
+    $('#pfInputTitle, #pfInputUrl, #pfInputDesc, #pfInputFile').val('');
+    $('#pfFileHint').text('Hỗ trợ: PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, JPG/PNG/WEBP (Tối đa 15MB)');
+
+    $('#pfUrlGroup, #pfFileGroup, #pfFolderColorGroup, #pfLinkIconGroup, #pfResourceTabs').addClass('d-none');
 
     if (type === 'folder') {
+        $('#pfItemType').val('folder');
         $('#pfModalTitle').html('<i class="fa-solid fa-folder-plus me-2"></i>Tạo Thư Mục Mới');
         $('#pfLblTitle').html('Tên thư mục <span class="text-danger">*</span>');
-        $('#pfUrlGroup, #pfLinkIconGroup').addClass('d-none');
         $('#pfFolderColorGroup').removeClass('d-none');
         $('#pfInputColor').val('#f59e0b');
+        $('#btnSavePfItem').html('<i class="fa-solid fa-floppy-disk me-1"></i> Tạo thư mục');
     } else {
-        $('#pfModalTitle').html('<i class="fa-solid fa-link me-2"></i>Thêm Liên Kết Mới');
-        $('#pfLblTitle').html('Tên liên kết <span class="text-danger">*</span>');
-        $('#pfUrlGroup, #pfLinkIconGroup').removeClass('d-none');
-        $('#pfFolderColorGroup').addClass('d-none');
+        $('#pfModalTitle').html('<i class="fa-solid fa-plus me-2"></i>Thêm Tài Liệu Mới');
+        $('#pfResourceTabs').removeClass('d-none');
         $('#pfInputIcon').val('fa-solid fa-link');
+        switchPfResourceTab(type === 'file' ? 'file' : 'link');
     }
+
     $('#pfItemModal').modal('show');
     setTimeout(() => $('#pfInputTitle').focus(), 300);
 };
@@ -9015,27 +9093,80 @@ window.openEditPersonalFolderModal = function(id) {
     if (!item) return;
 
     openPersonalFolderModal(item.type);
+    $('#pfResourceTabs').addClass('d-none'); // Ẩn tab chuyển đổi khi đang sửa
     $('#pfEditId').val(item.id);
     $('#pfInputTitle').val(item.title);
     $('#pfInputDesc').val(item.desc);
+    $('#btnSavePfItem').html('<i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi');
 
     if (item.type === 'folder') {
         $('#pfModalTitle').html('<i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh Sửa Thư Mục');
         $('#pfInputColor').val(item.icon || '#f59e0b');
+    } else if (item.type === 'file') {
+        $('#pfModalTitle').html('<i class="fa-solid fa-pen-to-square me-2"></i>Đổi Tên / Ghi Chú Tệp Tin');
+        $('#pfFileGroup').addClass('d-none');
+        $('#pfInputUrl').val(item.url);
+        $('#pfInputIcon').val(item.icon || 'fa-solid fa-file');
     } else {
         $('#pfModalTitle').html('<i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh Sửa Liên Kết');
         $('#pfInputUrl').val(item.url);
         $('#pfInputIcon').val(item.icon || 'fa-solid fa-link');
     }
 };
-
 window.savePersonalFolderItem = function() {
     if (!currentUser || currentUser.isGuest) return;
     let id = $('#pfEditId').val().trim();
     let type = $('#pfItemType').val();
     let title = $('#pfInputTitle').val().trim();
-    let url = $('#pfInputUrl').val().trim();
     let desc = $('#pfInputDesc').val().trim();
+
+    let btn = $('#btnSavePfItem');
+    let oldText = btn.html();
+
+    // TRƯỜNG HỢP TẢI TỆP TIN MỚI LÊN DRIVE
+    if (type === 'file' && !id) {
+        let fileInput = document.getElementById('pfInputFile');
+        let file = fileInput && fileInput.files ? fileInput.files[0] : null;
+        if (!file) { alert("Vui lòng chọn tệp tin cần tải lên!"); return; }
+        if (file.size > 15 * 1024 * 1024) {
+            alert("Tệp tin vượt quá giới hạn 15MB. Vui lòng chọn tệp nhỏ hơn hoặc lưu dưới dạng link Google Drive!");
+            return;
+        }
+        if (!title) title = file.name;
+
+        btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang tải lên Drive...').prop('disabled', true);
+
+        let reader = new FileReader();
+        reader.onload = function(e) {
+            let base64Data = e.target.result;
+            postToGAS({
+                action: "uploadPersonalFolderFile",
+                mssv: currentUser.mssv,
+                parentId: window.currentPfParentId,
+                title: title,
+                desc: desc,
+                base64Data: base64Data,
+                mimeType: file.type || "application/octet-stream",
+                fileName: file.name
+            }, function(res) {
+                let data = typeof res === 'string' ? JSON.parse(res) : res;
+                alert(data.message || "Đã tải tệp lên!");
+                btn.html(oldText).prop('disabled', false);
+                if (data.success) {
+                    $('#pfItemModal').modal('hide');
+                    fetchPersonalFolders();
+                }
+            }, function() {
+                alert("Lỗi kết nối máy chủ khi tải tệp!");
+                btn.html(oldText).prop('disabled', false);
+            });
+        };
+        reader.readAsDataURL(file);
+        return;
+    }
+
+    // TRƯỜNG HỢP THƯ MỤC, LIÊN KẾT HOẶC SỬA TÊN TỆP TIN
+    let url = $('#pfInputUrl').val().trim();
     let icon = (type === 'folder') ? $('#pfInputColor').val() : $('#pfInputIcon').val();
 
     if (!title) { alert("Vui lòng nhập tên!"); $('#pfInputTitle').focus(); return; }
@@ -9044,8 +9175,6 @@ window.savePersonalFolderItem = function() {
         if (!url.match(/^https?:\/\//i)) url = 'https://' + url;
     }
 
-    let btn = $('#btnSavePfItem');
-    let oldText = btn.html();
     btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang lưu...').prop('disabled', true);
 
     let payload = id
@@ -9066,8 +9195,8 @@ window.savePersonalFolderItem = function() {
 
 window.deletePersonalFolderItem = function(id, type) {
     let msg = type === 'folder'
-        ? "Xóa thư mục này sẽ xóa luôn toàn bộ thư mục con và liên kết bên trong. Bạn chắc chắn chứ?"
-        : "Bạn có chắc chắn muốn xóa liên kết này?";
+        ? "Xóa thư mục này sẽ xóa luôn toàn bộ thư mục con, tệp tin và liên kết bên trong. Bạn chắc chắn chứ?"
+        : (type === 'file' ? "Bạn có chắc chắn muốn xóa tệp tin này (sẽ xóa cả trên Drive)?" : "Bạn có chắc chắn muốn xóa liên kết này?");
     if (!confirm(msg)) return;
 
     postToGAS({ action: "deletePersonalFolderItem", id: id, mssv: currentUser.mssv }, function(res) {
@@ -9076,5 +9205,193 @@ window.deletePersonalFolderItem = function(id, type) {
         fetchPersonalFolders();
     }, function() {
         alert("Lỗi kết nối khi xóa!");
+    });
+};
+
+// =========================================================
+// SINH VIÊN ĐĂNG / SỬA / XÓA BÀI TRONG HỌC PHẦN (CÓ TẢI FILE & CHỌN VỊ TRÍ)
+// =========================================================
+window.switchStuCourseTab = function(mode) {
+    $('#stuCourseMode').val(mode);
+    $('#stuTabLink, #stuTabFile').removeClass('active');
+
+    if (mode === 'file') {
+        $('#stuTabFile').addClass('active');
+        $('#stuCourseLinkGroup').addClass('d-none');
+        $('#stuCourseFileGroup').removeClass('d-none');
+    } else {
+        $('#stuTabLink').addClass('active');
+        $('#stuCourseFileGroup').addClass('d-none');
+        $('#stuCourseLinkGroup').removeClass('d-none');
+    }
+};
+
+window.onStuCourseFileSelected = function(input) {
+    let file = input.files && input.files[0];
+    if (!file) return;
+    if (!$('#stuCourseTitle').val().trim()) {
+        $('#stuCourseTitle').val(file.name);
+    }
+    let sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+    $('#stuCourseFileHint').html(`<i class="fa-solid fa-paperclip text-success me-1"></i>Đã chọn: <b>${file.name}</b> (${sizeMB} MB)`);
+};
+
+function populateStuCoursePositions() {
+    let sel = $('#stuCoursePosition');
+    let data = window.currentSubjectData || [];
+    let html = `<option value="1">📌 Đầu danh sách học phần</option>`;
+
+    data.forEach((row, idx) => {
+        if (idx === 0) return;
+        let c1 = String(row[0] || '').trim();
+        let c2 = String(row[1] || '').replace(/<[^>]*>?/gm, '').replace(/\[POSTER:.*?\]/g, '').trim();
+        let c1Clean = c1.toLowerCase().replace(/\s+/g, '');
+
+        if (/phần|chủđề|chương|bài/.test(c1Clean)) {
+            let sheetRowIdx = idx + 1;
+            let prefix = /phần/.test(c1Clean) ? '📂 ' : (/chương|chủđề/.test(c1Clean) ? '── 📁 ' : '──── 📄 ');
+            let label = `${prefix}Dưới mục: ${c1} ${c2}`.trim();
+            if (label.length > 75) label = label.substring(0, 75) + '...';
+            html += `<option value="${sheetRowIdx}">${label}</option>`;
+        }
+    });
+
+    html += `<option value="bottom">⬇️ Cuối danh sách học phần</option>`;
+    sel.html(html);
+}
+
+window.openStudentCoursePostModal = function() {
+    if (!currentUser || currentUser.isGuest) {
+        alert("Vui lòng đăng nhập để đăng bài!");
+        return;
+    }
+    $('#stuCourseEditRowIndex').val('');
+    $('#stuCourseModalTitle').html('<i class="fa-solid fa-pen-nib me-2"></i>Đăng bài thảo luận (Chờ duyệt)');
+    $('#btnSubmitStuCoursePost').html('<i class="fa-solid fa-paper-plane me-1"></i> Gửi phê duyệt');
+    $('#stuCoursePosGroup').removeClass('d-none');
+
+    populateStuCoursePositions();
+    $('#stuCourseTitle, #stuCourseLink, #stuCourseNote, #stuCourseFile').val('');
+    $('#stuCourseFileHint').text('Hỗ trợ: PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, Ảnh (Tối đa 15MB)');
+    switchStuCourseTab('link');
+
+    $('#studentCoursePostModal').modal('show');
+    setTimeout(() => $('#stuCourseTitle').focus(), 300);
+};
+
+window.openEditStudentCoursePost = function(rowIndex) {
+    let row = (window.currentSubjectData || [])[rowIndex];
+    if (!row) return;
+
+    let sheetRowIdx = rowIndex + 1;
+    let rawTitle = String(row[1] || '').replace(/\[POSTER:.*?\]/g, '').trim();
+    let rawUrl = String(row[2] || '').trim();
+    let rawNote = String(row[3] || '').replace(/ĐĂNG=(?:\d{2}:\d{2}\s)?\d{2}\/\d{2}\/\d{4}/ig, '').trim();
+
+    $('#stuCourseEditRowIndex').val(sheetRowIdx);
+    $('#stuCourseModalTitle').html('<i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh sửa bài chờ duyệt');
+    $('#btnSubmitStuCoursePost').html('<i class="fa-solid fa-floppy-disk me-1"></i> Lưu chỉnh sửa');
+    $('#stuCoursePosGroup').addClass('d-none'); // Khi sửa giữ nguyên vị trí dòng
+
+    $('#stuCourseTitle').val(rawTitle);
+    $('#stuCourseLink').val(rawUrl);
+    $('#stuCourseNote').val(rawNote);
+    $('#stuCourseFile').val('');
+    $('#stuCourseFileHint').text('Chọn tệp mới nếu bạn muốn thay thế tệp/link cũ (Tối đa 15MB)');
+    switchStuCourseTab('link');
+
+    $('#studentCoursePostModal').modal('show');
+};
+
+window.submitStudentCoursePost = function() {
+    if (!currentUser || currentUser.isGuest) return;
+
+    let editRowIdx = $('#stuCourseEditRowIndex').val().trim();
+    let mode = $('#stuCourseMode').val();
+    let title = $('#stuCourseTitle').val().trim();
+    let url = $('#stuCourseLink').val().trim();
+    let note = $('#stuCourseNote').val().trim();
+    let afterRowIndex = $('#stuCoursePosition').val();
+
+    if (!title) { alert("Vui lòng nhập tiêu đề bài đăng!"); $('#stuCourseTitle').focus(); return; }
+
+    let btn = $('#btnSubmitStuCoursePost');
+    let oldHtml = btn.html();
+
+    const sendRequest = function(extraFilePayload) {
+        let payload = Object.assign({
+            action: editRowIdx ? "editStudentCoursePost" : "submitStudentCoursePost",
+            sheetName: currentSheetName,
+            rowIndex: editRowIdx,
+            afterRowIndex: afterRowIndex,
+            mssv: currentUser.mssv,
+            authorName: currentUser.name,
+            mode: mode,
+            title: title,
+            url: url,
+            note: note
+        }, extraFilePayload || {});
+
+        postToGAS(payload, function(res) {
+            let data = typeof res === 'string' ? JSON.parse(res) : res;
+            alert(data.message || "Thao tác thành công!");
+            btn.html(oldHtml).prop('disabled', false);
+            if (data.success) {
+                $('#studentCoursePostModal').modal('hide');
+                refreshCurrentCourseData();
+            }
+        }, function() {
+            alert("Lỗi kết nối máy chủ!");
+            btn.html(oldHtml).prop('disabled', false);
+        });
+    };
+
+    if (mode === 'file') {
+        let fileInput = document.getElementById('stuCourseFile');
+        let file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+        if (!file && !editRowIdx) {
+            alert("Vui lòng chọn tệp tin cần tải lên!");
+            return;
+        }
+        if (file) {
+            if (file.size > 15 * 1024 * 1024) {
+                alert("Tệp tin vượt quá 15MB. Vui lòng chọn tệp nhỏ hơn hoặc dán link Google Drive!");
+                return;
+            }
+            btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang tải tệp lên...').prop('disabled', true);
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                sendRequest({
+                    base64Data: e.target.result,
+                    mimeType: file.type || "application/octet-stream",
+                    fileName: file.name
+                });
+            };
+            reader.readAsDataURL(file);
+            return;
+        }
+    } else if (url && !url.match(/^https?:\/\//i)) {
+        url = 'https://' + url;
+    }
+
+    btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang gửi...').prop('disabled', true);
+    sendRequest({});
+};
+
+window.deleteStudentCoursePost = function(sheetRowIdx) {
+    if (!confirm("Bạn có chắc chắn muốn xóa bài đăng chờ duyệt này?")) return;
+
+    postToGAS({
+        action: "deleteStudentCoursePost",
+        sheetName: currentSheetName,
+        rowIndex: sheetRowIdx,
+        mssv: currentUser.mssv
+    }, function(res) {
+        let data = typeof res === 'string' ? JSON.parse(res) : res;
+        alert(data.message || "Đã xóa!");
+        if (data.success) refreshCurrentCourseData();
+    }, function() {
+        alert("Lỗi kết nối máy chủ!");
     });
 };

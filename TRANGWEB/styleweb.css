@@ -5403,3 +5403,200 @@ body.dark-mode .meeting-countdown-pill {
     color: #fcd34d !important;
     border-color: #92400e !important;
 }
+
+/* Fix triệt để lỗi link dài đẩy tràn nội dung ra ngoài thẻ Kho của tôi */
+#pfItemsContainer > div {
+    min-width: 0 !important;
+}
+
+#pfItemsContainer > div > div {
+    overflow: hidden !important;
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+#pfItemsContainer > div > div > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+#pfItemsContainer small.text-truncate {
+    display: block !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    max-width: calc(100% - 20px) !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+#personalFolderSection .top-header > div:last-child > button {
+    flex: 1 1 calc(50% - 6px) !important;
+    justify-content: center;
+    padding: 7px 10px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   THANH CÔNG CỤ & TAB MODAL KHO LƯU TRỮ CÁ NHÂN (FIX GIAO DIỆN)
+   ========================================================= */
+.pf-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 14px !important;
+}
+
+.pf-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.pf-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 220px;
+}
+.pf-search-box i {
+    position: absolute;
+    left: 13px;
+    color: #94a3b8;
+    font-size: 13px;
+    pointer-events: none;
+}
+.pf-search-box input {
+    width: 100%;
+    height: 38px;
+    padding: 0 14px 0 34px;
+    border-radius: 50px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 13.5px;
+    color: #1e293b;
+    outline: none;
+    transition: all 0.2s ease;
+}
+.pf-search-box input:focus {
+    background: #ffffff;
+    border-color: #0f4c81;
+    box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+}
+
+.pf-btn {
+    height: 38px;
+    padding: 0 16px !important;
+    border-radius: 50px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex: 0 0 auto !important; /* Khóa không cho nút tự kéo giãn trên PC */
+    transition: all 0.2s ease;
+}
+
+.pf-btn-refresh {
+    background: #ffffff !important;
+    color: #334155 !important;
+    border: 1.5px solid #cbd5e1 !important;
+}
+.pf-btn-refresh:hover {
+    border-color: #0f4c81 !important;
+    color: #0f4c81 !important;
+}
+
+.pf-btn-folder {
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    border: 1.5px solid #fcd34d !important;
+}
+.pf-btn-folder:hover {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+}
+
+.pf-btn-add {
+    background: #0f4c81 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #0f4c81 !important;
+}
+.pf-btn-add:hover {
+    background: #0a355c !important;
+}
+
+/* Thanh 2 Tab chuyển đổi Link / File trong Modal */
+.pf-mode-tabs {
+    display: flex;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 12px;
+    gap: 4px;
+}
+.pf-tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-weight: 700;
+    font-size: 13.5px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.pf-tab-btn.active {
+    background: #ffffff;
+    color: #0f4c81;
+    box-shadow: 0 2px 6px rgba(15, 76, 129, 0.12);
+}
+
+/* Mobile (< 768px): Xếp gọn 2 hàng sạch sẽ */
+@media (max-width: 767.98px) {
+    .pf-toolbar {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .pf-search-box {
+        width: 100%;
+        flex: 0 0 100%;
+    }
+    .pf-btn {
+        flex: 1 1 auto !important;
+        padding: 0 10px !important;
+        font-size: 12.5px !important;
+    }
+    .pf-btn-refresh span {
+        display: none; /* Trên điện thoại nút Làm mới chỉ hiện icon cho rộng chỗ */
+    }
+    .pf-btn-refresh {
+        flex: 0 0 38px !important;
+        width: 38px;
+        padding: 0 !important;
+    }
+}
+
+/* Dark Mode */
+body.dark-mode .pf-search-box input {
+    background: #0b0f19;
+    border-color: #334155;
+    color: #f8fafc;
+}
+body.dark-mode .pf-btn-refresh {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+body.dark-mode .pf-mode-tabs {
+    background: #0b0f19;
+}
+body.dark-mode .pf-tab-btn.active {
+    background: #1e293b;
+    color: #38bdf8;
+}
