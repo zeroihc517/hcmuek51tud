@@ -40,7 +40,6 @@
     ::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 10px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--primary-color); }
 
-    /* Mở rộng toàn màn hình ra 2 bên */
     #main {
       width: 100%;
       max-width: 100%;
@@ -49,7 +48,7 @@
       min-height: 100vh;
     }
 
-    /* Banner xanh navy chuẩn styleweb2 */
+    /* Banner xanh navy */
     .brand-banner {
       background: linear-gradient(135deg, #0a355c 0%, #0f4c81 55%, #154c79 100%);
       color: #fff;
@@ -77,7 +76,7 @@
       opacity: 0.92;
     }
 
-    /* Navbar xanh navy full-width & dính trên cùng */
+    /* Navbar */
     .navbar-upcoder {
       background-color: var(--primary-color);
       border: none;
@@ -89,10 +88,7 @@
       z-index: 999;
       min-height: 46px;
     }
-    .navbar-upcoder .container-fluid {
-      padding-left: 24px;
-      padding-right: 24px;
-    }
+    .navbar-upcoder .container-fluid { padding-left: 24px; padding-right: 24px; }
     .navbar-upcoder .navbar-nav > li > a {
       color: #e8f1f8;
       font-weight: 600;
@@ -107,26 +103,58 @@
       color: #ffffff !important;
     }
 
-    /* Bố cục 2 cột rộng rãi: Sidebar cố định 290px, Main giãn hết phần còn lại */
-    .workspace-container {
-      width: 100%;
-      padding: 0 24px 36px 24px;
+    /* Thanh trạng thái Kỳ thi (chỉ hiện khi đang thi Fullscreen) */
+    #examActiveBar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 1100;
+      background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+      color: #fff;
+      padding: 10px 24px;
+      box-shadow: 0 4px 16px rgba(127, 29, 29, 0.35);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
     }
-    .workspace-layout {
+    .exam-timer-pill {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fef08a;
+    }
+    .exam-prob-tabs {
       display: flex;
-      align-items: flex-start;
-      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
-    .workspace-sidebar {
-      width: 290px;
-      flex-shrink: 0;
+    .exam-prob-tab {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.15s;
     }
-    .workspace-main {
-      flex: 1;
-      min-width: 0;
-    }
+    .exam-prob-tab:hover { background: rgba(255, 255, 255, 0.28); }
+    .exam-prob-tab.active { background: #ffffff; color: #991b1b; border-color: #ffffff; }
 
-    /* Tinh chỉnh Panel đồng bộ màu styleweb2 */
+    /* Bố cục 2 cột rộng rãi */
+    .workspace-container { width: 100%; padding: 0 24px 36px 24px; }
+    .workspace-layout { display: flex; align-items: flex-start; gap: 20px; }
+    .workspace-sidebar { width: 290px; flex-shrink: 0; }
+    .workspace-main { flex: 1; min-width: 0; }
+
+    /* Panel */
     .panel {
       border-radius: 10px;
       border: 1px solid #d1d5db;
@@ -182,7 +210,7 @@
     }
     .sidebar-item a:hover { color: var(--primary-hover); text-decoration: underline; }
 
-    /* Bảng dữ liệu - Header xanh #0f4c81 chuẩn styleweb2 */
+    /* Bảng dữ liệu */
     .table { margin-bottom: 0; border-color: #d1d5db; }
     .table > thead > tr > th {
       background-color: var(--primary-navy) !important;
@@ -191,12 +219,12 @@
       font-size: 12.5px;
       text-transform: uppercase;
       letter-spacing: 0.4px;
-      padding: 12px 12px;
+      padding: 12px 10px;
       border-color: rgba(255, 255, 255, 0.15) !important;
       vertical-align: middle;
     }
     .table > tbody > tr > td {
-      padding: 10px 12px;
+      padding: 10px 10px;
       vertical-align: middle;
       border-color: #e5e7eb;
     }
@@ -208,6 +236,55 @@
     tr.status-WA td, tr.status-CE td, tr.status-RE td, tr.status-TLE td {
       background-color: #ffebc7 !important;
     }
+    tr.prob-hidden-row td {
+      background-color: #f3f4f6 !important;
+      color: #6b7280;
+    }
+
+    /* Nhãn mức độ, môn học & trạng thái */
+    .diff-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .diff-basic { background: #dcfce7; color: #166534; }
+    .diff-mid { background: #e0f2fe; color: #0369a1; }
+    .diff-adv { background: #ffedd5; color: #c2410c; }
+    .diff-hard { background: #fee2e2; color: #b91c1c; }
+
+    .subject-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: #e8f1f8;
+      color: #0f4c81;
+      border: 1px solid #cbd5e1;
+    }
+    .hidden-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #4b5563;
+      color: #ffffff;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .exam-mode-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .exam-mode-practice { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .exam-mode-official { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
     .legend-bar {
       background: #f8fafc;
@@ -233,34 +310,17 @@
     }
 
     /* Nút bấm và Form */
-    .btn {
-      border-radius: 6px;
-      font-weight: 600;
-      transition: all 0.18s ease;
-    }
-    .btn-primary {
-      background-color: var(--primary-navy);
-      border-color: var(--primary-navy);
-    }
-    .btn-primary:hover, .btn-primary:focus {
-      background-color: var(--primary-hover);
-      border-color: var(--primary-hover);
-    }
+    .btn { border-radius: 6px; font-weight: 600; transition: all 0.18s ease; }
+    .btn-primary { background-color: var(--primary-navy); border-color: var(--primary-navy); }
+    .btn-primary:hover, .btn-primary:focus { background-color: var(--primary-hover); border-color: var(--primary-hover); }
     .text-primary { color: var(--primary-navy); }
     a { color: var(--primary-navy); }
     a:hover { color: var(--primary-hover); }
 
-    .form-control {
-      border-radius: 6px;
-      border-color: #cbd5e1;
-      box-shadow: none;
-    }
-    .form-control:focus {
-      border-color: var(--primary-navy);
-      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.14);
-    }
+    .form-control { border-radius: 6px; border-color: #cbd5e1; box-shadow: none; }
+    .form-control:focus { border-color: var(--primary-navy); box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.14); }
 
-    /* Khu vực chi tiết bài tập & Editor */
+    /* Chi tiết bài tập & bảng ví dụ */
     .problem-meta {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -296,12 +356,6 @@
       text-transform: uppercase;
       font-size: 12.5px;
     }
-    #pContent table th, .problem-preview-box table th {
-      background: #e8f1f8;
-      color: #0f4c81;
-      font-weight: 700;
-    }
-   /* Phần thân bảng: nền trắng, viền xám nhẹ */
     #pContent table td,
     .problem-preview-box table td {
       background-color: #ffffff !important;
@@ -309,8 +363,6 @@
       padding: 10px 14px !important;
       vertical-align: top !important;
     }
-
-    /* Khung chữ mẫu (<pre>): nền sáng, chữ màu hồng */
     #pContent pre, .problem-preview-box pre {
       background-color: #f8fafc !important;
       border: 1px solid #e2e8f0 !important;
@@ -324,19 +376,8 @@
     }
 
     /* KHUNG NHẬP ĐỀ BÀI + DEMO TRỰC TIẾP */
-    .preview-split {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-    .preview-toolbar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+    .preview-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+    .preview-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .btn-snippet {
       background: #e8f1f8;
       color: #0f4c81;
@@ -348,10 +389,7 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .btn-snippet:hover {
-      background: #0f4c81;
-      color: #ffffff;
-    }
+    .btn-snippet:hover { background: #0f4c81; color: #ffffff; }
     .problem-preview-box {
       min-height: 260px;
       max-height: 420px;
@@ -372,6 +410,50 @@
       margin-left: 6px;
     }
 
+    /* Thẻ Kỳ thi */
+    .exam-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .exam-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-top: 4px solid var(--primary-navy);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 76, 129, 0.05);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .exam-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 76, 129, 0.12);
+    }
+    .exam-card h4 { margin: 0; font-weight: 700; color: #0f172a; font-size: 16px; }
+    .exam-meta { font-size: 13px; color: #475569; display: flex; flex-direction: column; gap: 5px; }
+    .exam-prob-picker {
+      max-height: 230px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: #f8fafc;
+    }
+    .exam-prob-picker label {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-weight: 500;
+      margin: 6px 0;
+      cursor: pointer;
+    }
+
+    /* Editor */
     .editor-toolbar {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
@@ -384,18 +466,8 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    .editor-toolbar-group {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    .editor-toolbar label {
-      margin: 0 6px 0 0;
-      font-weight: 600;
-      color: #334155;
-    }
-
+    .editor-toolbar-group { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .editor-toolbar label { margin: 0 6px 0 0; font-weight: 600; color: #334155; }
     #editor {
       width: 100%;
       height: 480px;
@@ -426,10 +498,7 @@
       margin-top: 16px;
       background: #f7fdf3;
     }
-    .codepad-box textarea {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 13px;
-    }
+    .codepad-box textarea { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
 
     #new_baoloi {
       background: #0f172a;
@@ -444,33 +513,17 @@
       margin: 0;
     }
 
-    .well-sm {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      box-shadow: none;
-      padding: 10px 14px;
-    }
-
+    .well-sm { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: none; padding: 10px 14px; }
     .view-section { display: none; }
     .view-section.active { display: block; }
 
-    /* Modal đồng bộ xanh navy */
-    .modal-content {
-      border-radius: 10px;
-      border: none;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
-      overflow: hidden;
-    }
-    .modal-header {
-      background: var(--primary-navy);
-      color: #fff;
-      border-bottom: none;
-    }
+    /* Modal */
+    .modal-content { border-radius: 10px; border: none; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); overflow: hidden; }
+    .modal-header { background: var(--primary-navy); color: #fff; border-bottom: none; }
     .modal-header .close { color: #fff; opacity: 0.85; text-shadow: none; }
     .modal-header .close:hover { opacity: 1; }
 
-    /* Toast thông báo đăng nhập / đăng xuất */
+    /* Toast */
     #toastContainer {
       position: fixed;
       top: 18px;
@@ -483,7 +536,7 @@
     }
     .app-toast {
       min-width: 260px;
-      max-width: 380px;
+      max-width: 400px;
       padding: 12px 16px;
       border-radius: 8px;
       color: #fff;
@@ -502,7 +555,6 @@
     .app-toast.info { background: linear-gradient(135deg, #0f4c81, #154c79); }
     .app-toast.error { background: linear-gradient(135deg, #dc2626, #b91c1c); }
 
-    /* Responsive cho màn hình nhỏ */
     @media (max-width: 991px) {
       .workspace-layout { flex-direction: column; }
       .workspace-sidebar { width: 100%; }
@@ -516,12 +568,26 @@
 </head>
 <body>
 
-<!-- Toast thông báo -->
 <div id="toastContainer"></div>
+
+<!-- THANH TRẠNG THÁI KỲ THI FULLSCREEN -->
+<div id="examActiveBar">
+  <div style="display:flex; align-items:center; gap:12px;">
+    <span style="font-weight:700; font-size:15px;"><i class="fa fa-shield"></i> <span id="examBarTitle">Kỳ thi</span></span>
+    <span class="exam-timer-pill"><i class="fa fa-clock-o"></i> <span id="examTimerText">00:00</span></span>
+  </div>
+  <div class="exam-prob-tabs" id="examProbTabs"></div>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <small style="color:#fecaca;"><i class="fa fa-warning"></i> Thoát Fullscreen / chuyển tab = Tự nộp bài</small>
+    <button class="btn btn-warning btn-sm" onclick="confirmFinishExam()">
+      <i class="fa fa-flag-checkered"></i> Nộp bài thi
+    </button>
+  </div>
+</div>
 
 <div id="main">
   <!-- Banner -->
-  <header class="brand-banner">
+  <header class="brand-banner" id="mainBanner">
     <div>
       <h2 onclick="switchView('problems')"><i class="fa fa-code"></i> UPCoder Mini</h2>
       <small>Hệ thống chấm bài lập trình tự động</small>
@@ -529,10 +595,11 @@
   </header>
 
   <!-- Navbar -->
-  <nav class="navbar navbar-upcoder">
+  <nav class="navbar navbar-upcoder" id="mainNavbar">
     <div class="container-fluid">
       <ul class="nav navbar-nav">
         <li class="active" id="nav-problems"><a href="#problems" onclick="switchView('problems'); return false;"><i class="fa fa-list"></i> Danh sách bài tập</a></li>
+        <li id="nav-exams"><a href="#exams" onclick="switchView('exams'); return false;"><i class="fa fa-graduation-cap"></i> Kỳ thi</a></li>
         <li id="nav-submissions"><a href="#submissions" onclick="switchView('submissions'); return false;"><i class="fa fa-trophy"></i> Bảng chấm bài</a></li>
         <li id="nav-add"><a href="#add" onclick="switchView('add'); return false;"><i class="fa fa-plus-circle"></i> Thêm bài tập mới</a></li>
       </ul>
@@ -542,7 +609,13 @@
       </ul>
 
       <ul class="nav navbar-nav navbar-right" id="menuDangXuat" style="display:none;">
-        <li><a href="javascript:void(0)"><i class="fa fa-user"></i> Xin chào, <b id="lblUsername"></b></a></li>
+        <!-- Nút tạo tài khoản chỉ hiển thị riêng cho Admin -->
+        <li id="navAdminCreateUser" style="display:none;">
+          <a data-toggle="modal" data-target="#modalRegister" style="color:#fef08a;">
+            <i class="fa fa-user-plus"></i> Tạo tài khoản
+          </a>
+        </li>
+        <li><a href="javascript:void(0)"><i class="fa fa-user"></i> Xin chào, <b id="lblUsername"></b> <span id="lblRoleBadge"></span></a></li>
         <li><a onclick="logout()"><i class="fa fa-sign-out"></i> Đăng xuất</a></li>
       </ul>
     </div>
@@ -553,7 +626,7 @@
     <div class="workspace-layout">
 
       <!-- LEFT SIDEBAR -->
-      <aside class="workspace-sidebar">
+      <aside class="workspace-sidebar" id="mainSidebar">
         <div class="panel panel-info">
           <div class="panel-heading"><i class="fa fa-bolt"></i> Bài tập mới</div>
           <div id="sidebarNewProblems">
@@ -574,25 +647,33 @@
 
         <!-- VIEW 1: DANH SÁCH BÀI TẬP -->
         <section id="view-problems" class="view-section active">
-          <div class="clearfix" style="margin-bottom: 12px;">
-            <button class="btn btn-default btn-sm pull-right" onclick="$('#boloc').slideToggle(150)">
-              <span class="glyphicon glyphicon-search"></span> Mở / Đóng bộ lọc
-            </button>
-          </div>
+         <div class="clearfix" style="margin-bottom: 12px;">
+  <button class="btn btn-default btn-sm pull-right" onclick="$('#boloc').slideToggle(150)">
+    <span class="glyphicon glyphicon-search"></span> Mở / Đóng bộ lọc
+  </button>
+  <button class="btn btn-warning btn-sm pull-right" id="btnToggleHiddenVault" style="display:none; margin-right:8px;" onclick="toggleHiddenVault()">
+    <i class="fa fa-eye-slash"></i> Kho bài ẨN (<span id="hiddenProbCount">0</span>)
+  </button>
+</div>
 
           <div id="boloc" class="panel panel-info" style="display:none; border: 1.5px solid #0f4c81;">
             <div class="panel-heading"><i class="fa fa-filter"></i> Bộ lọc tìm kiếm</div>
             <div class="panel-body">
               <div class="row">
-                <div class="col-sm-3">
+                <div class="col-sm-3 form-group">
                   <label>Mã bài:</label>
                   <input type="text" id="filterCode" class="form-control input-sm" placeholder="Nhập mã bài..." oninput="renderProblemsTable()">
                 </div>
-                <div class="col-sm-3">
+                <div class="col-sm-3 form-group">
                   <label>Tên bài:</label>
                   <input type="text" id="filterTitle" class="form-control input-sm" placeholder="Nhập tên bài..." oninput="renderProblemsTable()">
                 </div>
-                <div class="col-sm-3">
+                <div class="col-sm-3 form-group">
+                  <label>Môn học:</label>
+                  <input type="text" id="filterSubject" list="subjectFilterList" class="form-control input-sm" placeholder="Chọn hoặc gõ môn học..." oninput="renderProblemsTable()">
+                  <datalist id="subjectFilterList"></datalist>
+                </div>
+                <div class="col-sm-3 form-group">
                   <label>Mức độ:</label>
                   <select id="filterDiff" class="form-control input-sm" onchange="renderProblemsTable()">
                     <option value="">Tất cả</option>
@@ -602,9 +683,23 @@
                     <option value="Khó">Khó</option>
                   </select>
                 </div>
-                <div class="col-sm-3">
+                <div class="col-sm-4 form-group" style="margin-bottom:0;">
                   <label>Dạng bài:</label>
-                  <input type="text" id="filterTopic" class="form-control input-sm" placeholder="VD: Quy hoạch động" oninput="renderProblemsTable()">
+                  <input type="text" id="filterTopic" class="form-control input-sm" placeholder="VD: Quy hoạch động, Mảng..." oninput="renderProblemsTable()">
+                </div>
+                <!-- Bộ lọc Ẩn/Hiện chỉ dành cho Admin -->
+                <div class="col-sm-4 form-group" id="filterVisibilityWrap" style="display:none; margin-bottom:0;">
+                  <label>Hiển thị (Admin):</label>
+                  <select id="filterVisibility" class="form-control input-sm" onchange="renderProblemsTable()">
+  <option value="1" >Chỉ bài đang HIỆN (Công khai)</option>
+  <option value="0">Chỉ bài đang ẨN (Dùng cho kỳ thi)</option>
+  <option value="all" selected>Tất cả (Hiện &amp; Ẩn)</option>
+</select>
+                </div>
+                <div class="col-sm-4 form-group" style="margin-bottom:0; padding-top:23px;">
+                  <button class="btn btn-default btn-sm" onclick="resetFilters()">
+                    <i class="fa fa-refresh"></i> Xóa bộ lọc
+                  </button>
                 </div>
               </div>
             </div>
@@ -620,23 +715,25 @@
                 <span><span class="legend-swatch" style="background:#c2f5a6;"></span>Đúng hết</span>
                 <span><span class="legend-swatch" style="background:#e2cee2;"></span>Đúng một vài test</span>
                 <span><span class="legend-swatch" style="background:#ffebc7;"></span>Có lỗi</span>
+                <span id="legendHidden" style="display:none;"><span class="legend-swatch" style="background:#f3f4f6;"></span>Bài ẨN (Admin)</span>
               </div>
 
               <div class="table-responsive">
                 <table class="table table-bordered table-hover">
                   <thead>
                     <tr>
-                      <th class="text-center" width="55">STT</th>
-                      <th width="140">Mã bài</th>
+                      <th class="text-center" width="50">STT</th>
+                      <th width="120">Mã bài</th>
                       <th>Tên bài</th>
-                      <th width="130">Mức độ</th>
-                      <th width="200">Dạng bài</th>
-                      <th class="text-center" width="100">S/L đúng</th>
-                      <th class="text-center" width="110">Tác vụ</th>
+                      <th width="165">Môn học</th>
+                      <th width="110">Mức độ</th>
+                      <th width="155">Dạng bài</th>
+                      <th class="text-center" width="95">Số người đúng</th>
+                      <th class="text-center" width="135">Tác vụ</th>
                     </tr>
                   </thead>
                   <tbody id="problemsTbody">
-                    <tr><td colspan="7" class="text-center text-muted" style="padding:24px;">Đang tải dữ liệu từ Google Sheets...</td></tr>
+                    <tr><td colspan="8" class="text-center text-muted" style="padding:24px;">Đang tải dữ liệu từ Google Sheets...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -644,9 +741,69 @@
           </div>
         </section>
 
-        <!-- VIEW 2: CHI TIẾT & CHẤM BÀI -->
+        <!-- VIEW 2: KỲ THI -->
+        <section id="view-exams" class="view-section">
+          <div class="panel panel-primary">
+            <div class="panel-heading" style="display:flex; align-items:center; justify-content:space-between;">
+              <span><i class="fa fa-graduation-cap"></i> Danh sách Kỳ thi</span>
+              <button class="btn btn-warning btn-xs" id="btnShowCreateExam" style="display:none;" onclick="$('#createExamBox').slideToggle(150)">
+                <i class="fa fa-plus"></i> Tạo kỳ thi mới (Admin)
+              </button>
+            </div>
+            <div class="panel-body">
+              <!-- Khung tạo kỳ thi dành riêng cho Admin -->
+              <div id="createExamBox" class="panel panel-info" style="display:none; border: 1.5px solid #0f4c81;">
+                <div class="panel-heading"><i class="fa fa-cog"></i> Thiết lập Kỳ thi mới</div>
+                <div class="panel-body">
+                  <div class="row">
+                    <div class="col-sm-5 form-group">
+                      <label>Tên kỳ thi *:</label>
+                      <input id="examTitleInput" class="form-control" placeholder="VD: Kiểm tra giữa kỳ Lập trình C++">
+                    </div>
+                    <div class="col-sm-3 form-group">
+                      <label>Thời gian làm bài (phút) *:</label>
+                      <input id="examDurationInput" type="number" min="5" class="form-control" value="45">
+                    </div>
+                    <div class="col-sm-4 form-group">
+                      <label>Số lượt tham gia / sinh viên *:</label>
+                      <select id="examAllowRetake" class="form-control">
+                        <option value="0">Thi chính thức (Chỉ làm 1 lần)</option>
+                        <option value="1">Kỳ thi luyện tập (Làm nhiều lần)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                      <label style="margin:0;">Chọn các bài tập trong kỳ thi (bao gồm cả bài ẨN) *:</label>
+                      <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="text" id="examPickerSearch" class="form-control input-sm" style="width:210px;" placeholder="Tìm mã, tên, môn học..." oninput="renderExamProblemPicker()">
+                        <label style="margin:0; font-weight:600; font-size:12.5px; cursor:pointer;">
+                          <input type="checkbox" id="examPickerOnlyHidden" onchange="renderExamProblemPicker()"> Chỉ hiện bài ẨN
+                        </label>
+                      </div>
+                    </div>
+                    <div id="examProbPicker" class="exam-prob-picker"></div>
+                  </div>
+                  <button class="btn btn-primary" id="btnSaveExam" onclick="saveNewExam()">
+                    <i class="fa fa-save"></i> Lưu &amp; Công bố kỳ thi
+                  </button>
+                </div>
+              </div>
+
+              <div class="alert alert-info" style="font-size:13px; margin-bottom:16px;">
+                <i class="fa fa-shield"></i> <b>Quy chế phòng thi:</b> Khi bấm bắt đầu, hệ thống sẽ bật chế độ <b>Toàn màn hình (Fullscreen)</b>. Nếu bạn thoát toàn màn hình, chuyển tab hoặc rời khỏi trình duyệt, hệ thống sẽ <b>tự động nộp bài ngay lập tức</b>.
+              </div>
+
+              <div id="examsGrid" class="exam-grid">
+                <div class="text-muted">Đang tải danh sách kỳ thi...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: CHI TIẾT & CHẤM BÀI -->
         <section id="view-detail" class="view-section">
-          <button class="btn btn-default btn-sm" style="margin-bottom:12px;" onclick="switchView('problems')">
+          <button class="btn btn-default btn-sm" id="btnBackToList" style="margin-bottom:12px;" onclick="switchView('problems')">
             <i class="fa fa-arrow-left"></i> Quay lại danh sách
           </button>
 
@@ -656,6 +813,7 @@
               <div class="row problem-meta">
                 <div class="col-sm-6 col-lg-4"><dl class="dl-horizontal"><dt>Mã bài:</dt><dd><b id="pCode"></b></dd></dl></div>
                 <div class="col-sm-6 col-lg-8"><dl class="dl-horizontal"><dt>Tên bài:</dt><dd><b id="pTitle"></b></dd></dl></div>
+                <div class="col-sm-6 col-lg-4"><dl class="dl-horizontal"><dt>Môn học:</dt><dd><span class="subject-pill" id="pSubject"></span></dd></dl></div>
                 <div class="col-sm-6 col-lg-4"><dl class="dl-horizontal"><dt>Dạng thi:</dt><dd><b class="text-primary" id="pMode"></b></dd></dl></div>
                 <div class="col-sm-6 col-lg-4"><dl class="dl-horizontal"><dt>Thang điểm:</dt><dd><b class="text-primary" id="pScore"></b></dd></dl></div>
                 <div class="col-sm-6 col-lg-4"><dl class="dl-horizontal"><dt>Tác giả:</dt><dd id="pAuthor"></dd></dl></div>
@@ -740,7 +898,7 @@
             </div>
           </div>
 
-          <div class="panel panel-success">
+          <div class="panel panel-success" id="discussionPanel">
             <div class="panel-heading"><i class="fa fa-comments"></i> Phần thảo luận</div>
             <div class="panel-body">
               <div class="form-group">
@@ -754,7 +912,7 @@
           </div>
         </section>
 
-        <!-- VIEW 3: BẢNG CHẤM BÀI -->
+        <!-- VIEW 4: BẢNG CHẤM BÀI -->
         <section id="view-submissions" class="view-section">
           <div class="panel panel-primary">
             <div class="panel-heading"><i class="fa fa-history"></i> 20 Lượt chấm bài gần nhất</div>
@@ -780,39 +938,59 @@
           </div>
         </section>
 
-        <!-- VIEW 4: THÊM BÀI TẬP MỚI (CÓ DEMO LIVE PREVIEW) -->
+        <!-- VIEW 5: THÊM BÀI TẬP MỚI -->
         <section id="view-add" class="view-section">
           <div class="panel panel-primary">
             <div class="panel-heading"><i class="fa fa-plus"></i> Thêm bài tập mới vào Google Sheets</div>
             <div class="panel-body">
               <div class="row">
-                <div class="col-sm-4 form-group">
+                <div class="col-sm-3 form-group">
                   <label>Mã bài *:</label>
                   <input id="addCode" class="form-control" placeholder="VD: SUMAB">
                 </div>
-                <div class="col-sm-8 form-group">
+                <div class="col-sm-5 form-group">
                   <label>Tên bài *:</label>
                   <input id="addTitle" class="form-control" placeholder="VD: Tính tổng A + B">
                 </div>
+                <div class="col-sm-4 form-group">
+                  <label>Môn học *:</label>
+                  <input id="addSubject" list="subjectSuggestions" class="form-control" value="Lập trình cơ bản" placeholder="Chọn hoặc nhập môn học...">
+                  <datalist id="subjectSuggestions">
+                    <option value="Lập trình cơ bản"></option>
+                    <option value="Lập trình nâng cao"></option>
+                    <option value="Lập trình hướng đối tượng"></option>
+                    <option value="Cấu trúc dữ liệu & Giải thuật"></option>
+                    <option value="Lập trình Python"></option>
+                    <option value="Toán rời rạc"></option>
+                    <option value="Kỹ thuật lập trình"></option>
+                  </datalist>
+                </div>
               </div>
               <div class="row">
-                <div class="col-sm-4 form-group">
+                <div class="col-sm-3 form-group">
                   <label>Mức độ:</label>
                   <select id="addDiff" class="form-control">
                     <option>Căn bản</option><option>Trung bình</option><option>Nâng cao</option><option>Khó</option>
                   </select>
                 </div>
-                <div class="col-sm-4 form-group">
+                <div class="col-sm-3 form-group">
                   <label>Dạng bài:</label>
                   <input id="addTopic" class="form-control" value="Nhập xuất cơ bản">
                 </div>
-                <div class="col-sm-4 form-group">
+                <div class="col-sm-2 form-group">
                   <label>Thang điểm:</label>
                   <input id="addScore" type="number" class="form-control" value="10">
                 </div>
+                <!-- Tùy chọn Ẩn / Hiện bài tập dành riêng cho Admin -->
+                <div class="col-sm-4 form-group" id="addVisibilityGroup" style="display:none;">
+                  <label>Trạng thái hiển thị (Admin):</label>
+                  <select id="addIsActived" class="form-control">
+                    <option value="1">Công khai (Hiện trong danh sách)</option>
+                    <option value="0">Bài ẨN (Chỉ dùng để đưa vào Kỳ thi)</option>
+                  </select>
+                </div>
               </div>
 
-              <!-- NHẬP ĐỀ BÀI + DEMO TRỰC TIẾP -->
               <div class="form-group">
                 <div class="preview-split">
                   <div>
@@ -872,11 +1050,11 @@
         <div id="loginError" class="alert alert-danger" style="display:none; padding:8px 12px; margin-bottom:12px; font-size:12.5px;"></div>
         <div class="form-group">
           <label>Tài khoản:</label>
-          <input id="dn_username" class="form-control" value="admin" onkeydown="if(event.key==='Enter') doLogin()">
+          <input id="dn_username" class="form-control" value="5101108###" onkeydown="if(event.key==='Enter') doLogin()">
         </div>
         <div class="form-group" style="margin-bottom:0;">
           <label>Mật khẩu:</label>
-          <input id="dn_password" type="password" class="form-control" value="123456" onkeydown="if(event.key==='Enter') doLogin()">
+          <input id="dn_password" type="password" class="form-control" value="123" onkeydown="if(event.key==='Enter') doLogin()">
         </div>
       </div>
       <div class="modal-footer">
@@ -889,19 +1067,84 @@
   </div>
 </div>
 
+<!-- Modal Tạo tài khoản mới (CHỈ DÀNH CHO ADMIN) -->
+<div id="modalRegister" class="modal fade" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h4 class="modal-title"><i class="fa fa-user-plus"></i> Tạo tài khoản mới (Quản trị viên)</h4>
+      </div>
+      <div class="modal-body">
+        <div id="regError" class="alert alert-danger" style="display:none; padding:8px 12px; margin-bottom:12px; font-size:12.5px;"></div>
+        <div class="row">
+          <div class="col-sm-6 form-group">
+            <label>Tên tài khoản (MSSV / Username) *:</label>
+            <input id="reg_username" class="form-control" placeholder="VD: sv001 (không dấu cách)">
+          </div>
+          <div class="col-sm-6 form-group">
+            <label>Mật khẩu *:</label>
+            <input id="reg_password" type="password" class="form-control" placeholder="Nhập mật khẩu...">
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 form-group">
+            <label>Họ và tên:</label>
+            <input id="reg_fullName" class="form-control" placeholder="VD: Nguyễn Văn A">
+          </div>
+          <div class="col-sm-6 form-group">
+            <label>Vai trò:</label>
+            <select id="reg_role" class="form-control">
+              <option value="user">Sinh viên (User)</option>
+              <option value="admin">Quản trị viên (Admin)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 form-group" style="margin-bottom:0;">
+            <label>Trường / Lớp:</label>
+            <input id="reg_school" class="form-control" placeholder="VD: HCMUE - Toán ứng dụng">
+          </div>
+          <div class="col-sm-6 form-group" style="margin-bottom:0;">
+            <label>Email:</label>
+            <input id="reg_email" type="email" class="form-control" placeholder="example@gmail.com">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-default" data-dismiss="modal">Đóng</button>
+        <button class="btn btn-primary" id="btnDoRegister" onclick="doRegister()">
+          <i class="fa fa-check"></i> Tạo tài khoản
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Scripts -->
 <script src="https://code.jquery.com/jquery-2.2.4.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.6/ace.js"></script>
 
 <script>
-  // 🔗 ĐƯỜNG DẪN GOOGLE APPS SCRIPT WEB APP CỦA BẠN
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzbjLMnDvr9OyXzQB8vCL8HY7S6xXU3WXpYb3wJECy4XiQGdnjirUFplsQQzWolOZPfg/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6xxMPd2A0Tx4yo3jHmK5oGy-K6T6OLwkBzrXAISvV8CO0DcdQfm5RapcMMW6RPHG3Mw/exec";
 
   let currentUser = JSON.parse(localStorage.getItem('upcoder_user') || 'null');
   let allProblems = [];
+  let allExams = [];
+  let myAttempts = [];
   let currentProblemId = null;
   let editor = null;
+
+  // Lưu các bài đã tích chọn khi lọc trong examPicker
+  let selectedExamProbIds = new Set();
+
+  // Trạng thái kỳ thi đang diễn ra
+  let activeExam = null;
+  let examScores = {};
+  let examTimerInterval = null;
+  let examRemainingSec = 0;
+  let examFinishing = false;
 
   async function callApi(action, payload = {}) {
     const res = await fetch(SCRIPT_URL, {
@@ -914,7 +1157,6 @@
     return await res.json();
   }
 
-  // ==================== TOAST THÔNG BÁO ====================
   function showToast(message, type = 'success') {
     const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle');
     const $toast = $(`<div class="app-toast ${type}"><i class="fa ${icon} fa-lg"></i><span>${escapeHtml(message)}</span></div>`);
@@ -923,7 +1165,7 @@
     setTimeout(() => {
       $toast.removeClass('show');
       setTimeout(() => $toast.remove(), 300);
-    }, 3000);
+    }, 3500);
   }
 
   $(document).ready(function () {
@@ -944,23 +1186,45 @@
       $('#dn_username').focus();
     });
 
+    $('#modalRegister').on('shown.bs.modal', function () {
+      $('#regError').hide();
+      $('#reg_username').focus();
+    });
+
+    // Bộ giám sát chống thoát Fullscreen / chuyển tab trong Kỳ thi
+    document.addEventListener('fullscreenchange', () => {
+      if (activeExam && !document.fullscreenElement && !examFinishing) {
+        finishExam('Tự động nộp: Thoát chế độ toàn màn hình');
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (activeExam && document.hidden && !examFinishing) {
+        finishExam('Tự động nộp: Chuyển tab / rời khỏi trình duyệt');
+      }
+    });
+    window.addEventListener('blur', () => {
+      if (activeExam && !examFinishing) {
+        finishExam('Tự động nộp: Rời khỏi cửa sổ trình duyệt');
+      }
+    });
+
     updateAuthUI();
     addTestcaseRow();
-
-    // Tải dữ liệu chung cho sidebar & bảng, đồng thời điều hướng theo URL hash hiện tại
     loadAppData();
     handleRouteFromHash();
     window.addEventListener('hashchange', handleRouteFromHash);
   });
 
-  // ==================== HASH ROUTING (LINK RIÊNG TỪNG TRANG / BÀI) ====================
+  // ==================== HASH ROUTING ====================
   function handleRouteFromHash() {
+    if (activeExam) return;
     const hash = (window.location.hash || '#problems').trim();
     const probMatch = hash.match(/^#problem\/(\d+)$/);
 
     if (probMatch) {
-      const pid = Number(probMatch[1]);
-      openProblem(pid, false);
+      openProblem(Number(probMatch[1]), false);
+    } else if (hash === '#exams') {
+      switchView('exams', false);
     } else if (hash === '#submissions') {
       switchView('submissions', false);
     } else if (hash === '#add') {
@@ -971,6 +1235,10 @@
   }
 
   function switchView(name, updateHash = true) {
+    if (activeExam && name !== 'detail') {
+      showToast('Bạn đang trong kỳ thi! Hãy nộp bài thi trước khi chuyển trang.', 'error');
+      return;
+    }
     $('.view-section').removeClass('active');
     $('#view-' + name).addClass('active');
     $('.navbar-nav li').removeClass('active');
@@ -978,12 +1246,10 @@
 
     if (updateHash && name !== 'detail') {
       const targetHash = '#' + name;
-      if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
-      }
+      if (window.location.hash !== targetHash) window.location.hash = targetHash;
     }
 
-    if (name === 'problems' || name === 'submissions') loadAppData();
+    if (name === 'problems' || name === 'submissions' || name === 'exams') loadAppData();
   }
 
   // ==================== LIVE PREVIEW ĐỀ BÀI ====================
@@ -998,9 +1264,7 @@
 
   function insertHtmlSnippet(snippet) {
     const el = document.getElementById('addContent');
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const text = el.value;
+    const start = el.selectionStart, end = el.selectionEnd, text = el.value;
     el.value = text.substring(0, start) + snippet + text.substring(end);
     el.focus();
     const cursorPos = start + snippet.indexOf('</');
@@ -1009,23 +1273,39 @@
   }
 
   function insertSampleTable() {
-    const tpl = `\n<p><b>Ví dụ:</b></p>\n<table>\n  <tr><th>Input</th><th>Output</th></tr>\n  <tr><td><pre>3 5</pre></td><td><pre>8</pre></td></tr>\n</table>\n`;
+    const tpl = `\n<p><b>Ví dụ:</b></p>\n<table>\n  <tr><th>Input ví dụ</th><th>Output ví dụ</th></tr>\n  <tr><td><pre>3 5</pre></td><td><pre>8</pre></td></tr>\n</table>\n`;
     const el = document.getElementById('addContent');
     el.value += tpl;
     el.focus();
     updateProblemPreview();
   }
 
-  // ==================== AUTH (CÓ HIỆU ỨNG LOADING & TOAST) ====================
-  function updateAuthUI() {
+  // ==================== AUTH & TẠO TÀI KHOẢN (ADMIN) ====================
+  function isAdmin() {
+    return currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin';
+  }
+
+ function updateAuthUI() {
+    const admin = isAdmin();
     if (currentUser) {
       $('#menuDangNhap').hide();
       $('#menuDangXuat').show();
       $('#lblUsername').text(currentUser.username);
+      $('#lblRoleBadge').html(admin ? '<span class="label label-warning" style="margin-left:4px;">Admin</span>' : '');
     } else {
       $('#menuDangNhap').show();
       $('#menuDangXuat').hide();
+      $('#createExamBox').hide();
     }
+
+    // Các tính năng dành riêng cho Admin
+    $('#navAdminCreateUser').toggle(admin);
+    $('#btnShowCreateExam').toggle(admin);
+    $('#addVisibilityGroup').toggle(admin);
+    $('#filterVisibilityWrap').toggle(admin);
+    $('#legendHidden').toggle(admin);
+    $('#btnToggleHiddenVault').toggle(admin);
+	$('#filterVisibility').val(admin ? 'all' : '1');
   }
 
   async function doLogin() {
@@ -1059,6 +1339,43 @@
     }
   }
 
+  async function doRegister() {
+    if (!isAdmin()) return showToast('Chỉ Admin mới có quyền tạo tài khoản!', 'error');
+    const username = $('#reg_username').val().trim();
+    const password = $('#reg_password').val();
+    const fullName = $('#reg_fullName').val().trim();
+    const school = $('#reg_school').val().trim();
+    const email = $('#reg_email').val().trim();
+    const role = $('#reg_role').val();
+    const $err = $('#regError').hide();
+    const $btn = $('#btnDoRegister');
+
+    if (!username || !password) {
+      $err.text('Vui lòng nhập Tên tài khoản và Mật khẩu.').fadeIn(150);
+      return;
+    }
+
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Đang tạo...');
+    try {
+      const res = await callApi('register', {
+        adminUsername: currentUser.username,
+        username, password, fullName, school, email, role
+      });
+      if (!res.ok) {
+        $err.text(res.message || 'Không thể tạo tài khoản.').fadeIn(150);
+        return;
+      }
+      showToast(res.message, 'success');
+      $('#reg_username, #reg_password, #reg_fullName, #reg_school, #reg_email').val('');
+      $('#reg_role').val('user');
+      $('#reg_username').focus();
+    } catch (err) {
+      $err.text('Lỗi tạo tài khoản: ' + err.message).fadeIn(150);
+    } finally {
+      $btn.prop('disabled', false).html('<i class="fa fa-check"></i> Tạo tài khoản');
+    }
+  }
+
   function logout() {
     currentUser = null;
     localStorage.removeItem('upcoder_user');
@@ -1067,7 +1384,7 @@
     loadAppData();
   }
 
-  // ==================== LOAD DỮ LIỆU TỪ SHEET ====================
+  // ==================== LOAD DỮ LIỆU ====================
   async function loadAppData() {
     try {
       const data = await callApi('getInitialData', {
@@ -1075,53 +1392,150 @@
       });
       if (!data.ok) throw new Error(data.message || 'Không tải được dữ liệu');
       allProblems = data.problems || [];
+      allExams = data.exams || [];
+      myAttempts = data.myAttempts || [];
+
+      populateSubjectDatalists();
       renderProblemsTable();
       renderSidebars(data);
       renderSubmissionsTable(data.recentSubs || []);
+      renderExamsSection();
     } catch (err) {
       $('#problemsTbody').html(
-        `<tr><td colspan="7" class="text-center text-danger">Lỗi kết nối Google Script: ${escapeHtml(err.message)}</td></tr>`
+        `<tr><td colspan="8" class="text-center text-danger">Lỗi kết nối Google Script: ${escapeHtml(err.message)}</td></tr>`
       );
     }
   }
 
+  function populateSubjectDatalists() {
+    const subjects = new Set();
+    allProblems.forEach(p => {
+      if (p.subject && p.subject.trim()) subjects.add(p.subject.trim());
+    });
+
+    const filterOpts = Array.from(subjects).sort().map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+    $('#subjectFilterList').html(filterOpts);
+
+    // Gộp thêm vào gợi ý khi thêm bài mới
+    const defaults = ['Lập trình cơ bản', 'Lập trình nâng cao', 'Lập trình hướng đối tượng', 'Cấu trúc dữ liệu & Giải thuật', 'Lập trình Python', 'Toán rời rạc', 'Kỹ thuật lập trình'];
+    defaults.forEach(d => subjects.add(d));
+    $('#subjectSuggestions').html(Array.from(subjects).sort().map(s => `<option value="${escapeHtml(s)}"></option>`).join(''));
+  }
+
+
+  function getDiffPill(diff) {
+    const cls = diff === 'Căn bản' ? 'diff-basic' : diff === 'Trung bình' ? 'diff-mid' : diff === 'Nâng cao' ? 'diff-adv' : 'diff-hard';
+    return `<span class="diff-pill ${cls}">${escapeHtml(diff)}</span>`;
+  }
+
+function resetFilters() {
+    $('#filterCode, #filterTitle, #filterSubject, #filterTopic').val('');
+    $('#filterDiff').val('');
+    $('#filterVisibility').val(isAdmin() ? 'all' : '1');
+    renderProblemsTable();
+  }
+
+  function toggleHiddenVault() {
+    const cur = $('#filterVisibility').val();
+    $('#filterVisibility').val(cur === '0' ? 'all' : '0');
+    renderProblemsTable();
+  }
+
   function renderProblemsTable() {
-    const fCode = ($('#filterCode').val() || '').toLowerCase();
-    const fTitle = ($('#filterTitle').val() || '').toLowerCase();
-    const fDiff = $('#filterDiff').val() || '';
-    const fTopic = ($('#filterTopic').val() || '').toLowerCase();
+  const admin = isAdmin();
+  const fCode = ($('#filterCode').val() || '').toLowerCase();
+  const fTitle = ($('#filterTitle').val() || '').toLowerCase();
+  const fSubject = ($('#filterSubject').val() || '').toLowerCase();
+  const fDiff = $('#filterDiff').val() || '';
+  const fTopic = ($('#filterTopic').val() || '').toLowerCase();
+  const fVis = admin ? ($('#filterVisibility').val() || 'all') : '1';
 
-    const filtered = allProblems.filter(p =>
-      String(p.code).toLowerCase().includes(fCode) &&
-      String(p.title).toLowerCase().includes(fTitle) &&
+  if (admin) {
+    const hiddenCount = allProblems.filter(p => Number(p.isActived) === 0).length;
+    $('#btnToggleHiddenVault')
+      .toggleClass('btn-warning', fVis !== '0')
+      .toggleClass('btn-primary', fVis === '0')
+      .html(fVis === '0'
+        ? '<i class="fa fa-list"></i> Hiện tất cả (Hiện &amp; Ẩn)'
+        : `<i class="fa fa-eye-slash"></i> Kho bài ẨN (${hiddenCount})`);
+  }
+
+  const filtered = allProblems.filter(p => {
+    const activeVal = (p.isActived === '' || p.isActived === undefined || p.isActived === null) ? 1 : Number(p.isActived);
+    // Sinh viên và người chưa đăng nhập CHỈ được xem bài công khai (activeVal === 1)
+    if (!admin && activeVal !== 1) return false;
+    // Admin lọc theo lựa chọn hiện tại (mặc định 'all' = tất cả)
+    if (admin && fVis !== 'all' && String(activeVal) !== String(fVis)) return false;
+
+    return (
+      String(p.code || '').toLowerCase().includes(fCode) &&
+      String(p.title || '').toLowerCase().includes(fTitle) &&
+      String(p.subject || '').toLowerCase().includes(fSubject) &&
       (!fDiff || p.difficulty === fDiff) &&
-      String(p.topic).toLowerCase().includes(fTopic)
+      String(p.topic || '').toLowerCase().includes(fTopic)
     );
+  });
 
-    if (filtered.length === 0) {
-      $('#problemsTbody').html('<tr><td colspan="7" class="text-center text-muted">Không có bài tập phù hợp.</td></tr>');
-      return;
-    }
+  if (filtered.length === 0) {
+    $('#problemsTbody').html('<tr><td colspan="8" class="text-center text-muted">Không có bài tập phù hợp.</td></tr>');
+    return;
+  }
 
-    const html = filtered.map((p, idx) => `
-      <tr class="${p.userStatus ? 'status-' + p.userStatus : ''}">
+  const html = filtered.map((p, idx) => {
+    const isHidden = Number(p.isActived) === 0;
+    const rowClass = (admin && isHidden) ? 'prob-hidden-row' : (p.userStatus ? 'status-' + p.userStatus : '');
+    const hiddenTag = (admin && isHidden) ? '<span class="hidden-badge"><i class="fa fa-eye-slash"></i> ẨN</span>' : '';
+    const toggleBtn = admin
+      ? `<button class="btn btn-xs ${isHidden ? 'btn-success' : 'btn-default'}" style="margin-left:4px;" title="${isHidden ? 'Hiện công khai' : 'Ẩn bài tập'}" onclick="toggleVisibility(${p.id})">
+           <i class="fa ${isHidden ? 'fa-eye' : 'fa-eye-slash'}"></i>
+         </button>`
+      : '';
+
+    return `
+      <tr class="${rowClass}">
         <td class="text-center">${idx + 1}</td>
         <td><b>${escapeHtml(p.code)}</b></td>
-        <td><a href="#problem/${p.id}" onclick="openProblem(${p.id}); return false;" style="font-weight:600;">${escapeHtml(p.title)}</a></td>
-        <td>${escapeHtml(p.difficulty)}</td>
+        <td>
+          <a href="#problem/${p.id}" onclick="openProblem(${p.id}); return false;" style="font-weight:600;">${escapeHtml(p.title)}</a>
+          ${hiddenTag}
+        </td>
+        <td><span class="subject-pill">${escapeHtml(p.subject || 'Chưa phân môn')}</span></td>
+        <td>${getDiffPill(p.difficulty)}</td>
         <td>${escapeHtml(p.topic)}</td>
         <td class="text-center"><b>${p.acCount}</b></td>
-        <td class="text-center">
+        <td class="text-center" style="white-space:nowrap;">
           <button class="btn btn-xs btn-primary" onclick="openProblem(${p.id})">Làm bài</button>
+          ${toggleBtn}
         </td>
       </tr>
-    `).join('');
+    `;
+  }).join('');
 
-    $('#problemsTbody').html(html);
+  $('#problemsTbody').html(html);
+}
+
+
+  async function toggleVisibility(problemId) {
+    if (!isAdmin()) return;
+    try {
+      const res = await callApi('toggleProblemVisibility', {
+        username: currentUser.username,
+        problemId: problemId
+      });
+      if (res.ok) {
+        showToast(res.message, 'success');
+        loadAppData();
+      } else {
+        showToast(res.message, 'error');
+      }
+    } catch (err) {
+      showToast('Lỗi cập nhật trạng thái: ' + err.message, 'error');
+    }
   }
 
   function renderSidebars(data) {
-    const newHtml = (data.problems || []).slice(0, 8).map(p => `
+    const publicProbs = (data.problems || []).filter(p => Number(p.isActived) === 1);
+    const newHtml = publicProbs.slice(0, 8).map(p => `
       <div class="sidebar-item">
         <a href="#problem/${p.id}" onclick="openProblem(${p.id}); return false;" title="${escapeHtml(p.title)}"><b>${escapeHtml(p.code)}</b>: ${escapeHtml(p.title)}</a>
       </div>
@@ -1157,15 +1571,251 @@
     $('#subsTbody').html(html);
   }
 
+  // ==================== KỲ THI (ADMIN TẠO + NHIỀU LẦN / 1 LẦN + FULLSCREEN) ====================
+  function renderExamProblemPicker() {
+    const q = ($('#examPickerSearch').val() || '').toLowerCase();
+    const onlyHidden = $('#examPickerOnlyHidden').is(':checked');
+
+    const list = allProblems.filter(p => {
+      if (onlyHidden && Number(p.isActived) !== 0) return false;
+      if (!q) return true;
+      return (
+        String(p.code).toLowerCase().includes(q) ||
+        String(p.title).toLowerCase().includes(q) ||
+        String(p.subject || '').toLowerCase().includes(q)
+      );
+    });
+
+    const pickerHtml = list.map(p => {
+      const checked = selectedExamProbIds.has(Number(p.id)) ? 'checked' : '';
+      const hiddenTag = Number(p.isActived) === 0 ? '<span class="hidden-badge">ẨN</span>' : '';
+      return `
+        <label>
+          <input type="checkbox" class="exam-prob-chk" value="${p.id}" ${checked} onchange="toggleExamProbSelect(${p.id}, this.checked)">
+          <b>${escapeHtml(p.code)}</b> - ${escapeHtml(p.title)}
+          <span class="subject-pill">${escapeHtml(p.subject || 'Chưa phân môn')}</span>
+          ${hiddenTag}
+        </label>
+      `;
+    }).join('') || '<span class="text-muted">Không có bài tập phù hợp.</span>';
+
+    $('#examProbPicker').html(pickerHtml);
+  }
+
+  function toggleExamProbSelect(pid, checked) {
+    if (checked) selectedExamProbIds.add(Number(pid));
+    else selectedExamProbIds.delete(Number(pid));
+  }
+
+  function renderExamsSection() {
+    renderExamProblemPicker();
+
+    if (!allExams.length) {
+      $('#examsGrid').html('<div class="text-muted">Hiện chưa có kỳ thi nào được mở.</div>');
+      return;
+    }
+
+    const html = allExams.map(ex => {
+      const attempts = myAttempts.filter(a => String(a.examId) === String(ex.id));
+      const allowRetake = Number(ex.allowRetake) === 1;
+      const bestScore = attempts.length ? Math.max(...attempts.map(a => Number(a.totalScore) || 0)) : 0;
+      const lastAttempt = attempts.length ? attempts[attempts.length - 1] : null;
+
+      const modeBadge = allowRetake
+        ? '<span class="exam-mode-badge exam-mode-practice"><i class="fa fa-repeat"></i> Luyện tập (Làm nhiều lần)</span>'
+        : '<span class="exam-mode-badge exam-mode-official"><i class="fa fa-lock"></i> Chính thức (1 lần duy nhất)</span>';
+
+      let actionArea = '';
+      if (attempts.length > 0 && !allowRetake) {
+        actionArea = `
+          <div class="alert alert-success" style="margin:0; padding:8px 10px; font-size:12.5px;">
+            <b>Đã hoàn thành:</b> ${lastAttempt.totalScore} điểm<br>
+            <small>${escapeHtml(lastAttempt.reason)} (${escapeHtml(lastAttempt.finishedAt)})</small>
+          </div>
+        `;
+      } else if (attempts.length > 0 && allowRetake) {
+        actionArea = `
+          <div class="alert alert-info" style="margin:0 0 8px 0; padding:7px 10px; font-size:12.5px;">
+            <b>Đã thi ${attempts.length} lần</b> · Cao nhất: <b>${bestScore} điểm</b><br>
+            <small>Gần nhất: ${lastAttempt.totalScore}đ (${escapeHtml(lastAttempt.finishedAt)})</small>
+          </div>
+          <button class="btn btn-success btn-block" onclick="startExam(${ex.id})">
+            <i class="fa fa-refresh"></i> Thi lại (Luyện tập - Fullscreen)
+          </button>
+        `;
+      } else {
+        actionArea = `
+          <button class="btn btn-primary btn-block" onclick="startExam(${ex.id})">
+            <i class="fa fa-expand"></i> Bắt đầu thi (Fullscreen)
+          </button>
+        `;
+      }
+
+      return `
+        <div class="exam-card">
+          <div>
+            <h4>${escapeHtml(ex.title)}</h4>
+            ${modeBadge}
+            <div class="exam-meta" style="margin-top:10px;">
+              <span><i class="fa fa-clock-o text-primary"></i> Thời gian: <b>${ex.durationMinutes} phút</b></span>
+              <span><i class="fa fa-list-alt text-primary"></i> Số bài tập: <b>${ex.problemIds.length} bài</b></span>
+              <span><i class="fa fa-user text-primary"></i> Tạo bởi: ${escapeHtml(ex.createdBy)}</span>
+            </div>
+          </div>
+          <div>${actionArea}</div>
+        </div>
+      `;
+    }).join('');
+    $('#examsGrid').html(html);
+  }
+
+  async function saveNewExam() {
+    if (!isAdmin()) return showToast('Chỉ Admin mới có quyền tạo kỳ thi!', 'error');
+    const title = $('#examTitleInput').val().trim();
+    const durationMinutes = Number($('#examDurationInput').val()) || 45;
+    const allowRetake = Number($('#examAllowRetake').val()) === 1 ? 1 : 0;
+    const problemIds = Array.from(selectedExamProbIds);
+
+    if (!title || problemIds.length === 0) {
+      return showToast('Vui lòng nhập tên kỳ thi và chọn ít nhất 1 bài tập.', 'error');
+    }
+
+    $('#btnSaveExam').prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Đang tạo...');
+    try {
+      const res = await callApi('createExam', {
+        username: currentUser.username,
+        title, durationMinutes, problemIds, allowRetake
+      });
+      if (res.ok) {
+        showToast(res.message, 'success');
+        $('#examTitleInput').val('');
+        $('#examAllowRetake').val('0');
+        selectedExamProbIds.clear();
+        $('#createExamBox').slideUp(150);
+        loadAppData();
+      } else {
+        showToast(res.message, 'error');
+      }
+    } catch (err) {
+      showToast('Lỗi tạo kỳ thi: ' + err.message, 'error');
+    } finally {
+      $('#btnSaveExam').prop('disabled', false).html('<i class="fa fa-save"></i> Lưu &amp; Công bố kỳ thi');
+    }
+  }
+
+  async function startExam(examId) {
+    if (!currentUser) {
+      showToast('Vui lòng đăng nhập trước khi vào thi!', 'info');
+      $('#modalLogin').modal('show');
+      return;
+    }
+
+    const ex = allExams.find(e => Number(e.id) === Number(examId));
+    if (!ex || !ex.problemIds.length) return showToast('Kỳ thi không hợp lệ.', 'error');
+
+    const alreadyDone = myAttempts.some(a => String(a.examId) === String(ex.id));
+    if (alreadyDone && Number(ex.allowRetake) !== 1) {
+      return showToast('Kỳ thi này chỉ cho phép tham gia 1 lần duy nhất!', 'error');
+    }
+
+    if (!confirm(`Bắt đầu kỳ thi "${ex.title}" (${ex.durationMinutes} phút)?\n\nLƯU Ý: Trình duyệt sẽ bật Toàn màn hình. Nếu bạn thoát toàn màn hình hoặc chuyển sang tab/ứng dụng khác, hệ thống sẽ TỰ ĐỘNG NỘP BÀI ngay lập tức!`)) {
+      return;
+    }
+
+    try {
+      if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (e) {
+      showToast('Trình duyệt không cho phép bật Fullscreen tự động.', 'error');
+      return;
+    }
+
+    activeExam = ex;
+    examScores = {};
+    examFinishing = false;
+    examRemainingSec = ex.durationMinutes * 60;
+
+    $('#mainBanner, #mainNavbar, #mainSidebar, #btnBackToList, #discussionPanel').hide();
+    $('#examActiveBar').css('display', 'flex');
+    $('#examBarTitle').text(ex.title);
+
+    const tabsHtml = ex.problemIds.map((pid, idx) => {
+      const p = allProblems.find(x => Number(x.id) === Number(pid));
+      const label = p ? `Bài ${idx + 1}: ${p.code}` : `Bài ${idx + 1}`;
+      return `<button class="exam-prob-tab" id="examTab-${pid}" data-idx="${idx + 1}" onclick="openExamProblem(${pid})">${escapeHtml(label)}</button>`;
+    }).join('');
+    $('#examProbTabs').html(tabsHtml);
+
+    updateExamTimerDisplay();
+    clearInterval(examTimerInterval);
+    examTimerInterval = setInterval(() => {
+      examRemainingSec--;
+      updateExamTimerDisplay();
+      if (examRemainingSec <= 0) {
+        finishExam('Hết thời gian làm bài');
+      }
+    }, 1000);
+
+    openExamProblem(ex.problemIds[0]);
+  }
+
+  function updateExamTimerDisplay() {
+    const m = Math.floor(Math.max(0, examRemainingSec) / 60);
+    const s = Math.max(0, examRemainingSec) % 60;
+    $('#examTimerText').text(`${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
+  }
+
+  function openExamProblem(pid) {
+    $('.exam-prob-tab').removeClass('active');
+    $('#examTab-' + pid).addClass('active');
+    openProblem(pid, false);
+  }
+
+  function confirmFinishExam() {
+    if (confirm('Bạn có chắc chắn muốn kết thúc và nộp bài thi ngay bây giờ?')) {
+      finishExam('Nộp bài chủ động');
+    }
+  }
+
+  async function finishExam(reason) {
+    if (!activeExam || examFinishing) return;
+    examFinishing = true;
+    clearInterval(examTimerInterval);
+
+    const ex = activeExam;
+    const totalScore = Object.values(examScores).reduce((sum, v) => sum + (Number(v) || 0), 0);
+
+    activeExam = null;
+
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try { await document.exitFullscreen(); } catch (e) {}
+    }
+
+    $('#examActiveBar').hide();
+    $('#mainBanner, #mainNavbar, #mainSidebar, #btnBackToList, #discussionPanel').show();
+
+    showToast(`Đã kết thúc kỳ thi (${reason}). Tổng điểm: ${totalScore}`, reason.includes('Tự động') ? 'error' : 'success');
+
+    try {
+      await callApi('finishExamAttempt', {
+        examId: ex.id,
+        username: currentUser.username,
+        totalScore: Math.round(totalScore * 100) / 100,
+        reason: reason
+      });
+    } catch (e) {}
+
+    switchView('exams');
+  }
+
   // ==================== CHI TIẾT & CHẤM BÀI ====================
   async function openProblem(problemId, updateHash = true) {
     currentProblemId = problemId;
 
-    if (updateHash) {
+    if (updateHash && !activeExam) {
       const targetHash = '#problem/' + problemId;
-      if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
-      }
+      if (window.location.hash !== targetHash) window.location.hash = targetHash;
     }
 
     switchView('detail', false);
@@ -1173,18 +1823,30 @@
     $('#resultBox, #panel_baoloi').hide();
 
     try {
-      const res = await callApi('getProblemDetail', { problemId });
+      const res = await callApi('getProblemDetail', {
+        problemId,
+        username: currentUser ? currentUser.username : ''
+      });
       if (!res.ok) return alert(res.message);
 
       const p = res.problem;
       $('#pCode').text(p.code);
       $('#pTitle').text(p.title);
+      $('#pSubject').text(p.subject || 'Chưa phân môn');
       $('#pMode').text(p.mode);
       $('#pScore').text(p.maxScore + ' điểm');
       $('#pTime').text(p.timeLimit + ' giây');
       $('#pMem').text(p.memLimit + ' MB');
       $('#pAuthor').text(p.author);
       $('#pContent').html(p.contentHtml);
+
+      // Cập nhật mã bài lên tab kỳ thi (hữu ích khi bài là bài ẨN không có trong allProblems của sinh viên)
+      if (activeExam) {
+        const $tab = $('#examTab-' + problemId);
+        if ($tab.length) {
+          $tab.text(`Bài ${$tab.data('idx')}: ${p.code}`);
+        }
+      }
 
       if (res.sampleTestcases && res.sampleTestcases.length > 0) {
         $('#myinput').val(res.sampleTestcases[0].input);
@@ -1200,9 +1862,7 @@
     }
   }
 
-  function changeTheme() {
-    editor.setTheme('ace/theme/' + $('#theme').val());
-  }
+  function changeTheme() { editor.setTheme('ace/theme/' + $('#theme').val()); }
 
   function changeLanguage() {
     const lang = $('#ngonngu').val();
@@ -1238,6 +1898,10 @@
       });
 
       if (!res.ok) return alert(res.message);
+
+      if (activeExam) {
+        examScores[currentProblemId] = Math.max(examScores[currentProblemId] || 0, Number(res.score) || 0);
+      }
 
       const $badge = $('#ketqua').removeClass('ac err partial');
       if (res.status === 'AC') $badge.addClass('ac').text(`Điểm: ${res.score}/${res.maxScore} (AC - ${res.passed}/${res.total} test)`);
@@ -1385,11 +2049,13 @@
 
     const data = {
       username: currentUser.username,
-      code: $('#addCode').val(),
-      title: $('#addTitle').val(),
+      code: $('#addCode').val().trim(),
+      title: $('#addTitle').val().trim(),
+      subject: $('#addSubject').val().trim() || 'Lập trình cơ bản',
       difficulty: $('#addDiff').val(),
-      topic: $('#addTopic').val(),
+      topic: $('#addTopic').val().trim(),
       maxScore: $('#addScore').val(),
+      isActived: isAdmin() ? Number($('#addIsActived').val()) : 1,
       contentHtml: $('#addContent').val(),
       testcases: tcs
     };
@@ -1401,6 +2067,8 @@
       const res = await callApi('addNewProblem', data);
       if (res.ok) {
         showToast(res.message || 'Đã lưu bài tập mới!', 'success');
+        $('#addCode, #addTitle, #addContent').val('');
+        updateProblemPreview();
         switchView('problems');
       } else {
         alert(res.message);
