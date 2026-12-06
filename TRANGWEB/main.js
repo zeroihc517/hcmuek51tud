@@ -20,6 +20,7 @@ function resetNavActive() {
     $('#tkbSection').addClass('d-none');
     $('#shareCodeSection').addClass('d-none'); 
 	$('#groupLinksView').addClass('d-none');
+$('#personalFolderSection').addClass('d-none');
     $('#gpaSection').addClass('d-none');
     $('#profileSection').addClass('d-none'); // <--- Ẩn trang hồ sơ
 	$('#datLichSection').addClass('d-none');
@@ -433,7 +434,7 @@ function renderSidebarCategories() {
         let lowerName = name.trim().toLowerCase();
         
         // Bỏ qua các sheet dữ liệu hệ thống ẩn
-if (lowerName === 'deadlines_admin' || lowerName === 'deadlines_status' || lowerName === 'tkb_admin' || lowerName === 'khaosat' || lowerName === 'weblinks_personal' || lowerName === 'userregisteredcourses' || lowerName === 'mastertkb' || lowerName === 'datlichhen' || lowerName === 'learningdata' || lowerName === 'groupstudybooking'  || lowerName === 'gpa_data'  || lowerName === 'mastertkbassignees' || lowerName === 'exercisequestions' || lowerName === 'sharecode' || lowerName === 'renLuyen_data' || lowerName === 'grouplinks' || lowerName === 'renluyen_data' || lowerName === 'exercise_status' || lowerName === 'privatemessages' || lowerName === 'chathistory'  || lowerName === 'mastertkbassignees' ) return;
+if (lowerName === 'deadlines_admin' || lowerName === 'deadlines_status' || lowerName === 'tkb_admin' || lowerName === 'khaosat' || lowerName === 'weblinks_personal' || lowerName === 'userregisteredcourses' || lowerName === 'mastertkb' || lowerName === 'datlichhen' || lowerName === 'learningdata' || lowerName === 'groupstudybooking'  || lowerName === 'gpa_data'  || lowerName === 'mastertkbassignees' || lowerName === 'exercisequestions' || lowerName === 'sharecode' || lowerName === 'renLuyen_data' || lowerName === 'grouplinks' || lowerName === 'renluyen_data' || lowerName === 'exercise_status' || lowerName === 'privatemessages' || lowerName === 'chathistory'  || lowerName === 'mastertkbassignees' || lowerName === 'personalfolders' ) return;
 
 
         if (lowerName !== 'thông báo') {
@@ -8243,7 +8244,7 @@ window.renderCourseHubCards = function() {
 
     (globalCategories || []).forEach((name) => {
         let lowerName = name.trim().toLowerCase();
-        if (['thông báo', 'deadlines_admin', 'deadlines_status', 'tkb_admin', 'khaosat', 'weblinks_personal', 'registrationhistory', 'userregisteredcourses', 'mastertkb', 'datlichhen', 'learningdata', 'groupstudybooking', 'gpa_data', 'exercisequestions', 'sharecode', 'renluyen_data', 'grouplinks', 'exercise_status', , 'chathistory', 'mastertkbassignees', 'privatemessages'].includes(lowerName)) {
+        if (['thông báo', 'deadlines_admin', 'deadlines_status', 'tkb_admin', 'khaosat', 'weblinks_personal', 'registrationhistory', 'userregisteredcourses', 'mastertkb', 'personalfolders', 'datlichhen', 'learningdata', 'groupstudybooking', 'gpa_data', 'exercisequestions', 'sharecode', 'renluyen_data', 'grouplinks', 'exercise_status', , 'chathistory', 'mastertkbassignees', 'privatemessages'].includes(lowerName)) {
             return;
         }
         if ((lowerName === 'users' || lowerName === 'cauhinhhocky') && !isAdmin) return;
@@ -8812,3 +8813,268 @@ function formatNoticeChatMessage(rawText) {
         return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color: #0284c7; text-decoration: underline; font-weight: 600;">${cleanUrl}</a>${trailing}`;
     });
 }
+
+// =========================================================
+// KHO THƯ MỤC & LINK CÁ NHÂN (NHIỀU LỚP - RIÊNG TƯ)
+// =========================================================
+window.personalFoldersData = [];
+window.currentPfParentId = "root";
+
+window.loadPersonalFolderView = function() {
+    if (!currentUser || currentUser.isGuest) {
+        alert("Vui lòng đăng nhập để sử dụng Kho lưu trữ cá nhân!");
+        return;
+    }
+    document.title = "Kho của tôi | APMA K51 HCMUE";
+    resetNavActive();
+    $('#btnNavShareCode').addClass('active');
+    $('#personalFolderSection').removeClass('d-none');
+    $('#txtSearchPersonalFolder').val('');
+    window.currentPfParentId = "root";
+
+    if (typeof window.setDetailedView === 'function') window.setDetailedView("Tiện ích - Kho của tôi");
+    updateSystemUrl('view', 'myfolders');
+    if (window.innerWidth < 992) { sidebar.classList.remove('show'); overlay.classList.remove('show'); }
+
+    fetchPersonalFolders();
+};
+
+window.fetchPersonalFolders = function() {
+    if (!currentUser || currentUser.isGuest) return;
+    $('#pfItemsContainer').html(`
+        <div class="col-12 text-center py-5 text-muted">
+            <i class="fa-solid fa-spinner fa-spin fs-2 mb-2 text-primary"></i><br>Đang tải kho lưu trữ của bạn...
+        </div>
+    `);
+
+    $.ajax({
+        url: SCRIPT_URL + "?action=getPersonalFolders&mssv=" + encodeURIComponent(currentUser.mssv) + "&_=" + Date.now(),
+        method: "GET",
+        dataType: "json",
+        success: function(data) {
+            window.personalFoldersData = Array.isArray(data) ? data : [];
+            renderPersonalFolderView();
+        },
+        error: function() {
+            $('#pfItemsContainer').html('<div class="col-12 text-center text-danger py-5">Lỗi kết nối máy chủ!</div>');
+        }
+    });
+};
+
+window.enterPersonalFolder = function(folderId) {
+    window.currentPfParentId = folderId || "root";
+    $('#txtSearchPersonalFolder').val('');
+    renderPersonalFolderView();
+};
+
+window.renderPersonalFolderView = function() {
+    let allItems = window.personalFoldersData || [];
+    let keyword = ($('#txtSearchPersonalFolder').val() || '').toLowerCase().trim();
+
+    // 1. Vẽ thanh Breadcrumb (Đường dẫn nhiều lớp)
+    let path = [];
+    let currId = window.currentPfParentId;
+    let safety = 0;
+    while (currId && currId !== "root" && safety < 30) {
+        let folderObj = allItems.find(x => x.id === currId && x.type === 'folder');
+        if (!folderObj) break;
+        path.unshift(folderObj);
+        currId = folderObj.parentId;
+        safety++;
+    }
+
+    let bcHtml = `<li class="breadcrumb-item">
+        <a href="javascript:void(0)" class="text-decoration-none" style="color: #0f4c81;" onclick="enterPersonalFolder('root')">
+            <i class="fa-solid fa-house me-1"></i>Thư mục gốc
+        </a>
+    </li>`;
+
+    path.forEach((f, idx) => {
+        if (idx === path.length - 1) {
+            bcHtml += `<li class="breadcrumb-item active text-dark">${f.title}</li>`;
+        } else {
+            bcHtml += `<li class="breadcrumb-item">
+                <a href="javascript:void(0)" class="text-decoration-none" style="color: #0f4c81;" onclick="enterPersonalFolder('${f.id}')">${f.title}</a>
+            </li>`;
+        }
+    });
+    $('#pfBreadcrumb').html(bcHtml);
+
+    // 2. Lọc danh sách mục hiển thị (Nếu đang tìm kiếm thì tìm toàn bộ các lớp)
+    let visibleItems = [];
+    if (keyword !== '') {
+        visibleItems = allItems.filter(item =>
+            (item.title || '').toLowerCase().includes(keyword) ||
+            (item.desc || '').toLowerCase().includes(keyword) ||
+            (item.url || '').toLowerCase().includes(keyword)
+        );
+    } else {
+        visibleItems = allItems.filter(item => (item.parentId || 'root') === window.currentPfParentId);
+    }
+
+    // Sắp xếp: Thư mục lên trước, Link ở sau
+    visibleItems.sort((a, b) => {
+        if (a.type === b.type) return (a.title || '').localeCompare(b.title || '');
+        return a.type === 'folder' ? -1 : 1;
+    });
+
+    $('#pfItemCount').text(`${visibleItems.length} mục`);
+
+    if (visibleItems.length === 0) {
+        $('#pfItemsContainer').html(`
+            <div class="col-12 text-center py-5 bg-white rounded-4 border text-muted">
+                <i class="fa-regular fa-folder-open fs-1 mb-2 opacity-50"></i><br>
+                ${keyword ? 'Không tìm thấy kết quả phù hợp.' : 'Thư mục này đang trống. Hãy tạo thư mục con hoặc thêm liên kết mới!'}
+            </div>
+        `);
+        return;
+    }
+
+    // 3. Render các thẻ Thư mục và Liên kết
+    let html = '';
+    visibleItems.forEach(item => {
+        if (item.type === 'folder') {
+            let color = item.icon || '#f59e0b';
+            let childCount = allItems.filter(x => x.parentId === item.id).length;
+            html += `
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="bg-white p-3 rounded-4 border shadow-sm h-100 d-flex flex-column position-relative"
+                     style="cursor: pointer; border-left: 4px solid ${color} !important; transition: transform 0.15s;"
+                     onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"
+                     onclick="enterPersonalFolder('${item.id}')">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <i class="fa-solid fa-folder fs-2" style="color: ${color};"></i>
+                        <div class="d-flex gap-1" onclick="event.stopPropagation();">
+                            <button class="btn btn-sm btn-light border py-0 px-2" title="Sửa" onclick="openEditPersonalFolderModal('${item.id}')"><i class="fa-solid fa-pen text-warning" style="font-size: 11px;"></i></button>
+                            <button class="btn btn-sm btn-light border py-0 px-2" title="Xóa" onclick="deletePersonalFolderItem('${item.id}', 'folder')"><i class="fa-solid fa-trash text-danger" style="font-size: 11px;"></i></button>
+                        </div>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" title="${item.title}">${item.title}</h6>
+                    ${item.desc ? `<p class="text-muted small mb-2 text-truncate">${item.desc}</p>` : ''}
+                    <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                        <small class="text-muted fw-semibold" style="font-size: 11.5px;">${childCount} mục bên trong</small>
+                        <i class="fa-solid fa-chevron-right text-muted" style="font-size: 11px;"></i>
+                    </div>
+                </div>
+            </div>`;
+        } else {
+            let iconClass = item.icon || 'fa-solid fa-link';
+            html += `
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="bg-white p-3 rounded-4 border shadow-sm h-100 d-flex flex-column position-relative"
+                     style="cursor: pointer; border-left: 4px solid #0f4c81 !important; transition: transform 0.15s;"
+                     onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"
+                     onclick="window.open('${item.url}', '_blank')">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: #e8f1f8; color: #0f4c81;">
+                            <i class="${iconClass} fs-5"></i>
+                        </div>
+                        <div class="d-flex gap-1" onclick="event.stopPropagation();">
+                            <button class="btn btn-sm btn-light border py-0 px-2" title="Sửa" onclick="openEditPersonalFolderModal('${item.id}')"><i class="fa-solid fa-pen text-warning" style="font-size: 11px;"></i></button>
+                            <button class="btn btn-sm btn-light border py-0 px-2" title="Xóa" onclick="deletePersonalFolderItem('${item.id}', 'link')"><i class="fa-solid fa-trash text-danger" style="font-size: 11px;"></i></button>
+                        </div>
+                    </div>
+                    <h6 class="fw-bold text-primary mb-1 text-truncate" title="${item.title}">${item.title}</h6>
+                    ${item.desc ? `<p class="text-muted small mb-2 text-truncate">${item.desc}</p>` : ''}
+                    <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                        <small class="text-muted text-truncate" style="font-size: 11px; max-width: 85%;">${item.url}</small>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-primary" style="font-size: 11px;"></i>
+                    </div>
+                </div>
+            </div>`;
+        }
+    });
+
+    $('#pfItemsContainer').html(html);
+};
+
+window.openPersonalFolderModal = function(type) {
+    $('#pfEditId').val('');
+    $('#pfItemType').val(type);
+    $('#pfInputTitle, #pfInputUrl, #pfInputDesc').val('');
+
+    if (type === 'folder') {
+        $('#pfModalTitle').html('<i class="fa-solid fa-folder-plus me-2"></i>Tạo Thư Mục Mới');
+        $('#pfLblTitle').html('Tên thư mục <span class="text-danger">*</span>');
+        $('#pfUrlGroup, #pfLinkIconGroup').addClass('d-none');
+        $('#pfFolderColorGroup').removeClass('d-none');
+        $('#pfInputColor').val('#f59e0b');
+    } else {
+        $('#pfModalTitle').html('<i class="fa-solid fa-link me-2"></i>Thêm Liên Kết Mới');
+        $('#pfLblTitle').html('Tên liên kết <span class="text-danger">*</span>');
+        $('#pfUrlGroup, #pfLinkIconGroup').removeClass('d-none');
+        $('#pfFolderColorGroup').addClass('d-none');
+        $('#pfInputIcon').val('fa-solid fa-link');
+    }
+    $('#pfItemModal').modal('show');
+    setTimeout(() => $('#pfInputTitle').focus(), 300);
+};
+
+window.openEditPersonalFolderModal = function(id) {
+    let item = window.personalFoldersData.find(x => x.id === id);
+    if (!item) return;
+
+    openPersonalFolderModal(item.type);
+    $('#pfEditId').val(item.id);
+    $('#pfInputTitle').val(item.title);
+    $('#pfInputDesc').val(item.desc);
+
+    if (item.type === 'folder') {
+        $('#pfModalTitle').html('<i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh Sửa Thư Mục');
+        $('#pfInputColor').val(item.icon || '#f59e0b');
+    } else {
+        $('#pfModalTitle').html('<i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh Sửa Liên Kết');
+        $('#pfInputUrl').val(item.url);
+        $('#pfInputIcon').val(item.icon || 'fa-solid fa-link');
+    }
+};
+
+window.savePersonalFolderItem = function() {
+    if (!currentUser || currentUser.isGuest) return;
+    let id = $('#pfEditId').val().trim();
+    let type = $('#pfItemType').val();
+    let title = $('#pfInputTitle').val().trim();
+    let url = $('#pfInputUrl').val().trim();
+    let desc = $('#pfInputDesc').val().trim();
+    let icon = (type === 'folder') ? $('#pfInputColor').val() : $('#pfInputIcon').val();
+
+    if (!title) { alert("Vui lòng nhập tên!"); $('#pfInputTitle').focus(); return; }
+    if (type === 'link') {
+        if (!url) { alert("Vui lòng nhập đường dẫn URL!"); $('#pfInputUrl').focus(); return; }
+        if (!url.match(/^https?:\/\//i)) url = 'https://' + url;
+    }
+
+    let btn = $('#btnSavePfItem');
+    let oldText = btn.html();
+    btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i>Đang lưu...').prop('disabled', true);
+
+    let payload = id
+        ? { action: "editPersonalFolderItem", id: id, mssv: currentUser.mssv, title: title, url: url, desc: desc, icon: icon }
+        : { action: "addPersonalFolderItem", mssv: currentUser.mssv, parentId: window.currentPfParentId, type: type, title: title, url: url, desc: desc, icon: icon };
+
+    postToGAS(payload, function(res) {
+        let data = typeof res === 'string' ? JSON.parse(res) : res;
+        alert(data.message || "Đã lưu!");
+        btn.html(oldText).prop('disabled', false);
+        $('#pfItemModal').modal('hide');
+        fetchPersonalFolders();
+    }, function() {
+        alert("Lỗi kết nối máy chủ!");
+        btn.html(oldText).prop('disabled', false);
+    });
+};
+
+window.deletePersonalFolderItem = function(id, type) {
+    let msg = type === 'folder'
+        ? "Xóa thư mục này sẽ xóa luôn toàn bộ thư mục con và liên kết bên trong. Bạn chắc chắn chứ?"
+        : "Bạn có chắc chắn muốn xóa liên kết này?";
+    if (!confirm(msg)) return;
+
+    postToGAS({ action: "deletePersonalFolderItem", id: id, mssv: currentUser.mssv }, function(res) {
+        let data = typeof res === 'string' ? JSON.parse(res) : res;
+        alert(data.message || "Đã xóa!");
+        fetchPersonalFolders();
+    }, function() {
+        alert("Lỗi kết nối khi xóa!");
+    });
+};

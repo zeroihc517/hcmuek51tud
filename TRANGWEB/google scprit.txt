@@ -121,12 +121,7 @@ case "deleteDatLichHen": result = deleteDatLichHen(payload.rowIndex, payload.mss
   result = syncToGoogleCalendar(payload.events); 
   break;
   case "addExerciseQuestion": result = addExerciseQuestion(payload); break;
-      case "addTKBUser": 
-        result = addTKBUser(payload.mssv, payload.thu, payload.tietBd, payload.soTiet, payload.thoiGian, payload.hinhThuc, payload.mon, payload.phong, payload.gv, payload.color, payload.ngayBatDau, payload.ngayKetThuc, payload.ngayNgoaiLe); 
-        break;
-      case "editTKBUser": 
-        result = editTKBUser(payload.rowIndex, payload.mssv, payload.thu, payload.tietBd, payload.soTiet, payload.thoiGian, payload.hinhThuc, payload.mon, payload.phong, payload.gv, payload.color, payload.ngayBatDau, payload.ngayKetThuc, payload.ngayNgoaiLe, payload.editScope, payload.targetDate); 
-        break;
+      
       case "deleteTKBUser": 
         result = deleteTKBUser(payload.rowIndex, payload.mssv, payload.deleteScope, payload.targetDate); 
         break;
@@ -153,6 +148,8 @@ case "updateSingleProgress":
       case "deleteDeadlineUser": result = deleteDeadlineUser(payload.rowIndex, payload.mssv); break;
       case "editChatMessage": result = editChatMessage(payload.rowIndex, payload.mssv, payload.newMessage); break;
       case "changePassword": result = changePassword(payload.mssv, payload.oldPassword, payload.newPassword); break;
+      case "requestPasswordReset": result = requestPasswordReset(payload.mssv); break;
+      case "confirmPasswordReset": result = confirmPasswordReset(payload.mssv, payload.otp, payload.newPassword); break;
       case "submitQuestion": result = submitQuestion(payload.mssv, payload.question); break;
       case "replyToAdmin": result = replyToAdmin(payload.rowIndex, payload.replyText); break;
       case "adminReplyQuestion": result = adminReplyQuestion(payload.rowIndex, payload.replyText); break;
@@ -198,9 +195,15 @@ case "deletePersonalWebLink":
       case "submitShareCode": result = submitShareCode(payload.mssv, payload.codeData); break;
       case "replyToShareCode": result = replyToShareCode(payload.rowIndex, payload.replyText); break;
       case "updateShareCode": result = updateShareCode(payload.rowIndex, payload.codeData); break;
-      case "adminEditTkb": 
-        result = adminEditTkb(payload.rowIndex, payload.mssv, payload.thu, payload.tietBd, payload.soTiet, payload.thoiGian, payload.hinhThuc, payload.mon, payload.phong, payload.gv, payload.color, payload.ngayBatDau, payload.ngayKetThuc, payload.ngayNgoaiLe); 
-        break;
+      case "addTKBUser": 
+  result = addTKBUser(payload.mssv, payload.thu, payload.tietBd, payload.soTiet, payload.thoiGian, payload.hinhThuc, payload.mon, payload.phong, payload.gv, payload.color, payload.ngayBatDau, payload.ngayKetThuc, payload.ngayNgoaiLe, payload.loaiLich); 
+  break;
+case "editTKBUser": 
+  result = editTKBUser(payload.rowIndex, payload.mssv, payload.thu, payload.tietBd, payload.soTiet, payload.thoiGian, payload.hinhThuc, payload.mon, payload.phong, payload.gv, payload.color, payload.ngayBatDau, payload.ngayKetThuc, payload.ngayNgoaiLe, payload.editScope, payload.targetDate, payload.loaiLich); 
+  break;
+case "adminEditTkb": 
+  result = adminEditTkb(payload.rowIndex, payload.mssv, payload.thu, payload.tietBd, payload.soTiet, payload.thoiGian, payload.hinhThuc, payload.mon, payload.phong, payload.gv, payload.color, payload.ngayBatDau, payload.ngayKetThuc, payload.ngayNgoaiLe, payload.loaiLich); 
+  break;
       case "adminDeleteTkb": result = adminDeleteTkb(payload.rowIndex, payload.mssv); break;
 case "adminDeleteDeadline": result = adminDeleteDeadline(payload.rowIndex, payload.mssv); break;
       case "adminEditDeadline": 
@@ -455,13 +458,10 @@ function changePassword(mssv, oldPassword, newPassword) {
   return "Lỗi: Không tìm thấy thông tin tài khoản người dùng.";
 }
 
-// ==========================================
-// API LẤY LỊCH HỌC TKB NGƯỜI DÙNG
-// ==========================================
 function getTKBUser(mssv) {
   var result = [];
 
-  // --- 1. LẤY LỊCH HỌC CÁ NHÂN TỰ TẠO ---
+  // --- 1. LẤY LỊCH HỌC TỪ SHEET TKB / TKB_Admin (Cột B -> N) ---
   var sheetName = getTkbSheetName(mssv);
   var sheet = ss.getSheetByName(sheetName);
   if (sheet && sheet.getLastRow() > 1) {
@@ -469,90 +469,75 @@ function getTKBUser(mssv) {
     for (var i = 1; i < data.length; i++) {
       if (String(data[i][0]).trim() === String(mssv).trim()) {
         var rowData = [];
-        for (var col = 1; col <= 12; col++) {
+        // Lấy từ cột B (1) đến cột N (13)
+        for (var col = 1; col <= 13; col++) {
           rowData.push(col < data[i].length ? data[i][col] : "");
         }
-        rowData.push(i + 1); 
+        rowData.push(i + 1); // rowIndex ở cuối cùng
         result.push(rowData);
       }
     }
   }
 
-  // --- 2. TRỘN THÊM LỊCH HỌC HỆ THỐNG ĐÃ ĐĂNG KÝ ---
+  // --- 2. TRỘN LỊCH HỆ THỐNG (Mặc định: Lịch học trong trường) ---
   var regSheet = ss.getSheetByName("UserRegisteredCourses");
   var masterSheet = ss.getSheetByName("MasterTKB");
-
-if (regSheet && masterSheet) {
+  if (regSheet && masterSheet) {
     var regData = regSheet.getDataRange().getDisplayValues();
     var registeredIds = [];
-    
     for (var j = 1; j < regData.length; j++) {
       if (String(regData[j][0]).trim() === String(mssv).trim()) {
         registeredIds = String(regData[j][1]).split(',').map(function(id) { return id.trim(); });
         break;
       }
     }
-
     if (registeredIds.length > 0) {
       var masterData = masterSheet.getDataRange().getDisplayValues();
       for (var k = 1; k < masterData.length; k++) {
-        var courseId = String(masterData[k][0]).trim(); 
+        var courseId = String(masterData[k][0]).trim();
         if (registeredIds.indexOf(courseId) !== -1) {
-          
           var hinhThuc = String(masterData[k][5]).toUpperCase();
           var phong = String(masterData[k][7]).toUpperCase();
           var mon = String(masterData[k][6]).toUpperCase();
-          
-          // BỘ LỌC: Bỏ qua nếu Hình thức, Môn hoặc Phòng có chứa từ khóa "VLE"
           if (hinhThuc.indexOf("VLE") === -1 && phong.indexOf("VLE") === -1 && mon.indexOf("VLE") === -1) {
             var sysRow = [
               masterData[k][1], masterData[k][2], masterData[k][3],
               masterData[k][4], masterData[k][5], masterData[k][6],
               masterData[k][7], masterData[k][8], masterData[k][9],
-              masterData[k][10], masterData[k][11], masterData[k][14] || "" 
+              masterData[k][10], masterData[k][11], masterData[k][14] || "",
+              "Lịch học trong trường" // Cột N
             ];
-            sysRow.push("SYS_" + courseId); 
+            sysRow.push("SYS_" + courseId);
             result.push(sysRow);
           }
         }
       }
     }
   }
-// --- 3. TRỘN THÊM LỊCH HỌC NHÓM ĐÃ ĐĂNG KÝ VÀO TKB ---
- var gsSheet = ss.getSheetByName("GroupStudyBooking");
+
+  // --- 3. TRỘN LỊCH HỌC NHÓM (Mặc định: Lịch cá nhân) ---
+  var gsSheet = ss.getSheetByName("GroupStudyBooking");
   if (gsSheet) {
     var gsData = gsSheet.getDataRange().getDisplayValues();
     for (var g = 1; g < gsData.length; g++) {
       var regList = (gsData[g][15] || "").split(',');
       var isJoined = false;
-      
-      // Xử lý tách chuỗi để nhận diện MSSV
       for (var r = 0; r < regList.length; r++) {
-          if (regList[r].split(':::')[0].trim() === String(mssv).trim()) {
-              isJoined = true;
-              break;
-          }
+        if (regList[r].split(':::')[0].trim() === String(mssv).trim()) {
+          isJoined = true;
+          break;
+        }
       }
-      
       if (isJoined) {
         var linkVal = gsData[g][16] ? (" " + gsData[g][16]) : "";
-        var hinhThucDisplay = gsData[g][8] ? (gsData[g][8] + " (Học nhóm)") : "(Học nhóm)";
         var sysRow = [
-          gsData[g][4],  // Thu
-          gsData[g][5],  // TietBd
-          gsData[g][6],  // SoTiet
-          gsData[g][7],  // ThoiGian
-          gsData[g][8] + linkVal,  // HinhThuc
-          gsData[g][3],  // Mon
-          gsData[g][9],  // Phong
-          gsData[g][17] || "", // GV
-          gsData[g][10], // Color
-          gsData[g][11], // NgayBD
-          gsData[g][12], // NgayKT
-          gsData[g][18] || ""  // ĐÃ SỬA: Đưa NgayNgoaiLe vào TKB
+          gsData[g][4], gsData[g][5], gsData[g][6], gsData[g][7],
+          gsData[g][8] + linkVal, gsData[g][3], gsData[g][9],
+          gsData[g][17] || "", gsData[g][10], gsData[g][11],
+          gsData[g][12], gsData[g][18] || "",
+          "Lịch cá nhân" // Cột N
         ];
-        
-        sysRow.push("SYS_GS_" + gsData[g][0]); 
+        sysRow.push("SYS_GS_" + gsData[g][0]);
         result.push(sysRow);
       }
     }
@@ -560,86 +545,6 @@ if (regSheet && masterSheet) {
   return result;
 }
 
-// ==========================================
-// API THÊM/SỬA/XÓA TKB (TÍCH HỢP DATE SPLIT LOGIC)
-// ==========================================
-function addTKBUser(mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe) {
-  var sheetName = getTkbSheetName(mssv);
-  var sheet = ss.getSheetByName(sheetName);
-  if(!sheet){
-      sheet = ss.insertSheet(sheetName);
-      sheet.appendRow(["MSSV", "Thứ", "Tiết", "Số Tiết", "Thời Gian", "Hình Thức", "Môn", "Phòng", "Giảng Viên", "Màu Sắc", "Ngày BĐ", "Ngày KT", "Ngoại Lệ"]);
-  }
-  var days = String(thu).split(',');
-  var addedCount = 0;
-  for (var i = 0; i < days.length; i++) {
-    var t = parseInt(days[i].trim());
-    if (!isNaN(t) && t >= 2 && t <= 8) {
-      sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe]);
-      addedCount++;
-    }
-  }
-  return addedCount > 0 ? "Đã tạo thành công " + addedCount + " lịch học cá nhân!" : "Lỗi: Vui lòng nhập đúng định dạng Thứ.";
-}
-
-function editTKBUser(rowIndex, mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, editScope, targetDate) {
-  var sheetName = getTkbSheetName(mssv);
-  var sheet = ss.getSheetByName(sheetName);
-  if(!sheet) return "Lỗi: Không tìm thấy bảng TKB.";
-  
-  if (editScope === "single" && targetDate) {
-      var originalData = sheet.getRange(rowIndex, 1, 1, 13).getValues()[0];
-      var currentNgoaiLe = originalData[12] ? String(originalData[12]) : "";
-      
-      // Giữ nguyên định dạng DD/MM/YYYY
-      var newNgoaiLe = currentNgoaiLe ? currentNgoaiLe + ", " + targetDate : targetDate;
-      sheet.getRange(rowIndex, 13).setValue(newNgoaiLe);
-      
-      var correctThu = thu;
-      var tDateObj = parseDateStr(targetDate);
-      if (tDateObj && !isNaN(tDateObj.getTime())) {
-        var dayOfWeek = tDateObj.getDay();
-        correctThu = (dayOfWeek === 0) ? 8 : (dayOfWeek + 1);
-      }
-      
-      sheet.appendRow([mssv, correctThu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, targetDate, targetDate, ""]);
-      return "Đã cập nhật riêng sự kiện ngày " + targetDate + "!";
-  }
-else if (editScope === "future" && targetDate) {
-      var originalData = sheet.getRange(rowIndex, 1, 1, 13).getDisplayValues()[0];
-    var oldEndDate = originalData[11] ? String(originalData[11]) : ngayKetThuc;
-
-    var tDate = parseDateStr(targetDate);
-      
-      if (tDate && !isNaN(tDate.getTime())) {
-         // Tính ngày kết thúc của sự kiện cũ là ngày trước đó
-         var tempDate = new Date(tDate.getTime());
-         tempDate.setDate(tempDate.getDate() - 1);
-         var newEndDateForOld = formatDateStr(tempDate); // SỬ DỤNG HÀM FORMAT CHUẨN
-         sheet.getRange(rowIndex, 12).setValue(newEndDateForOld); // Lưu định dạng DD/MM/YYYY
-      }
-      
-      // Thêm dòng mới bắt đầu từ ngày được chọn
-      sheet.appendRow([mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, targetDate, oldEndDate, ngayNgoaiLe]);
-      return "Đã cập nhật sự kiện từ ngày " + targetDate + " trở về sau!";
-  }
-  else {
-      var days = String(thu).split(',');
-      var firstDay = parseInt(days[0].trim());
-      if (!isNaN(firstDay) && firstDay >= 2 && firstDay <= 8) {
-        sheet.getRange(rowIndex, 2, 1, 12).setValues([[firstDay, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe]]);
-      }
-      var extraCount = 0;
-      for (var i = 1; i < days.length; i++) {
-        var t = parseInt(days[i].trim());
-        if (!isNaN(t) && t >= 2 && t <= 8) {
-          sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe]);
-          extraCount++;
-        }
-      }
-      return extraCount > 0 ? "Cập nhật thành công! (Tạo thêm " + extraCount + " buổi học mới)" : "Cập nhật toàn bộ chuỗi sự kiện thành công!";
-  }
-}
 
 function deleteTKBUser(rowIndex, mssv, deleteScope, targetDate) {
   var sheetName = getTkbSheetName(mssv);
@@ -1852,10 +1757,7 @@ function adminGetUserData(targetMssv, adminMssv) {
 // API BỔ SUNG CHO ADMIN CAN THIỆP DỮ LIỆU
 // ==========================================
 
-function adminEditTkb(rowIndex, mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe) {
-  // Hàm này gọi trực tiếp hàm editTKBUser đã có sẵn, nhưng cho phép Admin thực hiện trên MSSV bất kỳ
-  return editTKBUser(rowIndex, mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, "all", "");
-}
+
 
 function adminDeleteTkb(rowIndex, mssv) {
   return deleteTKBUser(rowIndex, mssv, "all", "");
@@ -2805,27 +2707,99 @@ function migrateLearningDataToPerCourse() {
   }
 }
 
+function addTKBUser(mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, loaiLich) {
+  var sheetName = getTkbSheetName(mssv);
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(["MSSV", "Thứ", "Tiết", "Số Tiết", "Thời Gian", "Hình Thức", "Môn", "Phòng", "Giảng Viên", "Màu Sắc", "Ngày BĐ", "Ngày KT", "Ngoại Lệ", "Loại Lịch"]);
+  }
+  var finalLoai = loaiLich || "Lịch cá nhân";
+  var days = String(thu).split(',');
+  var addedCount = 0;
+  for (var i = 0; i < days.length; i++) {
+    var t = parseInt(days[i].trim());
+    if (!isNaN(t) && t >= 2 && t <= 8) {
+      sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, finalLoai]);
+      addedCount++;
+    }
+  }
+  return addedCount > 0 ? "Đã tạo thành công " + addedCount + " lịch học!" : "Lỗi: Vui lòng nhập đúng định dạng Thứ.";
+}
+
+function editTKBUser(rowIndex, mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, editScope, targetDate, loaiLich) {
+  var sheetName = getTkbSheetName(mssv);
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return "Lỗi: Không tìm thấy bảng TKB.";
+
+  var originalData = sheet.getRange(rowIndex, 1, 1, 14).getDisplayValues()[0];
+  var finalLoai = loaiLich || originalData[13] || "Lịch học trong trường";
+
+  if (editScope === "single" && targetDate) {
+    var currentNgoaiLe = originalData[12] ? String(originalData[12]) : "";
+    var newNgoaiLe = currentNgoaiLe ? currentNgoaiLe + ", " + targetDate : targetDate;
+    sheet.getRange(rowIndex, 13).setValue(newNgoaiLe);
+
+    var correctThu = thu;
+    var tDateObj = parseDateStr(targetDate);
+    if (tDateObj && !isNaN(tDateObj.getTime())) {
+      var dayOfWeek = tDateObj.getDay();
+      correctThu = (dayOfWeek === 0) ? 8 : (dayOfWeek + 1);
+    }
+    sheet.appendRow([mssv, correctThu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, targetDate, targetDate, "", finalLoai]);
+    return "Đã cập nhật riêng sự kiện ngày " + targetDate + "!";
+  } else if (editScope === "future" && targetDate) {
+    var oldEndDate = originalData[11] ? String(originalData[11]) : ngayKetThuc;
+    var tDate = parseDateStr(targetDate);
+    if (tDate && !isNaN(tDate.getTime())) {
+      var tempDate = new Date(tDate.getTime());
+      tempDate.setDate(tempDate.getDate() - 1);
+      sheet.getRange(rowIndex, 12).setValue(formatDateStr(tempDate));
+    }
+    sheet.appendRow([mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, targetDate, oldEndDate, ngayNgoaiLe, finalLoai]);
+    return "Đã cập nhật sự kiện từ ngày " + targetDate + " trở về sau!";
+  } else {
+    var days = String(thu).split(',');
+    var firstDay = parseInt(days[0].trim());
+    if (!isNaN(firstDay) && firstDay >= 2 && firstDay <= 8) {
+      sheet.getRange(rowIndex, 2, 1, 13).setValues([[firstDay, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, finalLoai]]);
+    }
+    var extraCount = 0;
+    for (var i = 1; i < days.length; i++) {
+      var t = parseInt(days[i].trim());
+      if (!isNaN(t) && t >= 2 && t <= 8) {
+        sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, finalLoai]);
+        extraCount++;
+      }
+    }
+    return extraCount > 0 ? "Cập nhật thành công! (Tạo thêm " + extraCount + " buổi học mới)" : "Cập nhật toàn bộ chuỗi sự kiện thành công!";
+  }
+}
+
+function adminEditTkb(rowIndex, mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, loaiLich) {
+  return editTKBUser(rowIndex, mssv, thu, tietBd, soTiet, thoiGian, hinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, "all", "", loaiLich);
+}
+
 function bulkAddTKBUser(mssv, schedules) {
   var sheetName = getTkbSheetName(mssv);
   var sheet = ss.getSheetByName(sheetName);
-  if(!sheet){
-      sheet = ss.insertSheet(sheetName);
-      sheet.appendRow(["MSSV", "Thứ", "Tiết", "Số Tiết", "Thời Gian", "Hình Thức", "Môn", "Phòng", "Giảng Viên", "Màu Sắc", "Ngày BĐ", "Ngày KT", "Ngoại Lệ"]);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(["MSSV", "Thứ", "Tiết", "Số Tiết", "Thời Gian", "Hình Thức", "Môn", "Phòng", "Giảng Viên", "Màu Sắc", "Ngày BĐ", "Ngày KT", "Ngoại Lệ", "Loại Lịch"]);
   }
-  
   var dataToInsert = [];
   for (var i = 0; i < schedules.length; i++) {
     var s = schedules[i];
     dataToInsert.push([
-      mssv, s.thu, s.tietBd, s.soTiet, s.thoiGian, s.hinhThuc, s.mon, s.phong, s.gv, s.color, s.ngayBatDau, s.ngayKetThuc, s.ngayNgoaiLe
+      mssv, s.thu, s.tietBd, s.soTiet, s.thoiGian, s.hinhThuc, s.mon, s.phong, s.gv, s.color, s.ngayBatDau, s.ngayKetThuc, s.ngayNgoaiLe,
+      s.loaiLich || "Lịch cá nhân"
     ]);
   }
-  
   if (dataToInsert.length > 0) {
     sheet.getRange(sheet.getLastRow() + 1, 1, dataToInsert.length, dataToInsert[0].length).setValues(dataToInsert);
-    return "Đã thêm thành công " + dataToInsert.length + " lịch tự học vào TKB!";
+    return "Đã thêm thành công " + dataToInsert.length + " lịch vào TKB!";
   }
-  return "Không có môn tự học nào được ghi nhận.";
+  return "Không có lịch nào được ghi nhận.";
 }
 
 function toggleGroupStudyReg(p) {
@@ -3225,3 +3199,122 @@ function deletePrivateMsg(rowIndex) {
   return "Đã xóa toàn bộ luồng hội thoại này!";
 }
 
+// ==========================================
+// API QUÊN MẬT KHẨU (GỬI OTP & ĐẶT LẠI)
+// ==========================================
+function requestPasswordReset(mssv) {
+  var cleanMssv = String(mssv || "").trim();
+  if (!cleanMssv) return { success: false, message: "Vui lòng nhập Mã số sinh viên!" };
+
+  var sheet = ss.getSheetByName("Users");
+  if (!sheet) return { success: false, message: "Lỗi: Không tìm thấy bảng dữ liệu Users." };
+
+  var data = sheet.getDataRange().getValues();
+  var userFound = false;
+  var userName = "";
+
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim() === cleanMssv) {
+      userFound = true;
+      userName = data[i][2] || "Bạn";
+      break;
+    }
+  }
+
+  if (!userFound) {
+    return { success: false, message: "Không tìm thấy MSSV này trên hệ thống!" };
+  }
+
+  var studentEmail = getStudentEmailByMssv(cleanMssv);
+  if (!studentEmail) {
+    return { 
+      success: false, 
+      message: "Tài khoản này chưa cập nhật Email liên hệ trong Hồ sơ. Vui lòng liên hệ Admin để được cấp lại mật khẩu!" 
+    };
+  }
+
+  // Tạo mã OTP 6 chữ số ngẫu nhiên (hiệu lực 10 phút)
+  var otp = Math.floor(100000 + Math.random() * 900000).toString();
+  var expiry = Date.now() + 10 * 60 * 1000;
+
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty("OTP_" + cleanMssv, JSON.stringify({ otp: otp, expiry: expiry }));
+
+  try {
+    var subject = "🔐 [APMA - Khoa Toán] Mã xác nhận đặt lại mật khẩu";
+    var htmlBody = `
+      <div style="font-family: 'Inter', Arial, sans-serif; max-width: 560px; margin: 0 auto; background-color: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
+        <div style="background: linear-gradient(135deg, #0f4c81, #1664a8); color: #ffffff; padding: 18px 24px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0; font-size: 19px; text-transform: uppercase;">🔐 Khôi phục mật khẩu</h2>
+        </div>
+        <div style="background-color: #ffffff; padding: 24px; border-radius: 0 0 8px 8px; border: 1px solid #e2e8f0; border-top: none;">
+          <p style="color: #334155; font-size: 15px; margin-top: 0;">Chào <strong>${userName}</strong> (${cleanMssv}),</p>
+          <p style="color: #334155; font-size: 15px;">Hệ thống vừa nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Mã xác nhận (OTP) của bạn là:</p>
+          <div style="text-align: center; margin: 22px 0;">
+            <span style="display: inline-block; background: #eff6ff; border: 2px dashed #0f4c81; color: #0f4c81; font-size: 30px; font-weight: 800; letter-spacing: 6px; padding: 12px 28px; border-radius: 10px;">
+              ${otp}
+            </span>
+          </div>
+          <p style="color: #64748b; font-size: 13.5px; text-align: center;">Mã có hiệu lực trong vòng <strong>10 phút</strong>. Nếu bạn không yêu cầu đổi mật khẩu, vui lòng bỏ qua email này.</p>
+        </div>
+      </div>
+    `;
+
+    MailApp.sendEmail({
+      to: studentEmail,
+      subject: subject,
+      htmlBody: htmlBody
+    });
+
+    // Che bớt email để hiển thị gợi ý cho sinh viên
+    var emailParts = studentEmail.split("@");
+    var maskedEmail = emailParts[0].substring(0, 2) + "***@" + emailParts[1];
+
+    return { 
+      success: true, 
+      message: "Đã gửi mã OTP về email " + maskedEmail + ". Vui lòng kiểm tra hộp thư (kể cả mục Spam)!" 
+    };
+  } catch (err) {
+    return { success: false, message: "Lỗi khi gửi email: " + err.toString() };
+  }
+}
+
+function confirmPasswordReset(mssv, otp, newPassword) {
+  var cleanMssv = String(mssv || "").trim();
+  var cleanOtp = String(otp || "").trim();
+  var cleanPass = String(newPassword || "").trim();
+
+  if (!cleanMssv || !cleanOtp || !cleanPass) {
+    return { success: false, message: "Vui lòng nhập đầy đủ thông tin!" };
+  }
+
+  var props = PropertiesService.getScriptProperties();
+  var savedRaw = props.getProperty("OTP_" + cleanMssv);
+
+  if (!savedRaw) {
+    return { success: false, message: "Mã OTP không tồn tại hoặc đã hết hạn. Vui lòng yêu cầu mã mới!" };
+  }
+
+  var savedData = JSON.parse(savedRaw);
+  if (Date.now() > savedData.expiry) {
+    props.deleteProperty("OTP_" + cleanMssv);
+    return { success: false, message: "Mã OTP đã hết hạn (quá 10 phút). Vui lòng gửi lại mã mới!" };
+  }
+
+  if (savedData.otp !== cleanOtp) {
+    return { success: false, message: "Mã OTP không chính xác!" };
+  }
+
+  // Cập nhật mật khẩu mới vào Cột B (cột 2) trong sheet Users
+  var sheet = ss.getSheetByName("Users");
+  var data = sheet.getDataRange().getValues();
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim() === cleanMssv) {
+      sheet.getRange(i + 1, 2).setValue(cleanPass);
+      props.deleteProperty("OTP_" + cleanMssv); // Xóa OTP sau khi dùng xong
+      return { success: true, message: "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập ngay bây giờ." };
+    }
+  }
+
+  return { success: false, message: "Không tìm thấy tài khoản để cập nhật!" };
+}
