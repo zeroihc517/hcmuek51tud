@@ -486,14 +486,14 @@ for (const [groupName, html] of Object.entries(groupHtml)) {
       function fetchAndRenderCategories() {
     // 1. Danh sách gõ sẵn (Load tức thì)
     let hardcodedCategories = [ 
-	'Độ đo và tích phân', 'Phương trình vi phân và đạo hàm riêng', 'Toán rời rạc', 'Lập trình Python', 'Trí tuệ nhân tạo', 'Lịch sử Đảng',
+	
         'Hình học vi phân', 
         'Cấu trúc đại số', 
         'Cấu trúc dữ liệu', 
    
         'Tư tưởng Hồ Chí Minh',
     
-	'Giải tích hàm nhiều biến', 'Không gian tuyến tính', 'Hình học cao cấp hai chiều và ba chiều',
+	 'Hình học cao cấp hai chiều và ba chiều',
 	
 		
     ];
