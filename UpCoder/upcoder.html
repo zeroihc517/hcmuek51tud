@@ -1127,7 +1127,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.6/ace.js"></script>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6xxMPd2A0Tx4yo3jHmK5oGy-K6T6OLwkBzrXAISvV8CO0DcdQfm5RapcMMW6RPHG3Mw/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKdvjDWDNOZl2bonSDHS0jtwpO0uzhhl-LUzj0iX_IKScju5i7eSCrmwjpK0HUpI56Yg/exec";
 
   let currentUser = JSON.parse(localStorage.getItem('upcoder_user') || 'null');
   let allProblems = [];
@@ -1924,7 +1924,7 @@ function resetFilters() {
     'Python 3': 71, 'Java': 62, 'C#': 51, 'Pascal': 67
   };
 
-  async function runCustom() {
+ async function runCustom() {
     $('#btnRunCustom').prop('disabled', true).text('Đang chạy...');
     $('#myoutput').val('');
     $('#panel_baoloi').hide();
@@ -1948,6 +1948,18 @@ function resetFilters() {
       if (!res.ok) throw new Error('Direct API bận');
       const data = await res.json();
       const stId = data.status ? data.status.id : 3;
+      const errText = String(data.compile_output || data.stderr || data.message || '').toLowerCase();
+
+      // Nếu Judge0 bị lỗi quá tải nội bộ -> chủ động ném lỗi để chuyển sang server dự phòng (Wandbox)
+      if (
+        stId === 13 ||
+        errText.includes('oci runtime error') ||
+        errText.includes('resource temporarily unavailable') ||
+        errText.includes('crun:') ||
+        errText.includes('internal error')
+      ) {
+        throw new Error('Judge0 quá tải');
+      }
 
       if (stId === 6) {
         $('#new_baoloi').text(data.compile_output || 'Lỗi biên dịch!');
@@ -1963,6 +1975,7 @@ function resetFilters() {
       }
       $('#panel_baoloi').show();
     } catch (err) {
+      // Tự động gọi về Apps Script để chạy bằng Wandbox
       try {
         const fb = await callApi('runCustomCode', { language: lang, code, customInput: stdin });
         $('#myoutput').val(fb.output || '');
