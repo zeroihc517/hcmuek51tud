@@ -2609,17 +2609,36 @@ window.handleSelectClass = function(newClassId, subjectKey, event) {
 
     if (newCourseList.length > 0 && subject && !bypassOverlapCheck) {
         let allOverlaps = [];
+        let allCampusConflicts = [];
 
         newCourseList.forEach(courseSlot => {
+            // 1. Kiểm tra trùng tiết
             let list = checkClassOverlap(courseSlot, subject.displayName);
             list.forEach(item => {
                 if (!allOverlaps.includes(item)) allOverlaps.push(item);
             });
+
+            // 2. Kiểm tra khác cơ sở trong cùng 1 buổi
+            let campusList = checkDifferentCampusInSession(courseSlot, subject.displayName);
+            campusList.forEach(item => {
+                if (!allCampusConflicts.includes(item)) allCampusConflicts.push(item);
+            });
         });
 
-        if (allOverlaps.length > 0) {
-            let listHtml = `<ul class="text-start text-danger mt-2 mb-0 ps-3">${allOverlaps.map(x => `<li>${x}</li>`).join('')}</ul>`;
-            $('#overlapWarningMessage').html(`Lớp học <strong>(${newClassId})</strong> bị trùng lịch với các học phần sau trong TKB của bạn:${listHtml}`);
+        if (allOverlaps.length > 0 || allCampusConflicts.length > 0) {
+            let msgHtml = '';
+
+            if (allOverlaps.length > 0) {
+                msgHtml += `<div>Lớp học <strong>(${newClassId})</strong> bị <b class="text-danger">trùng lịch</b> với các học phần sau:</div>`;
+                msgHtml += `<ul class="text-start text-danger mt-2 mb-3 ps-3">${allOverlaps.map(x => `<li>${x}</li>`).join('')}</ul>`;
+            }
+
+            if (allCampusConflicts.length > 0) {
+                msgHtml += `<div>Lớp học <strong>(${newClassId})</strong> học <b class="text-warning-emphasis">khác cơ sở trong cùng 1 buổi</b> với:</div>`;
+                msgHtml += `<ul class="text-start text-warning-emphasis mt-2 mb-0 ps-3">${allCampusConflicts.map(x => `<li>${x}</li>`).join('')}</ul>`;
+            }
+
+            $('#overlapWarningMessage').html(msgHtml);
 
             $('#btnCancelOverlapAction').off('click').on('click', function() {
                 $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', false);
@@ -2644,7 +2663,6 @@ window.handleSelectClass = function(newClassId, subjectKey, event) {
     $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', true);
     updateFooterActionButtons(subjectKey);
 };
-
 // 4. HÀM CẬP NHẬT GIAO DIỆN NÚT CHÂN TRANG (TỰ ĐỔI THÀNH NÚT "CHUYỂN LỚP HỌC")
 function updateFooterActionButtons(subjectKey) {
     let subject = groupedSystemCourses[subjectKey];
@@ -5728,3 +5746,81 @@ $(document).on('input change', '#uTkbColor', function() {
     $('.tkb-color-btn').css('box-shadow', 'none');
     $(`.tkb-color-btn[data-color="${val}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
 });
+
+// Xác định buổi học theo tiết bắt đầu
+function getSessionByTiet(tietBd) {
+    let t = parseInt(tietBd, 10);
+    if (t >= 1 && t <= 6) return "Sáng";
+    if (t >= 7 && t <= 12) return "Chiều";
+    if (t >= 13 && t <= 16) return "Tối";
+    return "";
+}
+
+// Chuẩn hóa tên cơ sở để tránh báo nhầm (VD: "ADV" và "An Dương Vương" là cùng 1 cơ sở)
+function normalizeCampusName(rawHinhThuc) {
+    if (!rawHinhThuc) return "";
+    let clean = String(rawHinhThuc)
+        .replace(/(https?:\/\/[^\s]+)/g, '')
+        .replace(/#[^\s]+/g, '')
+        .trim();
+    if (!clean) return "";
+
+    let upper = clean.toUpperCase();
+    // Bỏ qua các lớp Online / VLE / Tự học (không cần di chuyển cơ sở)
+    if (upper.includes("VLE") || upper.includes("ONLINE") || upper.includes("HỌP") || upper.includes("TỰ HỌC")) {
+        return "";
+    }
+
+    if (upper.includes("AN DƯƠNG VƯƠNG") || upper.includes("AN DUONG VUONG") || /\bADV\b/.test(upper)) return "An Dương Vương";
+    if (upper.includes("LÊ VĂN SỸ") || upper.includes("LE VAN SY") || /\bLVS\b/.test(upper)) return "Lê Văn Sỹ";
+    if (upper.includes("LẠC LONG QUÂN") || upper.includes("LAC LONG QUAN") || /\bLLQ\b/.test(upper)) return "Lạc Long Quân";
+    if (upper.includes("PHÂN HIỆU LONG AN") || upper.includes("LONG AN") || /\bPHLA\b/.test(upper)) return "Phân hiệu Long An";
+    if (upper.includes("LÊ THỊ RIÊNG") || upper.includes("LE THI RIENG") || /\bCVLTR\b/.test(upper)) return "CV Lê Thị Riêng";
+    if (upper.includes("PHÚ THỌ") || upper.includes("PHU THO")) return "NTD Phú Thọ";
+
+    return clean;
+}
+
+// Kiểm tra khác cơ sở trong cùng 1 buổi (chỉ dùng cho Đồng bộ học phần)
+function checkDifferentCampusInSession(newClassObj, subjectDisplayName) {
+    let newCampus = normalizeCampusName(newClassObj.hinhThuc);
+    if (!newCampus) return [];
+
+    let newThu = parseInt(newClassObj.thu, 10);
+    let newSession = getSessionByTiet(newClassObj.tietBd);
+    if (!newThu || !newSession) return [];
+
+    let newStartDate = parseDateString(newClassObj.ngayBatDau);
+    let newEndDate = parseDateString(newClassObj.ngayKetThuc);
+
+    let conflicts = [];
+
+    globalTkbData.forEach(existingCourse => {
+        if (subjectDisplayName && getBaseSubjectName(existingCourse.mon) === getBaseSubjectName(subjectDisplayName)) return;
+        if (parseInt(existingCourse.thu, 10) !== newThu) return;
+
+        let existingSession = getSessionByTiet(existingCourse.tietBd);
+        if (existingSession !== newSession) return;
+
+        let existingCampus = normalizeCampusName(existingCourse.hinhThuc);
+        if (!existingCampus || existingCampus === newCampus) return;
+
+        // Kiểm tra có trùng khoảng thời gian học không
+        let isDateOverlap = true;
+        if (newStartDate && newEndDate && existingCourse.ngayBatDau && existingCourse.ngayKetThuc) {
+            let exStartDate = parseDateString(existingCourse.ngayBatDau);
+            let exEndDate = parseDateString(existingCourse.ngayKetThuc);
+            if (exStartDate && exEndDate) {
+                isDateOverlap = (newStartDate <= exEndDate && newEndDate >= exStartDate);
+            }
+        }
+
+        if (isDateOverlap) {
+            let thuText = newThu === 8 ? "Chủ nhật" : "Thứ " + newThu;
+            let label = `<strong>${existingCourse.mon}</strong> (${thuText} - Buổi ${newSession}: <b>${existingCampus}</b> khác với <b>${newCampus}</b>)`;
+            if (!conflicts.includes(label)) conflicts.push(label);
+        }
+    });
+
+    return conflicts;
+}
