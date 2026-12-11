@@ -5416,27 +5416,48 @@
                         <label class="form-label fw-bold small text-muted">Giới hạn số người <span class="text-danger">*</span></label>
                         <input type="number" id="gsSlot" class="form-control fw-bold text-danger" value="5" min="2" max="50">
                     </div>
-                    
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold small text-muted">Thứ (2-8) <span class="text-danger">*</span></label>
-                        <input type="number" id="gsThu" class="form-control fw-bold" min="2" max="8" placeholder="VD: 3">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold small text-muted">Tiết bắt đầu <span class="text-danger">*</span></label>
-                        <input type="number" id="gsTietBd" class="form-control fw-bold" min="1" max="15">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold small text-muted">Số tiết <span class="text-danger">*</span></label>
-                        <input type="number" id="gsSoTiet" class="form-control fw-bold" min="1" max="5" value="3">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold small text-muted">Màu nền TKB</label>
-                        <input type="color" id="gsColor" class="form-control form-control-color w-100" value="#dcfce7">
+
+                    <!-- KHUNG KHAI BÁO NHIỀU THỨ / BUỔI TRÊN TUẦN -->
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+                            <label class="form-label fw-bold small text-success m-0">
+                                <i class="fa-solid fa-clock me-1"></i>Lịch các buổi trong tuần (Có thể thêm nhiều thứ / buổi)
+                            </label>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm text-white fw-bold py-1 shadow-sm" style="background-color: #0f4c81;" onclick="autoFillGsThoiGian()">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Tự điền Giờ
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success fw-bold py-1 shadow-sm" onclick="addGsTimeSlot()">
+                                    <i class="fa-solid fa-plus"></i> Thêm buổi hẹn
+                                </button>
+                            </div>
+                        </div>
+                        <div id="gsTimeSlotsContainer" class="d-flex flex-column gap-2 p-3 bg-light border rounded">
+                            <div class="row g-2 align-items-end gs-time-slot" id="firstGsSlot">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold small text-muted">Thứ (2-8) <span class="text-danger">*</span></label>
+                                    <input type="text" id="gsThu" class="form-control fw-bold gs-slot-thu" placeholder="VD: 2, 4">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold small text-muted">Tiết BĐ <span class="text-danger">*</span></label>
+                                    <input type="number" id="gsTietBd" class="form-control fw-bold gs-slot-tiet" min="1" max="16">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold small text-muted">Số tiết <span class="text-danger">*</span></label>
+                                    <input type="number" id="gsSoTiet" class="form-control fw-bold gs-slot-sotiet" min="1" max="6" value="3">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold small text-muted">Giờ học</label>
+                                    <input type="text" id="gsThoiGian" class="form-control gs-slot-thoigian" placeholder="VD: 14:00-16:30">
+                                </div>
+                                <div class="col-md-2"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label fw-bold small text-muted">Giờ học (07:00-09:30)</label>
-                        <input type="text" id="gsThoiGian" class="form-control" placeholder="VD: 14:00-16:30">
+                        <label class="form-label fw-bold small text-muted">Màu nền TKB</label>
+                        <input type="color" id="gsColor" class="form-control form-control-color w-100" value="#fef9c3">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-bold small text-muted">Cơ sở / Hình thức</label>
@@ -5446,7 +5467,6 @@
                         <label class="form-label fw-bold small text-muted">Phòng / Link Meet</label>
                         <input type="text" id="gsPhong" class="form-control" placeholder="VD: B.112 hoặc Link Meet">
                     </div>
-<!-- BỔ SUNG HAI TRƯỜNG MỚI THEO YÊU CẦU -->
                     <div class="col-md-6">
                         <label class="form-label fw-bold small text-muted">Đường link địa điểm (nếu có)</label>
                         <input type="text" id="gsLink" class="form-control" placeholder="VD: https://meet.google.com/...">
