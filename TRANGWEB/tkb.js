@@ -5766,15 +5766,22 @@ function normalizeCampusName(rawHinhThuc) {
     if (!clean) return "";
 
     let upper = clean.toUpperCase();
-    // Bỏ qua các lớp Online / VLE / Tự học (không cần di chuyển cơ sở)
-    if (upper.includes("VLE") || upper.includes("ONLINE") || upper.includes("HỌP") || upper.includes("TỰ HỌC")) {
+    // Bỏ qua các lớp Online / VLE / Tự học và ngoại lệ Phân hiệu Long An
+    if (
+        upper.includes("VLE") ||
+        upper.includes("ONLINE") ||
+        upper.includes("HỌP") ||
+        upper.includes("TỰ HỌC") ||
+        upper.includes("PHÂN HIỆU LONG AN") ||
+        upper.includes("LONG AN") ||
+        /\bPHLA\b/.test(upper)
+    ) {
         return "";
     }
 
     if (upper.includes("AN DƯƠNG VƯƠNG") || upper.includes("AN DUONG VUONG") || /\bADV\b/.test(upper)) return "An Dương Vương";
     if (upper.includes("LÊ VĂN SỸ") || upper.includes("LE VAN SY") || /\bLVS\b/.test(upper)) return "Lê Văn Sỹ";
     if (upper.includes("LẠC LONG QUÂN") || upper.includes("LAC LONG QUAN") || /\bLLQ\b/.test(upper)) return "Lạc Long Quân";
-    if (upper.includes("PHÂN HIỆU LONG AN") || upper.includes("LONG AN") || /\bPHLA\b/.test(upper)) return "Phân hiệu Long An";
     if (upper.includes("LÊ THỊ RIÊNG") || upper.includes("LE THI RIENG") || /\bCVLTR\b/.test(upper)) return "CV Lê Thị Riêng";
     if (upper.includes("PHÚ THỌ") || upper.includes("PHU THO")) return "NTD Phú Thọ";
 
