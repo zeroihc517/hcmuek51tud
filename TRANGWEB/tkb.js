@@ -542,7 +542,7 @@ function deletePersonalDeadline(sheetRowIndex) {
 
 function renderTkbToolBar() {
     $('.tkb-personal-toolbar').remove(); 
-	let curMode = window.currentTkbTypeFilter || 'all';
+    let curMode = window.currentTkbTypeFilter || 'all';
     let toolbarHtml = `
         <div class="tkb-personal-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-3 bg-white rounded border shadow-sm">
             <div>
@@ -552,36 +552,73 @@ function renderTkbToolBar() {
                     <i class="fa-solid fa-clock-rotate-left" style="color: #2563eb; font-size: 15px;"></i> Làm mới
                 </button>
             </div>
-<div class="btn-group shadow-sm" role="group" style="border-radius: 50px; overflow: hidden; border: 1.5px solid #cbd5e1;">
-        <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'all' ? 'active text-white' : ''}" data-mode="all" style="background-color: ${curMode === 'all' ? '#334155' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('all')">Cả 2</button>
-        <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'truong' ? 'active text-white' : ''}" data-mode="truong" style="background-color: ${curMode === 'truong' ? '#0f4c81' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('truong')">Trong trường</button>
-        <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'canhan' ? 'active text-white' : ''}" data-mode="canhan" style="background-color: ${curMode === 'canhan' ? '#10b981' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('canhan')">Cá nhân</button>
-    </div>
-            <div class="d-flex gap-2 flex-wrap">
-                <button class="btn btn-sm text-white fw-bold" style="background-color: #0f4c81;" onclick="openSystemTkbModal()"><i class="fa-solid fa-cloud-arrow-down"></i> Đồng bộ học phần</button>
+
+            <div class="btn-group shadow-sm" role="group" style="border-radius: 50px; overflow: hidden; border: 1.5px solid #cbd5e1;">
+                <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'all' ? 'active text-white' : ''}" data-mode="all" style="background-color: ${curMode === 'all' ? '#334155' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('all')">Cả 2</button>
+                <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'truong' ? 'active text-white' : ''}" data-mode="truong" style="background-color: ${curMode === 'truong' ? '#0f4c81' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('truong')">Trong trường</button>
+                <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'canhan' ? 'active text-white' : ''}" data-mode="canhan" style="background-color: ${curMode === 'canhan' ? '#10b981' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('canhan')">Cá nhân</button>
+            </div>
+
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+                <!-- NÚT DROPDOWN CHÈN LỊCH -->
+                <div class="dropdown">
+                    <button class="btn btn-sm text-white fw-bold dropdown-toggle d-inline-flex align-items-center gap-1 shadow-sm" 
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                            style="background-color: #0f4c81;">
+                        <i class="fa-solid fa-plus"></i> Chèn lịch
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="min-width: 230px; border-radius: 12px; z-index: 1050;">
+                        <li>
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0f4c81; font-size: 14px;" onclick="openAddTkbModal(false)">
+                                <i class="fa-solid fa-calendar-plus text-primary" style="width: 18px; text-align: center;"></i> Thêm lịch cá nhân
+                            </button>
+                        </li>
+                        <li>
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0f4c81; font-size: 14px;" onclick="openSystemTkbModal()">
+                                <i class="fa-solid fa-cloud-arrow-down text-info" style="width: 18px; text-align: center;"></i> Đồng bộ học phần
+                            </button>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li>
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #059669; font-size: 14px;" onclick="openGroupStudyListModal()">
+                                <i class="fa-solid fa-users-rectangle text-success" style="width: 18px; text-align: center;"></i> Đặt lịch hẹn
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
                 <button class="btn btn-sm text-white fw-bold" style="background-color: #0f4c81;" onclick="openManageTkbListModal()"><i class="fa-solid fa-calendar-days text-info"></i> Lịch học</button>
                 <button class="btn btn-sm text-white fw-bold" style="background-color: #dc2626;" onclick="openManageDeadlineListModal()"><i class="fa-solid fa-thumbtack text-warning"></i> Deadline</button>
-                <button class="btn btn-sm text-white fw-bold" style="background-color: #0f4c81;" onclick="openAddTkbModal(false)"><i class="fa-solid fa-plus"></i> Thêm lịch mới</button>
-                
-             
 
-                <!-- 🌟 NÚT ĐĂNG KÝ HỌC NHÓM MỚI THÊM VÀO ĐÂY 🌟 -->
-                <button class="btn btn-sm text-white fw-bold" style="background-color: #10b981;" onclick="openGroupStudyListModal()">
-                    <i class="fa-solid fa-users-rectangle"></i> Đặt lịch hẹn
-                </button>
-
-                <button class="btn btn-sm text-white fw-bold" style="background-color: #16a34a;" onclick="openExportCalendarModal()"><i class="fa-solid fa-calendar-plus"></i> Xuất Google Lịch</button>
-<button class="btn btn-sm text-white fw-bold" style="background-color: #0ea5e9;" onclick="exportHocNhomTKBToExcel(event)">
-                    <i class="fa-solid fa-file-excel"></i> Xuất Excel
-                </button>
-                <button class="btn btn-sm text-white fw-bold" style="background-color: #10b981;" onclick="exportHocNhomTKBToImage(event)">
-                    <i class="fa-solid fa-camera"></i> Xuất Ảnh
-                </button>
+                <!-- NÚT DROPDOWN XUẤT LỊCH -->
+                <div class="dropdown">
+                    <button class="btn btn-sm text-white fw-bold dropdown-toggle d-inline-flex align-items-center gap-1 shadow-sm" 
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                            style="background-color: #16a34a;">
+                        <i class="fa-solid fa-file-export"></i> Xuất Lịch
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="min-width: 215px; border-radius: 12px; z-index: 1050;">
+                        <li>
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #15803d; font-size: 14px;" onclick="openExportCalendarModal()">
+                                <i class="fa-solid fa-calendar-plus text-success" style="width: 18px; text-align: center;"></i> Xuất Google Lịch (Dạng File .ics)
+                            </button>
+                        </li>
+                        <li>
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0369a1; font-size: 14px;" onclick="exportHocNhomTKBToExcel(event)">
+                                <i class="fa-solid fa-file-excel text-info" style="width: 18px; text-align: center;"></i> Xuất Excel
+                            </button>
+                        </li>
+                        <li>
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #047857; font-size: 14px;" onclick="exportHocNhomTKBToImage(event)">
+                                <i class="fa-solid fa-camera text-success" style="width: 18px; text-align: center;"></i> Xuất Ảnh
+                            </button>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </div>`;
     $('.table-box').before(toolbarHtml);
 }
-
 function getBaseSubjectName(name) {
     if (!name) return "KHÁC";
     
