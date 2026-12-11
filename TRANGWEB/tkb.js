@@ -1814,7 +1814,7 @@ displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                         </div>
                         <div class="subject">
                             ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : `<div class="time text-muted">Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}</div>`}
-                            <div style="font-weight:600;"><a href="${finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">${displayHinhThuc || "Truy cập"}</a></div>
+                            ${displayHinhThuc ? `<div style="font-weight:600;"><a href="${finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">${displayHinhThuc}</a></div>` : ''}
                             <div>${monDisplay}</div>
                             ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
                             ${course.gv ? `<span class="teacher">GV: ${course.gv}</span>` : ''}
@@ -1861,7 +1861,7 @@ displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                             </div>
                             <div class="subject" style="position: relative; z-index: 5;">
                                 ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : `<div class="time text-muted">Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}</div>`}
-                                <div style="font-weight:600;"><a href="${finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">${displayHinhThuc || "Truy cập"}</a></div>
+                                ${displayHinhThuc ? `<div style="font-weight:600;"><a href="${finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">${displayHinhThuc}</a></div>` : ''}
                                 <div>${monDisplay}</div>
                                 ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
                                 ${course.gv ? `<span class="teacher">GV: ${course.gv}</span>` : ''}
