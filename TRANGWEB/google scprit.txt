@@ -1950,19 +1950,18 @@ function assignStudentsToCourse(courseId, assignedMssvList) {
            }
         }
 
-        // Chỉ chép thêm những khung giờ mà sinh viên chưa có
-        if (!exists) {
-            if (isVle) {
-                sheet.appendRow([mssv, 99, 99, 1, thoiGian || "VLE", finalHinhThuc, mon, phong || "VLE", gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe]);
-            } else {
-                for (var d = 0; d < thuList.length; d++) {
-                    var t = parseInt(thuList[d].trim());
-                    if (!isNaN(t) && t >= 2 && t <= 8) {
-                        sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, finalHinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe]);
-                    }
-                }
-            }
-        }
+if (!exists) {
+  if (isVle) {
+    sheet.appendRow([mssv, 99, 99, 1, thoiGian || "VLE", finalHinhThuc, mon, phong || "VLE", gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, "Lịch học trong trường"]);
+  } else {
+    for (var d = 0; d < thuList.length; d++) {
+      var t = parseInt(thuList[d].trim());
+      if (!isNaN(t) && t >= 2 && t <= 8) {
+        sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, finalHinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, "Lịch học trong trường"]);
+      }
+    }
+  }
+}
     }
     count++;
   }
@@ -2028,59 +2027,56 @@ function getCompletedDeadlines(mssv) {
   }
   return "[]";
 }
-// HÀM SAO CHÉP HÀNG LOẠT VÀO TKB CÁ NHÂN (ĐÃ FIX CHO MÔN VLE)
-// HÀM SAO CHÉP HÀNG LOẠT VÀO TKB CÁ NHÂN (ĐÃ FIX BỔ SUNG NGÀY NGOẠI LỆ)
 function copySystemTkbToPersonal(mssv, courses) {
   var sheetName = getTkbSheetName(mssv);
   var sheet = ss.getSheetByName(sheetName);
-  if(!sheet){
-      sheet = ss.insertSheet(sheetName);
-      sheet.appendRow(["MSSV", "Thứ", "Tiết", "Số Tiết", "Thời Gian", "Hình Thức", "Môn", "Phòng", "Giảng Viên", "Màu Sắc", "Ngày BĐ", "Ngày KT", "Ngoại Lệ"]);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(["MSSV", "Thứ", "Tiết", "Số Tiết", "Thời Gian", "Hình Thức", "Môn", "Phòng", "Giảng Viên", "Màu Sắc", "Ngày BĐ", "Ngày KT", "Ngoại Lệ", "Loại Lịch"]);
   }
-  
+
   var dataToInsert = [];
   var copiedClassIds = [];
-  
-  for(var i = 0; i < courses.length; i++) {
-      var c = courses[i];
-      if (c.classId && copiedClassIds.indexOf(c.classId) === -1) {
-        copiedClassIds.push(c.classId);
-      }
-      var hinhThucUpper = String(c.hinhThuc || "").toUpperCase();
-      var isVle = hinhThucUpper.indexOf("VLE") !== -1;
-      
-      if (isVle) {
+
+  for (var i = 0; i < courses.length; i++) {
+    var c = courses[i];
+    if (c.classId && copiedClassIds.indexOf(c.classId) === -1) {
+      copiedClassIds.push(c.classId);
+    }
+    var hinhThucUpper = String(c.hinhThuc || "").toUpperCase();
+    var isVle = hinhThucUpper.indexOf("VLE") !== -1;
+
+    if (isVle) {
+      dataToInsert.push([
+        mssv, c.thu || 99, c.tietBd || 99, c.soTiet || 1,
+        c.thoiGian || "VLE", c.hinhThuc || "VLE", c.mon,
+        c.phong || "VLE", c.gv || "", "#e0f2fe",
+        c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "",
+        "Lịch học trong trường" // <-- Bổ sung Cột N
+      ]);
+    } else {
+      var days = String(c.thu).split(',');
+      for (var j = 0; j < days.length; j++) {
+        var t = parseInt(days[j].trim());
+        if (!isNaN(t) && t >= 2 && t <= 8) {
           dataToInsert.push([
-              mssv, c.thu || 99, c.tietBd || 99, c.soTiet || 1, 
-              c.thoiGian || "VLE", c.hinhThuc || "VLE", c.mon, 
-              c.phong || "VLE", c.gv || "", "#e0f2fe", 
-              c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "" // <-- Đã sửa: Lưu Ngày Ngoại Lệ cho VLE
+            mssv, t, c.tietBd, c.soTiet,
+            c.thoiGian || "", c.hinhThuc || "", c.mon,
+            c.phong || "", c.gv || "", "#e0f2fe",
+            c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "",
+            "Lịch học trong trường" // <-- Bổ sung Cột N
           ]);
-      } else {
-          var days = String(c.thu).split(',');
-          for (var j = 0; j < days.length; j++) {
-              var t = parseInt(days[j].trim());
-              if (!isNaN(t) && t >= 2 && t <= 8) {
-                  dataToInsert.push([
-                      mssv, t, c.tietBd, c.soTiet, 
-                      c.thoiGian || "", c.hinhThuc || "", c.mon, 
-                      c.phong || "", c.gv || "", "#e0f2fe", 
-                      c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "" // <-- Đã sửa: Lưu Ngày Ngoại Lệ cho lịch chính khóa
-                  ]);
-              }
-          }
+        }
       }
+    }
   }
-  
-  if(dataToInsert.length > 0) {
-      sheet.getRange(sheet.getLastRow() + 1, 1, dataToInsert.length, dataToInsert[0].length).setValues(dataToInsert);
-      
-      // GHI LOG LỊCH SỬ
-      logRegistrationHistory(mssv, "Sao chép Cá nhân", copiedClassIds.join(', '));
-      
-      return "Đã sao chép thành công " + dataToInsert.length + " lịch học sang TKB cá nhân!";
+
+  if (dataToInsert.length > 0) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, dataToInsert.length, dataToInsert[0].length).setValues(dataToInsert);
+    logRegistrationHistory(mssv, "Sao chép Cá nhân", copiedClassIds.join(', '));
+    return "Đã sao chép thành công " + dataToInsert.length + " lịch học sang TKB cá nhân!";
   }
-  
+
   return "Không có môn học nào hợp lệ để sao chép.";
 }
 
