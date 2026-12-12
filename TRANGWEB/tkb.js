@@ -2322,13 +2322,21 @@ function renderSystemCoursesList() {
         let cleanHt = extractedUrl ? rawHt.replace(extractedUrl, '').trim() : rawHt.trim();
         let cleanGhiChu = String(course.ghiChu || "").replace(/\[(nkh|gdqp|tc)\]/ig, "").trim();
 
+        // Tách danh sách ngày ngoại lệ của dòng hiện tại
+        let rowExceptions = String(course.ngayNgoaiLe || "")
+            .split(',')
+            .map(d => d.trim())
+            .filter(Boolean);
+
         if (!mergedClasses[course.id]) {
             mergedClasses[course.id] = {
                 id: course.id, mon: course.mon, gv: course.gv,
                 phongList: [], thoiGianList: [], rawSchedules: [], hinhThucList: [], 
                 thoiGianPhongList: [],
                 hinhThuc: "", ngayBatDau: course.ngayBatDau, ngayKetThuc: course.ngayKetThuc,
-                ngayNgoaiLe: course.ngayNgoaiLe || "",
+                ngayNgoaiLeList: [...rowExceptions],
+                ngayNgoaiLe: "",
+                ghiChuList: cleanGhiChu ? [cleanGhiChu] : [],
                 ghiChu: cleanGhiChu,
                 loaiDK: course.loaiDK || ""
             };
@@ -2342,6 +2350,18 @@ function renderSystemCoursesList() {
             if (newEnd && (!currentEnd || newEnd > currentEnd)) mergedClasses[course.id].ngayKetThuc = course.ngayKetThuc;
             if (cleanHt && !mergedClasses[course.id].hinhThucList.includes(cleanHt)) {
                 mergedClasses[course.id].hinhThucList.push(cleanHt);
+            }
+
+            // Gộp thêm ngày ngoại lệ của các ca/giai đoạn sau (tránh trùng)
+            rowExceptions.forEach(d => {
+                if (!mergedClasses[course.id].ngayNgoaiLeList.includes(d)) {
+                    mergedClasses[course.id].ngayNgoaiLeList.push(d);
+                }
+            });
+
+            // Gộp thêm ghi chú nếu có
+            if (cleanGhiChu && !mergedClasses[course.id].ghiChuList.includes(cleanGhiChu)) {
+                mergedClasses[course.id].ghiChuList.push(cleanGhiChu);
             }
         }
 
@@ -2402,6 +2422,14 @@ function renderSystemCoursesList() {
         let hasNonVle = htList.some(ht => !ht.toUpperCase().includes('VLE'));
         if (hasNonVle) htList = htList.filter(ht => !ht.toUpperCase().includes('VLE'));
         classObj.hinhThuc = htList.join('<br>');
+
+        // Sắp xếp và ghép toàn bộ ngày ngoại lệ + ghi chú
+        classObj.ngayNgoaiLeList.sort((a, b) => {
+            let dA = parseDateString(a), dB = parseDateString(b);
+            return (dA ? dA.getTime() : 0) - (dB ? dB.getTime() : 0);
+        });
+        classObj.ngayNgoaiLe = classObj.ngayNgoaiLeList.join(', ');
+        classObj.ghiChu = classObj.ghiChuList.join(' | ');
     }
 
     // Gom các lớp cùng Tên môn học
