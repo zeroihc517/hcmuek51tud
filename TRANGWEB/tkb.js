@@ -2338,7 +2338,8 @@ function renderSystemCoursesList() {
                 ngayNgoaiLe: "",
                 ghiChuList: cleanGhiChu ? [cleanGhiChu] : [],
                 ghiChu: cleanGhiChu,
-                loaiDK: course.loaiDK || ""
+                loaiDK: course.loaiDK || "",
+                totalPeriods: 0 // <--- THÊM DÒNG NÀY
             };
             if (cleanHt) mergedClasses[course.id].hinhThucList.push(cleanHt);
         } else {
@@ -2404,6 +2405,30 @@ function renderSystemCoursesList() {
             timeRoomStr = dateRangeStr
                 ? `<div><span style="color: #0f172a; font-weight: 700;">${mainLine}</span><br><span style="color: #0f4c81; font-size: 13.5px; font-weight: 600;">${dateRangeStr}</span></div>`
                 : `<div><span style="color: #0f172a; font-weight: 700;">${mainLine}</span></div>`;
+        }
+// Cộng dồn tổng số tiết thực học (trừ VLE và trừ ngày ngoại lệ)
+        if (!isVle && !cleanHt.toUpperCase().includes('VLE')) {
+            let sDate = parseDateString(course.ngayBatDau);
+            let eDate = parseDateString(course.ngayKetThuc) || sDate;
+            let thuNum = parseInt(course.thu, 10);
+            let soTiet = parseInt(course.soTiet || 1, 10);
+
+            if (sDate && eDate && thuNum >= 2 && thuNum <= 8) {
+                let targetDay = (thuNum === 8) ? 0 : (thuNum - 1);
+                let cur = new Date(sDate);
+                let sessionCount = 0;
+
+                while (cur <= eDate) {
+                    if (cur.getDay() === targetDay) {
+                        let dStr = formatDateDDMMYYYY(cur);
+                        if (!rowExceptions.includes(dStr)) {
+                            sessionCount++;
+                        }
+                    }
+                    cur.setDate(cur.getDate() + 1);
+                }
+                mergedClasses[course.id].totalPeriods += (sessionCount * soTiet);
+            }
         }
 
         if (!mergedClasses[course.id].thoiGianList.includes(timeStr)) {
@@ -2650,6 +2675,11 @@ window.openSubjectDetail = function(subjectKey) {
             
             <td class="text-center text-warning-emphasis fw-bold align-middle">${c.gv || '-'}</td>
             <td class="text-center align-middle" style="font-size: 14.5px;">${dateDisplay}</td>
+            <td class="text-center align-middle">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-bold" style="font-size: 13.5px;">
+                    ${c.totalPeriods > 0 ? c.totalPeriods + ' tiết' : '-'}
+                </span>
+            </td>
             <td class="text-center align-middle" style="font-size: 13px;">${ghiChuDisplay}</td>
             <td class="text-center align-middle">${statusHtml}</td>
         </tr>
