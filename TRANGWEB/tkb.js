@@ -2316,7 +2316,7 @@ function renderSystemCoursesList() {
 
     // Gom các ca học cùng Mã lớp HP
     let mergedClasses = {};
-    filteredCourses.forEach(course => {
+  filteredCourses.forEach(course => {
         let rawHt = course.hinhThuc || "";
         let extractedUrl = checkAndExtractUrl(rawHt);
         let cleanHt = extractedUrl ? rawHt.replace(extractedUrl, '').trim() : rawHt.trim();
@@ -2346,20 +2346,44 @@ function renderSystemCoursesList() {
         }
 
         let timeStr = (!course.thu || !course.tietBd || isNaN(course.tietBd)) 
-            ? "Thời gian tự do (VLE)" 
+            ? "VLE" 
             : `Thứ ${course.thu} (Tiết ${course.tietBd}-${course.tietBd + course.soTiet - 1})`;
 
         let isVle = (!course.thu || !course.tietBd || isNaN(course.tietBd));
-        let timeRoomStr = "";
+        const thuNameMap = {
+            2: "Thứ Hai", 3: "Thứ Ba", 4: "Thứ Tư",
+            5: "Thứ Năm", 6: "Thứ Sáu", 7: "Thứ Bảy", 8: "Chủ Nhật"
+        };
 
+        let dateRangeStr = "";
+        if (course.ngayBatDau && course.ngayKetThuc) {
+            dateRangeStr = (course.ngayBatDau === course.ngayKetThuc)
+                ? `(${course.ngayBatDau})`
+                : `(${course.ngayBatDau} -> ${course.ngayKetThuc})`;
+        } else if (course.ngayBatDau) {
+            dateRangeStr = `(${course.ngayBatDau})`;
+        }
+
+        let timeRoomStr = "";
         if (isVle) {
-            timeRoomStr = course.phong ? `VLE ` : "Thời gian tự do (VLE)";
+            let vleParts = ["VLE", course.phong, cleanHt]
+                .map(x => String(x || "").trim())
+                .filter((x, idx, arr) => x && arr.indexOf(x) === idx);
+            timeRoomStr = dateRangeStr
+                ? `<div><span style="color: #0f172a; font-weight: 700;">${vleParts.join(', ')}</span><br><span style="color: #0f4c81; font-size: 13.5px; font-weight: 600;">${dateRangeStr}</span></div>`
+                : `<div><span style="color: #0f172a; font-weight: 700;">${vleParts.join(', ')}</span></div>`;
         } else {
-            let thuStr = course.thu == 8 ? "Chủ nhật" : `Thứ ${course.thu}`;
-            let tietEnd = parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1;
-            let tietStr = `Tiết ${course.tietBd}-${tietEnd}`;
-            let phongStr = course.phong ? `Phòng ${course.phong}` : "";
-            timeRoomStr = [thuStr, tietStr, phongStr].filter(Boolean).join(' | ');
+            let thuNum = parseInt(course.thu, 10);
+            let thuStr = thuNameMap[thuNum] || `Thứ ${course.thu}`;
+            let tietEnd = parseInt(course.tietBd, 10) + parseInt(course.soTiet || 1, 10) - 1;
+            let tietStr = `Tiết(${course.tietBd} - ${tietEnd})`;
+            let phongStr = String(course.phong || "").trim();
+            let coSoStr = cleanHt;
+
+            let mainLine = [thuStr, tietStr, phongStr, coSoStr].filter(Boolean).join(', ');
+            timeRoomStr = dateRangeStr
+                ? `<div><span style="color: #0f172a; font-weight: 700;">${mainLine}</span><br><span style="color: #0f4c81; font-size: 13.5px; font-weight: 600;">${dateRangeStr}</span></div>`
+                : `<div><span style="color: #0f172a; font-weight: 700;">${mainLine}</span></div>`;
         }
 
         if (!mergedClasses[course.id].thoiGianList.includes(timeStr)) {
@@ -2589,9 +2613,11 @@ window.openSubjectDetail = function(subjectKey) {
             <td class="text-center fw-bold text-secondary align-middle">${c.id}</td>
             <td class="text-center align-middle">${c.hinhThuc || '-'}</td>
             
-            <!-- ĐÃ GỘP CỘT THỨ TIẾT VÀ PHÒNG -->
-            <td class="text-center align-middle">
-                <span style="font-size: 14.5px; font-weight: 500; color: #1e293b;">${c.thoiGianPhongList.join('<br>')}</span>
+            <!-- HIỂN THỊ ĐẦY ĐỦ TỪNG CA / GIAI ĐOẠN HỌC -->
+            <td class="text-start align-middle" style="min-width: 280px;">
+                <div style="font-size: 15px; color: #0f172a; line-height: 1.55;">
+                    ${c.thoiGianPhongList.join('<hr class="my-2 border-secondary-subtle">')}
+                </div>
             </td>
             
             <td class="text-center text-warning-emphasis fw-bold align-middle">${c.gv || '-'}</td>
