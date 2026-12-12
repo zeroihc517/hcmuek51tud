@@ -1723,14 +1723,11 @@ function renderTKBTable(courses) {
         if (c.thu >= 2 && c.thu <= 8) hasCourse[c.thu] = true;
     });
 
-    // 2. Xác định trọng số (độ rộng) và trạng thái ẩn của từng cột
+   // 2. Xác định trọng số (độ rộng) và trạng thái ẩn của từng cột
     let hideDay = Array(9).fill(false);
     let weights = Array(9).fill(1); 
 
-    if (courses.length === 0) {
-    } else if (!hasCourse[8]) {
-        hideDay[8] = true;
-    } else {
+    if (courses.length > 0) {
         let hasEventMonToSat = false;
         for (let i = 2; i <= 7; i++) {
             if (hasCourse[i]) {
@@ -1739,16 +1736,12 @@ function renderTKBTable(courses) {
             }
         }
 
-        if (!hasEventMonToSat) {
+        if (!hasEventMonToSat && hasCourse[8]) {
             for (let i = 2; i <= 7; i++) weights[i] = 1; 
             weights[8] = 3; 
         } else {
             for (let i = 2; i <= 8; i++) {
-                if (hasCourse[i]) {
-                    weights[i] = 2.5; 
-                } else {
-                    weights[i] = 1; 
-                }
+                weights[i] = hasCourse[i] ? 2.5 : 1;
             }
         }
     }
