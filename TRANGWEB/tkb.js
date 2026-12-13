@@ -2923,23 +2923,52 @@ function checkClassOverlap(newClassObj, subjectDisplayName) {
 // ==========================================================
 // OVERLAY LOADING TOÀN TRANG KHI ĐỒNG BỘ / SAO CHÉP / HỦY LỚP
 // ==========================================================
-window.showSystemSyncFullLoader = function(message = "Đang xử lý dữ liệu...") {
+// ==========================================================
+// OVERLAY LOADING TOÀN TRANG KHI ĐỒNG BỘ / SAO CHÉP / HỦY LỚP
+// ==========================================================
+window.sysSyncCountdownTimer = null;
+
+window.showSystemSyncFullLoader = function(message = "Đang xử lý dữ liệu...", startSec = 6) {
     if (!document.getElementById('sysSyncFullLoader')) {
         $('body').append(`
             <div id="sysSyncFullLoader" style="position: fixed; inset: 0; z-index: 20000; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;">
                 <div class="bg-white shadow-lg text-center px-5 py-4" style="border-radius: 18px; min-width: 280px; max-width: 90vw; border-top: 4px solid #0f4c81;">
                     <div class="spinner-border mb-3" role="status" style="width: 3rem; height: 3rem; color: #0f4c81;"></div>
                     <div id="sysSyncFullLoaderMsg" class="fw-bold" style="color: #0f4c81; font-size: 16px;"></div>
+                    <div id="sysSyncFullLoaderCountdown" class="fw-bold text-secondary mt-2" style="font-size: 14.5px;"></div>
                     <div class="text-muted small mt-1">Vui lòng không đóng trình duyệt hoặc thao tác thêm...</div>
                 </div>
             </div>
         `);
     }
+
+    if (window.sysSyncCountdownTimer) {
+        clearInterval(window.sysSyncCountdownTimer);
+        window.sysSyncCountdownTimer = null;
+    }
+
+    let timeLeft = startSec;
     $('#sysSyncFullLoaderMsg').text(message);
+    $('#sysSyncFullLoaderCountdown').html(`Vui lòng chờ trong <span id="sysSyncCountdownNum" class="text-danger fs-5">${timeLeft}</span> giây...`);
     $('#sysSyncFullLoader').fadeIn(120);
+
+    window.sysSyncCountdownTimer = setInterval(function() {
+        timeLeft--;
+        if (timeLeft > 0) {
+            $('#sysSyncCountdownNum').text(timeLeft);
+        } else {
+            clearInterval(window.sysSyncCountdownTimer);
+            window.sysSyncCountdownTimer = null;
+            $('#sysSyncFullLoaderCountdown').text('Đang hoàn tất đồng bộ...');
+        }
+    }, 1000);
 };
 
 window.hideSystemSyncFullLoader = function() {
+    if (window.sysSyncCountdownTimer) {
+        clearInterval(window.sysSyncCountdownTimer);
+        window.sysSyncCountdownTimer = null;
+    }
     $('#sysSyncFullLoader').fadeOut(150);
 };
 window.saveSystemTkbSelection = function(syncType = 'system') {
