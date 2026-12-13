@@ -1784,7 +1784,35 @@ function renderTKBTable(courses) {
             }
         }
     }
+// --- KIỂM TRA KHÁC CƠ SỞ TRONG CÙNG 1 BUỔI (CHỈ TÍNH 5 CƠ SỞ CHÍNH) ---
+    const TRACKED_CAMPUSES = ["An Dương Vương", "Lê Văn Sỹ", "Lạc Long Quân", "CV Lê Thị Riêng", "NTD Phú Thọ"];
+    const getTrackedCampus = (rawHinhThuc) => {
+        let name = typeof normalizeCampusName === 'function' ? normalizeCampusName(rawHinhThuc) : "";
+        return TRACKED_CAMPUSES.includes(name) ? name : "";
+    };
+    const getCourseRenderKey = (c) => `${c.sheetRowIndex}_${c.thu}_${c.tietBd}_${c.mon}`;
 
+    let diffCampusKeys = new Set();
+    for (let thu = 2; thu <= 8; thu++) {
+        ["Sáng", "Chiều", "Tối"].forEach(session => {
+            let sessionCourses = courses
+                .filter(c => c.thu === thu && getSessionByTiet(c.tietBd) === session && getTrackedCampus(c.hinhThuc) !== "")
+                .sort((a, b) => a.tietBd - b.tietBd);
+
+            let prevCampus = "";
+            sessionCourses.forEach(c => {
+                let curCampus = getTrackedCampus(c.hinhThuc);
+                if (prevCampus && curCampus !== prevCampus) {
+                    diffCampusKeys.add(getCourseRenderKey(c));
+                }
+                prevCampus = curCampus;
+            });
+        });
+    }
+    const diffCampusNoteHtml = `
+        <div class="fw-bold text-center w-100" style="font-size: 11px; margin: 4px 0; color: #eab308; text-shadow: 0 0 1px rgba(0,0,0,0.25); text-transform: uppercase;">
+            <i class="fa-solid fa-location-dot me-1"></i> ------- Khác cơ sở ---------
+        </div>`;
     // 4. Render các dòng dữ liệu <tr> <td>
     let tableHtml = "";
 for (let i = 1; i <= totalRows; i++) {
@@ -1829,6 +1857,7 @@ displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                             monDisplay = `<b>${type}</b><br>${subjectName}`; break; 
                         }
                     }
+let showDiffCampus = diffCampusKeys.has(getCourseRenderKey(course)) ? diffCampusNoteHtml : '';
 
                     tableHtml += `
                     <td rowspan="${len}" class="td-subject" id="tkb-card-${course.sheetRowIndex}" style="background:${autoColor || '#fff'};">
@@ -1836,8 +1865,8 @@ displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                             <button class="btn-tkb-act text-warning" onclick="openEditTkbModal('${course.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
                             <button class="btn-tkb-act text-danger" onclick="promptDeletePersonalTkb('${course.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                         </div>
-                        <div class="subject">
-                            ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : `<div class="time text-muted">Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}</div>`}
+                        ${showDiffCampus}
+                        <div class="subject">                            ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : `<div class="time text-muted">Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}</div>`}
                             ${displayHinhThuc ? `<div style="font-weight:600;"><a href="${finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">${displayHinhThuc}</a></div>` : ''}
                             <div>${monDisplay}</div>
                             ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
@@ -1870,7 +1899,9 @@ displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                                 monDisplay = `<b>${type}</b><br>${subjectName}`; break; 
                             }
                         }
-
+if (diffCampusKeys.has(getCourseRenderKey(course))) {
+                            tableHtml += diffCampusNoteHtml;
+                        }
                         tableHtml += `
                         <div id="tkb-card-${course.sheetRowIndex}" style="position: relative; background: ${innerBg}; border-radius: 6px; padding: 6px; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                             <div class="tkb-actions" style="position: absolute; top: 2px; right: 2px; z-index: 10;">
@@ -2889,7 +2920,28 @@ function checkClassOverlap(newClassObj, subjectDisplayName) {
 
     return overlaps;
 }
+// ==========================================================
+// OVERLAY LOADING TOÀN TRANG KHI ĐỒNG BỘ / SAO CHÉP / HỦY LỚP
+// ==========================================================
+window.showSystemSyncFullLoader = function(message = "Đang xử lý dữ liệu...") {
+    if (!document.getElementById('sysSyncFullLoader')) {
+        $('body').append(`
+            <div id="sysSyncFullLoader" style="position: fixed; inset: 0; z-index: 20000; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;">
+                <div class="bg-white shadow-lg text-center px-5 py-4" style="border-radius: 18px; min-width: 280px; max-width: 90vw; border-top: 4px solid #0f4c81;">
+                    <div class="spinner-border mb-3" role="status" style="width: 3rem; height: 3rem; color: #0f4c81;"></div>
+                    <div id="sysSyncFullLoaderMsg" class="fw-bold" style="color: #0f4c81; font-size: 16px;"></div>
+                    <div class="text-muted small mt-1">Vui lòng không đóng trình duyệt hoặc thao tác thêm...</div>
+                </div>
+            </div>
+        `);
+    }
+    $('#sysSyncFullLoaderMsg').text(message);
+    $('#sysSyncFullLoader').fadeIn(120);
+};
 
+window.hideSystemSyncFullLoader = function() {
+    $('#sysSyncFullLoader').fadeOut(150);
+};
 window.saveSystemTkbSelection = function(syncType = 'system') {
     let selectedIds = []; 
     $('.system-course-checkbox:checked').each(function() { selectedIds.push($(this).val()); });
@@ -2902,161 +2954,152 @@ window.saveSystemTkbSelection = function(syncType = 'system') {
     let selectedClassId = selectedIds[0];
     let subject = groupedSystemCourses[currentSysSubjectKey];
 
-    function showRowLoadingState(classId) {
-        let targetRow = $(`.system-course-checkbox[value="${classId}"]`).closest('tr');
-        if (targetRow.length) {
-            let statusCell = targetRow.find('td:last-child');
-            statusCell.html(`
-                <span class="badge bg-warning text-dark py-2 w-100 shadow-sm">
-                    <i class="fa-solid fa-spinner fa-spin me-1"></i> Đang xử lý...
-                </span>
-            `);
-        }
-    }
-
     // ==========================================================
     // 1. CHẾ ĐỘ: CHUYỂN LỚP HỌC
     // ==========================================================
-  // CẬP NHẬT TRONG saveSystemTkbSelection (Khối switch_class)
-// CẬP NHẬT TRONG saveSystemTkbSelection (Khối switch_class)
-if (syncType === 'switch_class') {
-    let existingSyncedClass = subject.classes.find(c => userRegisteredCourseIds.includes(String(c.id).trim()));
-    
-    // TÌM CHÍNH XÁC LỚP CŨ CỦA ĐÚNG HỌC KỲ NÀY (Dựa vào Mã lớp hoặc Thời gian)
-    let existingCopiedClass = subject.classes.find(c => {
-        return globalTkbData.some(tkb => {
-            if (tkb.isSystem) return false;
-            // 1. Trùng mã lớp
-            if (tkb.classId && String(tkb.classId).trim() !== "") {
-                return String(tkb.classId).trim() === String(c.id).trim();
-            }
-            // 2. Dự phòng: Trùng tên VÀ trùng thời gian học kỳ (để không lầm với năm trước)
-            return getBaseSubjectName(tkb.mon) === getBaseSubjectName(c.mon) && 
-                   tkb.ngayBatDau === c.ngayBatDau && tkb.ngayKetThuc === c.ngayKetThuc;
+    if (syncType === 'switch_class') {
+        let existingSyncedClass = subject.classes.find(c => userRegisteredCourseIds.includes(String(c.id).trim()));
+        
+        let existingCopiedClass = subject.classes.find(c => {
+            return globalTkbData.some(tkb => {
+                if (tkb.isSystem) return false;
+                if (tkb.classId && String(tkb.classId).trim() !== "") {
+                    return String(tkb.classId).trim() === String(c.id).trim();
+                }
+                return getBaseSubjectName(tkb.mon) === getBaseSubjectName(c.mon) && 
+                       tkb.ngayBatDau === c.ngayBatDau && tkb.ngayKetThuc === c.ngayKetThuc;
+            });
         });
-    });
 
-    let oldClassId = existingSyncedClass ? existingSyncedClass.id : (existingCopiedClass ? existingCopiedClass.id : "");
-    let msgHtml = `Bạn có chắc chắn muốn <strong class="text-danger">HỦY</strong> đăng ký lớp cũ <strong>(${oldClassId})</strong> và <strong class="text-success">CHUYỂN SANG</strong> lớp mới <strong>(${selectedClassId})</strong> không?`;
-    $('#confirmSwitchMessage').html(msgHtml);
+        let oldClassId = existingSyncedClass ? existingSyncedClass.id : (existingCopiedClass ? existingCopiedClass.id : "");
+        let msgHtml = `Bạn có chắc chắn muốn <strong class="text-danger">HỦY</strong> đăng ký lớp cũ <strong>(${oldClassId})</strong> và <strong class="text-success">CHUYỂN SANG</strong> lớp mới <strong>(${selectedClassId})</strong> không?`;
+        $('#confirmSwitchMessage').html(msgHtml);
 
-    $('#btnConfirmSwitchClassAction').off('click').on('click', function() {
-        $('#confirmSwitchClassModal').modal('hide');
-        showRowLoadingState(selectedClassId);
+        $('#btnConfirmSwitchClassAction').off('click').on('click', function() {
+            $('#confirmSwitchClassModal').modal('hide');
+            showSystemSyncFullLoader(`Đang chuyển sang lớp ${selectedClassId}...`);
 
-        let btn = $('#btnSwitchClassMode');
-        if (btn.length) btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Đang chuyển lớp...').prop('disabled', true);
+            let btn = $('#btnSwitchClassMode');
+            if (btn.length) btn.prop('disabled', true);
 
-        if (existingSyncedClass) {
-            // 1. NẾU LỚP CŨ LÀ ĐỒNG BỘ HỆ THỐNG -> LỚP MỚI CŨNG LÀ ĐỒNG BỘ
-            userRegisteredCourseIds = userRegisteredCourseIds.filter(id => String(id).trim() !== String(existingSyncedClass.id).trim());
-            if (!userRegisteredCourseIds.includes(String(selectedClassId).trim())) {
-                userRegisteredCourseIds.push(String(selectedClassId).trim());
-            }
-            
-            globalTkbData = globalTkbData.filter(tkb => !(tkb.isSystem && String(tkb.classId).trim() === String(existingSyncedClass.id).trim()));
-            
-            postToGAS({ action: "saveSystemTkbSelection", mssv: currentUser.mssv, courseIds: userRegisteredCourseIds.join(',') }, function() {
-                loadThoiGianBieu(); 
-                loadDeadlines();
-                setTimeout(() => {
-                    openSubjectDetail(currentSysSubjectKey);
-                    alert("Đã chuyển lớp thành công (Trạng thái: Đã đồng bộ)!");
-                }, 500);
-            }, function() {
-                alert("Lỗi kết nối máy chủ!");
-                openSubjectDetail(currentSysSubjectKey);
-            });
-            
-       } else if (existingCopiedClass) {
-            let indicesToDelete = [];
-            
-            // 2. NẾU LỚP CŨ LÀ SAO CHÉP CÁ NHÂN -> QUÉT DỌN ĐÚNG LỚP ĐÓ
-            globalTkbData.forEach(tkb => {
-                if (!tkb.isSystem) {
-                    let hasValidClassId = tkb.classId && String(tkb.classId).trim() !== "";
-                    let isTarget = false;
-                    
-                    if (hasValidClassId) {
-                        // Tìm đúng theo mã lớp
-                        isTarget = (String(tkb.classId).trim() === String(oldClassId).trim());
-                    } else {
-                        // Dự phòng: Tìm đúng môn và đúng ngày của kỳ đó
-                        let matchName = getBaseSubjectName(tkb.mon) === getBaseSubjectName(subject.displayName);
-                        let matchDate = (tkb.ngayBatDau === existingCopiedClass.ngayBatDau) && (tkb.ngayKetThuc === existingCopiedClass.ngayKetThuc);
-                        isTarget = matchName && matchDate;
-                    }
-
-                    if (isTarget && tkb.sheetRowIndex && String(tkb.sheetRowIndex).indexOf("TEMP_") === -1) {
-                        indicesToDelete.push(tkb.sheetRowIndex);
-                    }
+            if (existingSyncedClass) {
+                userRegisteredCourseIds = userRegisteredCourseIds.filter(id => String(id).trim() !== String(existingSyncedClass.id).trim());
+                if (!userRegisteredCourseIds.includes(String(selectedClassId).trim())) {
+                    userRegisteredCourseIds.push(String(selectedClassId).trim());
                 }
-            });
-
-            let copyNewClassFunc = function() {
-                let coursesToCopyRaw = globalSystemCourses.filter(c => String(c.id).trim() === String(selectedClassId).trim());
-                if (coursesToCopyRaw.length > 0) {
-                    let coursesToCopy = coursesToCopyRaw.map(newCourseObj => {
-                        let isVle = (newCourseObj.hinhThuc || '').toUpperCase().includes('VLE');
-                        let baseHinhThuc = newCourseObj.hinhThuc || (isVle ? "VLE" : "");
-                        let cleanHinhThuc = baseHinhThuc.replace(/#[a-zA-Z0-9_]+/g, '').trim();
-                        
-                        return {
-                            id: newCourseObj.id,
-                            classId: newCourseObj.id,
-                            mon: newCourseObj.mon,
-                            thu: newCourseObj.thu || (isVle ? 99 : 2),
-                            tietBd: newCourseObj.tietBd || (isVle ? 99 : 1),
-                            soTiet: newCourseObj.soTiet || 1,
-                            thoiGian: newCourseObj.thoiGian || (isVle ? "VLE" : ""),
-                            hinhThuc: cleanHinhThuc + " #" + newCourseObj.id,
-                            phong: newCourseObj.phong || (isVle ? "VLE" : ""),
-                            gv: newCourseObj.gv || "",
-                            color: newCourseObj.color || "#e0f2fe",
-                            ngayBatDau: newCourseObj.ngayBatDau || "",
-                            ngayKetThuc: newCourseObj.ngayKetThuc || "",
-                            ngayNgoaiLe: newCourseObj.ngayNgoaiLe || ""
-                        };
-                    });
-
-                    postToGAS({ action: "copySystemTkbToPersonal", mssv: currentUser.mssv, courses: coursesToCopy }, function(res) {
-                        $.ajax({
-                            url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv,
-                            method: "GET", dataType: "json", cache: false,
-                            success: function(data) {
-                                processTKBData(data);
-                                loadDeadlines();
-                                openSubjectDetail(currentSysSubjectKey);
-                                alert("Đã chuyển lớp thành công (Trạng thái: Đã sao chép)!");
-                            }
-                        });
-                    }, function() {
-                        alert("Lỗi kết nối máy chủ khi đăng ký lớp mới!");
+                
+                globalTkbData = globalTkbData.filter(tkb => !(tkb.isSystem && String(tkb.classId).trim() === String(existingSyncedClass.id).trim()));
+                
+                postToGAS({ action: "saveSystemTkbSelection", mssv: currentUser.mssv, courseIds: userRegisteredCourseIds.join(',') }, function() {
+                    loadThoiGianBieu(); 
+                    loadDeadlines();
+                    setTimeout(() => {
                         openSubjectDetail(currentSysSubjectKey);
-                    });
+                        hideSystemSyncFullLoader();
+                        alert("Đã chuyển lớp thành công (Trạng thái: Đã đồng bộ)!");
+                    }, 500);
+                }, function() {
+                    hideSystemSyncFullLoader();
+                    alert("Lỗi kết nối máy chủ!");
+                    openSubjectDetail(currentSysSubjectKey);
+                });
+                
+            } else if (existingCopiedClass) {
+                let indicesToDelete = [];
+                globalTkbData.forEach(tkb => {
+                    if (!tkb.isSystem) {
+                        let hasValidClassId = tkb.classId && String(tkb.classId).trim() !== "";
+                        let isTarget = false;
+                        
+                        if (hasValidClassId) {
+                            isTarget = (String(tkb.classId).trim() === String(oldClassId).trim());
+                        } else {
+                            let matchName = getBaseSubjectName(tkb.mon) === getBaseSubjectName(subject.displayName);
+                            let matchDate = (tkb.ngayBatDau === existingCopiedClass.ngayBatDau) && (tkb.ngayKetThuc === existingCopiedClass.ngayKetThuc);
+                            isTarget = matchName && matchDate;
+                        }
+
+                        if (isTarget && tkb.sheetRowIndex && String(tkb.sheetRowIndex).indexOf("TEMP_") === -1) {
+                            indicesToDelete.push(tkb.sheetRowIndex);
+                        }
+                    }
+                });
+
+                let copyNewClassFunc = function() {
+                    let coursesToCopyRaw = globalSystemCourses.filter(c => String(c.id).trim() === String(selectedClassId).trim());
+                    if (coursesToCopyRaw.length > 0) {
+                        let coursesToCopy = coursesToCopyRaw.map(newCourseObj => {
+                            let isVle = (newCourseObj.hinhThuc || '').toUpperCase().includes('VLE');
+                            let baseHinhThuc = newCourseObj.hinhThuc || (isVle ? "VLE" : "");
+                            let cleanHinhThuc = baseHinhThuc.replace(/#[a-zA-Z0-9_]+/g, '').trim();
+                            
+                            return {
+                                id: newCourseObj.id,
+                                classId: newCourseObj.id,
+                                mon: newCourseObj.mon,
+                                thu: newCourseObj.thu || (isVle ? 99 : 2),
+                                tietBd: newCourseObj.tietBd || (isVle ? 99 : 1),
+                                soTiet: newCourseObj.soTiet || 1,
+                                thoiGian: newCourseObj.thoiGian || (isVle ? "VLE" : ""),
+                                hinhThuc: cleanHinhThuc + " #" + newCourseObj.id,
+                                phong: newCourseObj.phong || (isVle ? "VLE" : ""),
+                                gv: newCourseObj.gv || "",
+                                color: newCourseObj.color || "#e0f2fe",
+                                ngayBatDau: newCourseObj.ngayBatDau || "",
+                                ngayKetThuc: newCourseObj.ngayKetThuc || "",
+                                ngayNgoaiLe: newCourseObj.ngayNgoaiLe || ""
+                            };
+                        });
+
+                        postToGAS({ action: "copySystemTkbToPersonal", mssv: currentUser.mssv, courses: coursesToCopy }, function() {
+                            $.ajax({
+                                url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv,
+                                method: "GET", dataType: "json", cache: false,
+                                success: function(data) {
+                                    processTKBData(data);
+                                    loadDeadlines();
+                                    openSubjectDetail(currentSysSubjectKey);
+                                    alert("Đã chuyển lớp thành công (Trạng thái: Đã sao chép)!");
+                                },
+                                error: function() {
+                                    alert("Đã chuyển lớp nhưng lỗi tải lại lịch, vui lòng bấm Làm mới!");
+                                },
+                                complete: function() {
+                                    hideSystemSyncFullLoader();
+                                }
+                            });
+                        }, function() {
+                            hideSystemSyncFullLoader();
+                            alert("Lỗi kết nối máy chủ khi đăng ký lớp mới!");
+                            openSubjectDetail(currentSysSubjectKey);
+                        });
+                    } else {
+                        hideSystemSyncFullLoader();
+                    }
+                };
+
+                if (indicesToDelete.length > 0) {
+                    postToGAS({ action: "deleteMultipleTKBRows", rowIndices: indicesToDelete.join(','), mssv: currentUser.mssv }, function() { copyNewClassFunc(); }, function() { copyNewClassFunc(); });
+                } else { 
+                    copyNewClassFunc(); 
                 }
-            };
-
-            if (indicesToDelete.length > 0) {
-                // Xóa lớp cũ rồi copy lớp mới
-                postToGAS({ action: "deleteMultipleTKBRows", rowIndices: indicesToDelete.join(','), mssv: currentUser.mssv }, function() { copyNewClassFunc(); }, function() { copyNewClassFunc(); });
-            } else { 
-                copyNewClassFunc(); 
+            } else {
+                hideSystemSyncFullLoader();
             }
-        }
-    });
+        });
 
-    $('#confirmSwitchClassModal').modal('show');
-    return;
-}
+        $('#confirmSwitchClassModal').modal('show');
+        return;
+    }
+
     // ==========================================================
     // 2. CHẾ ĐỘ: ĐỒNG BỘ HỆ THỐNG
     // ==========================================================
     if (syncType === 'system') {
         let btn = $('#btnSaveSystemTkb'); 
         let originalText = btn.html();
-        btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Đang xử lý...').prop('disabled', true);
-        showRowLoadingState(selectedClassId);
+        btn.prop('disabled', true);
+        showSystemSyncFullLoader(`Đang đồng bộ lớp ${selectedClassId}...`);
 
         let newArray = [...userRegisteredCourseIds];
         selectedIds.forEach(id => { 
@@ -3064,26 +3107,29 @@ if (syncType === 'switch_class') {
             if(!newArray.includes(cleanId)) newArray.push(cleanId); 
         });
 
-        postToGAS({ action: "saveSystemTkbSelection", mssv: currentUser.mssv, courseIds: newArray.join(',') }, function(res) {
+        postToGAS({ action: "saveSystemTkbSelection", mssv: currentUser.mssv, courseIds: newArray.join(',') }, function() {
             userRegisteredCourseIds = newArray; 
             btn.html(originalText).prop('disabled', false); 
             openSubjectDetail(currentSysSubjectKey);
+            loadThoiGianBieu(); 
+            loadDeadlines();
+            hideSystemSyncFullLoader();
             alert("Đã đồng bộ thành công!"); 
-            loadThoiGianBieu(); loadDeadlines();
         }, function() {
+            hideSystemSyncFullLoader();
             alert("Lỗi kết nối máy chủ!");
             btn.html(originalText).prop('disabled', false);
             openSubjectDetail(currentSysSubjectKey);
         });
     } 
-   // ==========================================================
-    // 3. CHẾ ĐỘ: SAO CHÉP (CÁ NHÂN) - ĐÃ FIX CHÍNH XÁC PHÂN BIỆT SAO CHÉP
     // ==========================================================
-   else if (syncType === 'personal') {
+    // 3. CHẾ ĐỘ: SAO CHÉP (CÁ NHÂN)
+    // ==========================================================
+    else if (syncType === 'personal') {
         let btn = $('#btnSavePersonalTkbMode'); 
         let originalText = btn.html();
-        btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Đang chép...').prop('disabled', true);
-        showRowLoadingState(selectedClassId);
+        btn.prop('disabled', true);
+        showSystemSyncFullLoader(`Đang sao chép lớp ${selectedClassId} vào Thời khóa biểu...`);
 
         let coursesToCopy = globalSystemCourses.filter(c => selectedIds.includes(String(c.id))).map(c => {
             let isVle = (c.hinhThuc || '').toUpperCase().includes('VLE');
@@ -3105,20 +3151,27 @@ if (syncType === 'switch_class') {
             };
         });
 
-        postToGAS({ action: "copySystemTkbToPersonal", mssv: currentUser.mssv, courses: coursesToCopy }, function(res) {
-            // KHÔNG DÙNG TEMP_ NỮA, ÉP TẢI LẠI TỪ SERVER ĐỂ CÓ DATA THẬT
+        postToGAS({ action: "copySystemTkbToPersonal", mssv: currentUser.mssv, courses: coursesToCopy }, function() {
             $.ajax({
                 url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv,
                 method: "GET", dataType: "json", cache: false,
                 success: function(data) {
                     processTKBData(data);
-		loadDeadlines();
+                    loadDeadlines();
                     btn.html(originalText).prop('disabled', false);
                     openSubjectDetail(currentSysSubjectKey);
                     alert("Đã sao chép thành công!");
+                },
+                error: function() {
+                    btn.html(originalText).prop('disabled', false);
+                    alert("Đã sao chép nhưng lỗi tải lại lịch, vui lòng bấm Làm mới!");
+                },
+                complete: function() {
+                    hideSystemSyncFullLoader();
                 }
             });
         }, function() {
+            hideSystemSyncFullLoader();
             alert("Lỗi kết nối máy chủ!");
             btn.html(originalText).prop('disabled', false);
             openSubjectDetail(currentSysSubjectKey);
@@ -3126,7 +3179,7 @@ if (syncType === 'switch_class') {
     }
 };
 
-// 1. HỦY ĐỒNG BỘ HỆ THỐNG (DÙNG MODAL CHUYÊN NGHIỆP)
+// 1. HỦY ĐỒNG BỘ HỆ THỐNG
 window.cancelSystemSyncDirect = function(courseId, event) {
     if (event) event.stopPropagation();
     
@@ -3134,26 +3187,18 @@ window.cancelSystemSyncDirect = function(courseId, event) {
     
     $('#btnConfirmCancelSyncAction').off('click').on('click', function() {
         $('#confirmCancelSyncModal').modal('hide');
-        
-        // Hiện Spinner Loading ở ô trạng thái dòng đó
-        let targetRow = $(`.system-course-checkbox[value="${courseId}"]`).closest('tr');
-        if (!targetRow.length) targetRow = $(`button[onclick*="${courseId}"]`).closest('tr');
-        if (targetRow.length) {
-            targetRow.find('td:last-child').html(`
-                <span class="badge bg-warning text-dark py-2 w-100 shadow-sm">
-                    <i class="fa-solid fa-spinner fa-spin me-1"></i> Đang hủy...
-                </span>
-            `);
-        }
+        showSystemSyncFullLoader(`Đang hủy đồng bộ lớp ${courseId}...`);
 
         userRegisteredCourseIds = userRegisteredCourseIds.filter(id => id !== courseId);
         
-        postToGAS({ action: "saveSystemTkbSelection", mssv: currentUser.mssv, courseIds: userRegisteredCourseIds.join(',') }, function(res) {
+        postToGAS({ action: "saveSystemTkbSelection", mssv: currentUser.mssv, courseIds: userRegisteredCourseIds.join(',') }, function() {
             openSubjectDetail(currentSysSubjectKey);
-            alert("Đã hủy đồng bộ!");
             loadThoiGianBieu();
             loadDeadlines();
+            hideSystemSyncFullLoader();
+            alert("Đã hủy đồng bộ!");
         }, function() {
+            hideSystemSyncFullLoader();
             alert("Lỗi kết nối máy chủ!"); 
             openSubjectDetail(currentSysSubjectKey);
         });
@@ -3162,25 +3207,22 @@ window.cancelSystemSyncDirect = function(courseId, event) {
     $('#confirmCancelSyncModal').modal('show');
 };
 
-// 2. HỦY SAO CHÉP CÁ NHÂN (DÙNG MODAL CHUYÊN NGHIỆP)
+// 2. HỦY SAO CHÉP CÁ NHÂN
 window.cancelPersonalCopyDirect = function(rowIndicesStr, event) {
     if (event) event.stopPropagation();
     
     let subjectObj = groupedSystemCourses[currentSysSubjectKey];
     let indicesToDelete = [];
 
-    // ƯU TIÊN LẤY ĐÚNG CÁC DÒNG ĐÃ ĐƯỢC NHẬN DIỆN TỪ GIAO DIỆN CHUYỀN VÀO
     if (rowIndicesStr) {
         indicesToDelete = rowIndicesStr.split(',').map(i => String(i).trim()).filter(i => i.indexOf("TEMP_") === -1 && i !== "");
     }
 
-    // DỰ PHÒNG: Nếu không có rowIndicesStr, quét theo đúng Mã Lớp (classId)
     if (indicesToDelete.length === 0 && subjectObj) {
         globalTkbData.forEach(tkb => {
             if (!tkb.isSystem) {
                 let hasValidClassId = tkb.classId && String(tkb.classId).trim() !== "";
                 if (hasValidClassId) {
-                    // Kiểm tra xem classId này có thuộc môn học đang thao tác không
                     let matchClass = subjectObj.classes.find(c => String(c.id).trim() === String(tkb.classId).trim());
                     if (matchClass && tkb.sheetRowIndex && String(tkb.sheetRowIndex).indexOf("TEMP_") === -1) {
                         indicesToDelete.push(tkb.sheetRowIndex);
@@ -3199,32 +3241,31 @@ window.cancelPersonalCopyDirect = function(rowIndicesStr, event) {
 
     $('#btnConfirmCancelSyncAction').off('click').on('click', function() {
         $('#confirmCancelSyncModal').modal('hide');
-
-        // Bật Spinner Loading trên giao diện
-        let targetRows = $('.system-course-checkbox').closest('tr');
-        targetRows.find('td:last-child').html(`
-            <span class="badge bg-warning text-dark py-2 w-100 shadow-sm">
-                <i class="fa-solid fa-spinner fa-spin me-1"></i> Đang xóa...
-            </span>
-        `);
+        showSystemSyncFullLoader(`Đang xóa lớp ${subjectObj ? subjectObj.displayName : ''} khỏi Thời khóa biểu...`);
 
         postToGAS({ 
             action: "deleteMultipleTKBRows", 
             rowIndices: indicesToDelete.join(','), 
             mssv: currentUser.mssv 
-        }, function(res) {
-            // ÉP TẢI LẠI TOÀN BỘ DATA TỪ GOOGLE SHEET CHỐNG LỖI BÓNG MA
+        }, function() {
             $.ajax({
                 url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv,
                 method: "GET", dataType: "json", cache: false,
                 success: function(data) {
                     processTKBData(data);
-		loadDeadlines();
+                    loadDeadlines();
                     openSubjectDetail(currentSysSubjectKey);
                     alert("Đã hủy lớp sao chép cá nhân thành công!");
+                },
+                error: function() {
+                    alert("Đã xóa nhưng lỗi tải lại lịch, vui lòng bấm Làm mới!");
+                },
+                complete: function() {
+                    hideSystemSyncFullLoader();
                 }
             });
         }, function() {
+            hideSystemSyncFullLoader();
             alert("Lỗi kết nối máy chủ khi xóa!");
             openSubjectDetail(currentSysSubjectKey);
         });
