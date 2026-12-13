@@ -1817,13 +1817,7 @@ for (let i = 1; i <= totalRows; i++) {
                     let rawHinhThuc = course.hinhThuc || ""; let customLink = checkAndExtractUrl(rawHinhThuc); let displayHinhThuc = rawHinhThuc;
                     if(customLink) displayHinhThuc = rawHinhThuc.replace(customLink, '').trim();
 displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
-                    let autoColor = course.color; const locUF = displayHinhThuc.toUpperCase();
-                    if (locUF.includes("AN DƯƠNG VƯƠNG") || locUF.includes("ADV")) autoColor = "#e0f2fe";
-                    else if (locUF.includes("LÊ VĂN SỸ") || locUF.includes("LVS")) autoColor = "#e6f9ef";
-                    else if (locUF.includes("LẠC LONG QUÂN") || locUF.includes("LLQ")) autoColor = "#fff3e0";
-                    else if (locUF.includes("LÊ THỊ RIÊNG") || locUF.includes("CVLTR") || locUF.includes("NTD.PHU THO")) autoColor = "#fef9c3";
-                    else if (locUF.includes("ONLINE") || locUF.includes("HỌP")) autoColor = "#f3e8ff";
-                    else if (locUF.includes("PHÂN HIỆU LONG AN") || locUF.includes("PHLA")) autoColor = "#fff5fb";
+                  let autoColor = course.color || "#e0f2fe";
 
                     const finalLink = getAutoLink(displayHinhThuc, customLink);
                     let monDisplay = course.mon;
@@ -1862,13 +1856,7 @@ displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                         if(customLink) displayHinhThuc = rawHinhThuc.replace(customLink, '').trim();
 displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
                         // => TÍNH MÀU NỀN ĐỘC LẬP CHO TỪNG KHỐI NHỎ
-                        let autoColor = course.color; const locUF = displayHinhThuc.toUpperCase();
-                        if (locUF.includes("AN DƯƠNG VƯƠNG") || locUF.includes("ADV")) autoColor = "#e0f2fe";
-                        else if (locUF.includes("LÊ VĂN SỸ") || locUF.includes("LVS")) autoColor = "#e6f9ef";
-                        else if (locUF.includes("LẠC LONG QUÂN") || locUF.includes("LLQ")) autoColor = "#fff3e0";
-                        else if (locUF.includes("LÊ THỊ RIÊNG") || locUF.includes("CVLTR") || locUF.includes("NTD.PHU THO")) autoColor = "#fef9c3";
-                        else if (locUF.includes("ONLINE") || locUF.includes("HỌP")) autoColor = "#f3e8ff";
-                        else if (locUF.includes("PHÂN HIỆU LONG AN") || locUF.includes("PHLA")) autoColor = "#fff5fb";
+                       let autoColor = course.color || "#f8fafc";
 
                         let innerBg = autoColor || '#f8fafc';
                         
@@ -5460,15 +5448,8 @@ if (!matchTkbTypeFilter(c, excelLoaiLich)) return false;
                 } else {
                     for (let r = startRow; r <= endRow; r++) cellOccupancy[`${r}_${col}`] = true;
 
-                    let argbColor = 'FFFFFFFF';
-                    let autoColor = c.color;
-                    const locUF = displayHinhThuc.toUpperCase();
-                    if (locUF.includes("AN DƯƠNG VƯƠNG") || locUF.includes("ADV")) autoColor = "#e0f2fe";
-                    else if (locUF.includes("LÊ VĂN SỸ") || locUF.includes("LVS")) autoColor = "#e6f9ef";
-                    else if (locUF.includes("LẠC LONG QUÂN") || locUF.includes("LLQ")) autoColor = "#fff3e0";
-                    else if (locUF.includes("LÊ THỊ RIÊNG") || locUF.includes("CVLTR") || locUF.includes("NTD.PHU THO")) autoColor = "#fef9c3";
-                    else if (locUF.includes("ONLINE") || locUF.includes("HỌP")) autoColor = "#f3e8ff";
-                    else if (locUF.includes("PHÂN HIỆU LONG AN") || locUF.includes("PHLA")) autoColor = "#fff5fb";
+                  let argbColor = 'FFFFFFFF';
+                    let autoColor = c.color || '#e0f2fe';
 
                     if (autoColor && autoColor.startsWith('#')) {
                         argbColor = 'FF' + autoColor.substring(1).toUpperCase();
