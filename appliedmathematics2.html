@@ -2610,55 +2610,102 @@
             </div>
         </div>
     </div>
-<!-- KHU VỰC QUẢN LÝ MASTER TKB CHO ADMIN -->
-<!-- KHU VỰC QUẢN LÝ MASTER TKB CHO ADMIN -->
+<!-- KHU VỰC QUẢN LÝ MASTER TKB CHO ADMIN (GIAO DIỆN 2 MÀN HÌNH GIỐNG ĐỒNG BỘ) -->
 <div id="adminMasterTkbSection" class="d-none">
-    <header class="top-header d-flex justify-content-between align-items-center">
+    <header class="top-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div class="page-title" style="color: var(--primary-color);">
             <i class="fa-solid fa-database"></i> Quản lý Dữ liệu MasterTKB
         </div>
-        <button class="btn btn-primary fw-bold" onclick="openAddMasterTkbModal()">
-            <i class="fa-solid fa-plus"></i> Thêm Học phần mới
-        </button>
+        <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-warning fw-bold shadow-sm d-none" id="btnOpenPendingMasterModal" onclick="openPendingMasterEditsModal()">
+                <i class="fa-solid fa-list-check me-1"></i> Danh sách chờ lưu (<span id="pendingMasterCount">0</span>)
+            </button>
+            <button class="btn btn-light border fw-bold" onclick="fetchAdminMasterTkb()">
+                <i class="fa-solid fa-rotate-right text-primary me-1"></i> Làm mới
+            </button>
+            <button class="btn btn-primary fw-bold shadow-sm" onclick="openAddMasterTkbModal()">
+                <i class="fa-solid fa-plus me-1"></i> Thêm Học phần mới
+            </button>
+        </div>
     </header>
-    
+
     <div class="data-card p-4 mt-3">
-        <!-- BỘ LỌC NĂM HỌC / HỌC KỲ (MỚI THÊM) -->
-        <div class="row g-3 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-bold text-muted small"><i class="fa-regular fa-calendar"></i> Lọc theo Năm học</label>
-                <select class="form-select border-primary-subtle fw-bold" id="adminMasterTkbNamHoc" onchange="renderAdminMasterTkbTable()">
-                    <option value="">-- Tất cả Năm học --</option>
-                </select>
+        <!-- MÀN HÌNH 1: DANH SÁCH HỌC PHẦN -->
+        <div id="adminMasterScreen1">
+            <div class="row g-3 mb-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold text-muted small"><i class="fa-regular fa-calendar"></i> Năm học</label>
+                    <select class="form-select border-primary-subtle fw-bold" id="adminMasterTkbNamHoc" onchange="renderAdminMasterTkbTable()">
+                        <option value="">-- Tất cả Năm học --</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold text-muted small"><i class="fa-solid fa-layer-group"></i> Học kỳ</label>
+                    <select class="form-select border-primary-subtle fw-bold" id="adminMasterTkbHocKy" onchange="renderAdminMasterTkbTable()">
+                        <option value="">-- Tất cả Học kỳ --</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-muted small"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm nhanh</label>
+                    <input type="text" class="form-control border-primary-subtle" id="adminMasterSearchInput" placeholder="Nhập tên học phần, mã lớp hoặc giảng viên..." oninput="renderAdminMasterTkbTable()">
+                </div>
             </div>
-            <div class="col-md-6">
-                <label class="form-label fw-bold text-muted small"><i class="fa-solid fa-layer-group"></i> Lọc theo Học kỳ</label>
-                <select class="form-select border-primary-subtle fw-bold" id="adminMasterTkbHocKy" onchange="renderAdminMasterTkbTable()">
-                    <option value="">-- Tất cả Học kỳ --</option>
-                </select>
+
+            <div class="table-responsive border rounded" style="max-height: 620px; overflow-y: auto;">
+                <table class="table table-hover table-bordered align-middle m-0 bg-white">
+                    <thead class="text-center text-white" style="background-color: #0f4c81; position: sticky; top: 0; z-index: 10;">
+                        <tr>
+                            <th>Tên Học Phần</th>
+                            <th style="width: 15%;">Số lớp mở</th>
+                            <th style="width: 15%;">Tổng số buổi</th>
+                            <th style="width: 18%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminMasterSubjectsBody">
+                        <tr><td colspan="4" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <div class="table-responsive border rounded" style="max-height: 600px; overflow-y: auto;">
-            <table class="table table-hover table-bordered align-middle m-0 bg-white">
-                <thead class="text-center bg-primary text-white" style="position: sticky; top: 0; z-index: 10;">
-                    <tr>
-                        <th>Mã HP</th>
-                        <th>Tên Học Phần</th>
-                        <th>Thứ & Tiết</th>
-                        <th>Phòng/Cơ sở</th>
-                        <th>Giảng Viên</th>
-                        <th>Chỉ định SV</th>
-                        <th>Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody id="adminMasterTkbBody">
-                    <tr><td colspan="7" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>
-                </tbody>
-            </table>
+      <!-- MÀN HÌNH 2: CHI TIẾT CÁC LỚP & BUỔI HỌC CỦA 1 HỌC PHẦN -->
+        <div id="adminMasterScreen2" class="d-none">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-sm btn-light border fw-bold shadow-sm" onclick="backToAdminMasterScreen1()">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Trở lại
+                    </button>
+                    <h5 class="fw-bold m-0 text-primary" id="adminMasterDetailSubjectName">Tên Học Phần</h5>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button class="btn btn-sm btn-primary fw-bold shadow-sm" onclick="openAddMasterTkbModal(true)">
+                        <i class="fa-solid fa-plus me-1"></i> Thêm lớp / buổi cho môn này
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive border rounded" style="max-height: 600px; overflow-y: auto;">
+                <table class="table table-hover table-bordered align-middle m-0 bg-white" style="font-size: 14px;">
+                    <thead class="text-center text-white" style="background-color: #0f4c81; position: sticky; top: 0; z-index: 10;">
+                        <tr>
+                            <th style="width: 13%;">Mã lớp HP</th>
+                            <th style="width: 17%;">Thứ & Tiết</th>
+                            <th style="width: 14%;">Phòng / Cơ sở</th>
+                            <th style="width: 16%;">Ngày học</th>
+                            <th style="width: 13%;">Giảng Viên</th>
+                            <th style="width: 13%;">Ghi chú / Loại</th>
+                            <th style="width: 7%;">Chỉ định</th>
+                            <th style="width: 7%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminMasterClassesBody"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
+
 <!-- Modal Chỉ định Sinh viên học MasterTKB -->
 <div class="modal fade" id="assignStudentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -4269,42 +4316,134 @@
             </div>
         </div>
     </div>
+<!-- MODAL THÊM (NHIỀU BUỔI) / SỬA (1 BUỔI) MASTERTKB -->
 <div class="modal fade" id="masterTkbFormModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary text-white">
+            <div class="modal-header text-white" style="background-color: #0f4c81;">
                 <h6 class="modal-title m-0 fw-bold" id="masterTkbModalTitle">Thông tin Học phần MasterTKB</h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
-                <div class="row g-3">
-                    <div class="col-md-4"><label class="form-label fw-bold">Mã học phần (Khóa)</label><input type="text" id="mId" class="form-control"></div>
-                    <div class="col-md-8"><label class="form-label fw-bold">Tên học phần</label><input type="text" id="mMon" class="form-control"></div>
-                    <div class="col-md-3">
-    <label class="form-label fw-bold">Thứ (2->8)</label>
-    <input type="text" id="mThu" class="form-control" placeholder="VD: 2, 4">
-</div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Tiết bắt đầu</label><input type="number" id="mTietBd" class="form-control"></div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Số tiết</label><input type="number" id="mSoTiet" class="form-control"></div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Phòng</label><input type="text" id="mPhong" class="form-control"></div>
-                    <div class="col-md-4"><label class="form-label fw-bold">Giờ học (VD: 13:00-15:30)</label><input type="text" id="mThoiGian" class="form-control"></div>
-                    <div class="col-md-4"><label class="form-label fw-bold">Hình thức/Cơ sở</label><input type="text" id="mHinhThuc" class="form-control"></div>
-                    <div class="col-md-4"><label class="form-label fw-bold">Giảng viên phụ trách</label><input type="text" id="mGv" class="form-control"></div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Năm học</label><input type="text" id="mNamHoc" class="form-control" placeholder="2025-2026"></div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Học kỳ</label><input type="text" id="mHocKy" class="form-control" placeholder="Học kì 1"></div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Ngày bắt đầu</label><input type="text" id="mNgayBD" class="form-control" placeholder="DD/MM/YYYY"></div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Ngày kết thúc</label><input type="text" id="mNgayKT" class="form-control" placeholder="DD/MM/YYYY"></div>
-                    <div class="col-md-9"><label class="form-label fw-bold text-danger">Ngày ngoại lệ (Nghỉ)</label><input type="text" id="mNgoaiLe" class="form-control" placeholder="Cách nhau bằng dấu phẩy..."></div>
-                    <div class="col-md-3"><label class="form-label fw-bold">Màu sắc đổ lịch</label><input type="color" id="mColor" class="form-control form-control-color w-100" value="#e0f2fe"></div>
+             <!-- THÔNG TIN CHUNG CỦA LỚP HỌC PHẦN -->
+                <div class="p-3 bg-light border rounded-3 mb-3">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-muted">Mã lớp HP (Khóa) *</label>
+                            <input type="text" id="mId" class="form-control fw-bold" placeholder="VD: 2611MATH141701">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold small text-muted">Tên học phần *</label>
+                            <input type="text" id="mMon" class="form-control fw-bold" placeholder="VD: Hình học vi phân">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold small text-muted">Năm học</label>
+                            <input type="text" id="mNamHoc" class="form-control" placeholder="2026-2027">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold small text-muted">Học kỳ</label>
+                            <input type="text" id="mHocKy" class="form-control" placeholder="Học kỳ 1">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">Giảng viên phụ trách</label>
+                            <input type="text" id="mGv" class="form-control" placeholder="Nguyễn Văn A">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold small text-muted">Phân loại đăng ký (Cột Q)</label>
+                            <select id="mLoaiDK" class="form-select fw-bold border-primary-subtle">
+                                <option value="KH-BB">KH-BB (Theo kế hoạch - Bắt buộc)</option>
+                                <option value="KH-TC">KH-TC (Theo kế hoạch - Tự chọn)</option>
+                                <option value="NKH-BB">NKH-BB (Ngoài kế hoạch - Bắt buộc)</option>
+                                <option value="NKH-TC">NKH-TC (Ngoài kế hoạch - Tự chọn)</option>
+                                <option value="GDQP-AN">GDQP-AN (Quốc phòng - An ninh)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-muted">Màu sắc đổ lịch</label>
+                            <input type="color" id="mColor" class="form-control form-control-color w-100" value="#e0f2fe">
+                        </div>
+                    </div>
+              
+                </div>
+
+                <!-- KHUNG DANH SÁCH CÁC BUỔI HỌC (KHI THÊM MỚI CÓ THỂ THÊM NHIỀU BUỔI) -->
+                <div class="d-flex justify-content-between align-items-center mb-2 mt-3">
+                    <label class="form-label fw-bold text-primary m-0">
+                        <i class="fa-solid fa-clock me-1"></i> Danh sách các buổi học của lớp
+                    </label>
+                    <button type="button" id="btnAddMasterSessionRow" class="btn btn-sm btn-outline-success fw-bold" onclick="addMasterSessionSlot()">
+                        <i class="fa-solid fa-plus me-1"></i> Thêm buổi học
+                    </button>
+                </div>
+
+                <div id="masterSessionsContainer" class="d-flex flex-column gap-3"></div>
+
+                <!-- NGÀY ÁP DỤNG KHI CHỈNH SỬA -->
+                <div class="mt-3 d-none" id="mEffectiveDateGroup">
+                    <div class="p-3 bg-light border border-primary-subtle rounded">
+                        <label class="form-label fw-bold text-primary mb-1">
+                            <i class="fa-solid fa-calendar-check me-1"></i> Áp dụng cập nhật cho sinh viên từ ngày (DD/MM/YYYY)
+                        </label>
+                        <input type="text" id="mEffectiveDate" class="form-control fw-bold" placeholder="DD/MM/YYYY">
+                        <small class="text-muted">Các buổi học trước ngày này trong TKB sinh viên sẽ được giữ nguyên dữ liệu cũ.</small>
+                    </div>
                 </div>
             </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
-                <button type="button" class="btn btn-primary px-4 fw-bold" onclick="saveMasterTkbForm()">Lưu dữ liệu</button>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-light border fw-bold" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary px-4 fw-bold" id="btnSaveMasterTkbForm" onclick="saveMasterTkbForm()">Lưu dữ liệu</button>
             </div>
         </div>
     </div>
 </div>
+
+<!-- MODAL CẬP NHẬT HÀNG LOẠT NHIỀU BUỔI CÙNG LÚC -->
+<div class="modal fade" id="bulkEditMasterModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark">
+                <h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Cập nhật hàng loạt (<span id="bulkEditModalCount">0</span> buổi đã chọn)</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-light border-warning small mb-3">
+                    <i class="fa-solid fa-circle-info text-warning me-1"></i>
+                    <strong>Chỉ nhập những ô bạn muốn thay đổi.</strong> Các ô để trống sẽ giữ nguyên dữ liệu cũ của từng buổi.
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label fw-bold small">Thứ (2-8)</label><input type="text" id="bmThu" class="form-control" placeholder="Giữ nguyên"></div>
+                    <div class="col-md-4"><label class="form-label fw-bold small">Tiết bắt đầu</label><input type="number" id="bmTietBd" class="form-control" placeholder="Giữ nguyên"></div>
+                    <div class="col-md-4"><label class="form-label fw-bold small">Số tiết</label><input type="number" id="bmSoTiet" class="form-control" placeholder="Giữ nguyên"></div>
+                    <div class="col-md-4"><label class="form-label fw-bold small">Giờ học</label><input type="text" id="bmThoiGian" class="form-control" placeholder="VD: 13:00-15:30"></div>
+                    <div class="col-md-4"><label class="form-label fw-bold small">Phòng học</label><input type="text" id="bmPhong" class="form-control" placeholder="Giữ nguyên"></div>
+                    <div class="col-md-4"><label class="form-label fw-bold small">Cơ sở / Hình thức</label><input type="text" id="bmHinhThuc" class="form-control" placeholder="Giữ nguyên"></div>
+                    <div class="col-md-6"><label class="form-label fw-bold small">Giảng viên</label><input type="text" id="bmGv" class="form-control" placeholder="Giữ nguyên"></div>
+                    <div class="col-md-3"><label class="form-label fw-bold small">Ngày bắt đầu</label><input type="text" id="bmNgayBD" class="form-control" placeholder="DD/MM/YYYY"></div>
+                    <div class="col-md-3"><label class="form-label fw-bold small">Ngày kết thúc</label><input type="text" id="bmNgayKT" class="form-control" placeholder="DD/MM/YYYY"></div>
+                    <div class="col-md-9"><label class="form-label fw-bold small text-danger">Ngày ngoại lệ (Nghỉ)</label><input type="text" id="bmNgoaiLe" class="form-control" placeholder="Giữ nguyên"></div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small">Đổi màu?</label>
+                        <div class="input-group">
+                            <div class="input-group-text"><input class="form-check-input mt-0" type="checkbox" id="bmApplyColor"></div>
+                            <input type="color" id="bmColor" class="form-control form-control-color" value="#e0f2fe">
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="p-2.5 bg-light border border-primary-subtle rounded">
+                            <label class="form-label fw-bold text-primary small mb-1"><i class="fa-solid fa-calendar-check me-1"></i> Áp dụng cho sinh viên từ ngày (DD/MM/YYYY)</label>
+                            <input type="text" id="bmEffectiveDate" class="form-control fw-bold" placeholder="DD/MM/YYYY">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-light border fw-bold" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-warning px-4 fw-bold" id="btnSaveBulkEditMaster" onclick="submitBulkEditMaster()">Cập nhật hàng loạt</button>
+            </div>
+        </div>
+    </div>
+</div>
+
     <!-- MODAL GHI CHÚ CÁ NHÂN CHO BÀI HỌC (NÂNG CẤP) -->
 <div class="modal fade" id="personalNoteModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg"> <!-- Thêm modal-lg để nới rộng bảng -->

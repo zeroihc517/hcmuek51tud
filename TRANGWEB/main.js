@@ -4212,18 +4212,25 @@ window.saveAssignedStudents = function() {
     let courseId = $('#assignCourseId').val();
     let selectedMssv = [];
     $('.cb-assign-student:checked').each(function() { selectedMssv.push($(this).val()); });
-    
+
+    $('#assignStudentModal').modal('hide');
+    if (typeof showSystemSyncFullLoader === 'function') {
+        showSystemSyncFullLoader(`Đang cập nhật chỉ định lớp ${courseId}...`, 6);
+    }
+
     postToGAS({ 
         action: "assignStudentsToCourse", 
         courseId: courseId, 
         assignedMssvList: selectedMssv.join(',') 
     }, function(res) {
+        if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert(res); 
-        $('#assignStudentModal').modal('hide');
     }, function() { 
+        if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert("Lỗi kết nối máy chủ!"); 
     });
 };
+
 // 1. Hiển thị trang MasterTKB và ẩn các phân hệ khác
 function loadAdminMasterTkbView() {
     document.title = "Quản lý MasterTKB | Admin";
@@ -4260,170 +4267,683 @@ if (localStorage.getItem('isAdmin') === 'true') {
     $('#btnAdminMasterTkb').removeClass('d-none').addClass('d-flex');
 }
 
-let currentEditMasterRowIndex = -1; // Biến toàn cục để theo dõi đang sửa hàng nào
+
+let currentEditMasterRowIndex = -1;
+let adminMasterGroupedSubjects = {};
+let currentAdminMasterSubjectKey = "";
 
 function fetchAdminMasterTkb() {
-    $('#adminMasterTkbBody').html('<tr><td colspan="7" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu học phần...</td></tr>');
+    $('#adminMasterSubjectsBody').html('<tr><td colspan="4" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu học phần...</td></tr>');
     $.ajax({
         url: SCRIPT_URL + "?action=getAdminMasterTkb",
         method: "GET",
         dataType: "json",
         success: function(data) {
-            window.cachedMasterTkb = data; 
-            
-            // Tự động nhận diện và trích xuất Năm học, Học kỳ từ dữ liệu gốc
-            let namHocs = [...new Set(data.map(item => item.namHoc).filter(Boolean))].sort().reverse();
-            let hocKys = [...new Set(data.map(item => item.hocKy).filter(Boolean))].sort();
+            window.cachedMasterTkb = data || [];
+
+            let prevNH = $('#adminMasterTkbNamHoc').val();
+            let prevHK = $('#adminMasterTkbHocKy').val();
+
+            let namHocs = [...new Set(window.cachedMasterTkb.map(item => item.namHoc).filter(Boolean))].sort().reverse();
+            let hocKys = [...new Set(window.cachedMasterTkb.map(item => item.hocKy).filter(Boolean))].sort();
 
             let nhHtml = '<option value="">-- Tất cả Năm học --</option>';
             namHocs.forEach(nh => nhHtml += `<option value="${nh}">${nh}</option>`);
-            $('#adminMasterTkbNamHoc').html(nhHtml);
+            $('#adminMasterTkbNamHoc').html(nhHtml).val(prevNH || '');
 
             let hkHtml = '<option value="">-- Tất cả Học kỳ --</option>';
             hocKys.forEach(hk => hkHtml += `<option value="${hk}">${hk}</option>`);
-            $('#adminMasterTkbHocKy').html(hkHtml);
+            $('#adminMasterTkbHocKy').html(hkHtml).val(prevHK || '');
 
-            // Bắt đầu vẽ bảng sau khi tải xong Select Box
             renderAdminMasterTkbTable();
+            if (currentAdminMasterSubjectKey && adminMasterGroupedSubjects[currentAdminMasterSubjectKey] && !$('#adminMasterScreen2').hasClass('d-none')) {
+                openAdminMasterSubjectDetail(currentAdminMasterSubjectKey);
+            }
         }
     });
 }
+
+// MÀN HÌNH 1: GOM NHÓM THEO TÊN HỌC PHẦN GIỐNG BẢNG ĐỒNG BỘ
 window.renderAdminMasterTkbTable = function() {
     let data = window.cachedMasterTkb || [];
     let filterNH = $('#adminMasterTkbNamHoc').val();
     let filterHK = $('#adminMasterTkbHocKy').val();
+    let kw = ($('#adminMasterSearchInput').val() || '').toLowerCase().trim();
 
-    // Tiến hành lọc dữ liệu
     let filteredData = data.filter(c => {
         let matchNH = filterNH === "" || c.namHoc === filterNH;
         let matchHK = filterHK === "" || c.hocKy === filterHK;
-        return matchNH && matchHK;
+        let matchKw = kw === "" ||
+            String(c.mon || "").toLowerCase().includes(kw) ||
+            String(c.id || "").toLowerCase().includes(kw) ||
+            String(c.gv || "").toLowerCase().includes(kw);
+        return matchNH && matchHK && matchKw;
     });
 
-    let html = '';
-    if(filteredData.length === 0) {
-        html = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có học phần nào phù hợp điều kiện lọc.</td></tr>';
-    } else {
-        let groupedCourses = {};
-        
-        // Gom nhóm các lịch học theo Mã HP
-        filteredData.forEach(course => {
-            if (!groupedCourses[course.id]) {
-                groupedCourses[course.id] = { id: course.id, mon: course.mon, namHoc: course.namHoc, hocKy: course.hocKy, items: [] };
-            }
-            groupedCourses[course.id].items.push(course);
-        });
-
-        // Vẽ giao diện
-        for (let id in groupedCourses) {
-            let c = groupedCourses[id];
-            let rowSpan = c.items.length; 
-            
-            c.items.forEach((item, index) => {
-                let soTiet = parseInt(item.soTiet) || 1;
-                let tietBd = parseInt(item.tietBd) || 1;
-                let tietKt = tietBd + soTiet - 1;
-
-                html += `<tr>`;
-                if (index === 0) {
-                    html += `
-                    <td rowspan="${rowSpan}" class="text-center align-middle fw-bold text-secondary border-end">${c.id}</td>
-                    <td rowspan="${rowSpan}" class="align-middle fw-bold text-primary border-end">
-                        ${c.mon} <br>
-                        <small class="text-muted font-monospace fw-normal">${c.namHoc || ''} - ${c.hocKy || ''}</small>
-                    </td>`;
-                }
-                
-                html += `
-                <td class="text-center align-middle font-monospace bg-light">
-                    Thứ ${item.thu} <br><small class="text-muted">(Tiết ${tietBd} - ${tietKt})</small>
-                </td>
-                <td class="text-center align-middle bg-light">
-                    <b>${item.phong}</b> ${item.hinhThuc ? `<br><small class="text-muted">${item.hinhThuc}</small>` : ''}
-                </td>
-                <td class="text-center align-middle text-muted fw-bold bg-light">${item.gv || 'Đang cập nhật'}</td>`;
-                
-                if (index === 0) {
-                    html += `
-                    <td rowspan="${rowSpan}" class="text-center align-middle border-start border-end">
-                        <button class="btn btn-sm btn-outline-success fw-bold py-1 px-2" onclick="openAssignStudentModal('${c.id}')">
-                            <i class="fa-solid fa-user-plus"></i> Chỉ định
-                        </button>
-                    </td>`;
-                }
-                
-                html += `
-                <td class="text-center align-middle border-start">
-                    <div class="d-flex justify-content-center gap-1">
-                        <button class="btn btn-sm btn-warning" onclick="openEditMasterTkbModal(${item.rowIndex})" title="Sửa lịch này"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn btn-sm btn-danger" onclick="deleteMasterTkbRow(${item.rowIndex})" title="Xóa lịch này"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                </td>
-                </tr>`;
-            });
+    adminMasterGroupedSubjects = {};
+    filteredData.forEach(item => {
+        let subjectKey = typeof getBaseSubjectName === 'function' ? getBaseSubjectName(item.mon) : String(item.mon || "KHÁC").trim().toUpperCase();
+        if (!adminMasterGroupedSubjects[subjectKey]) {
+            adminMasterGroupedSubjects[subjectKey] = {
+                displayName: item.mon,
+                namHoc: item.namHoc,
+                hocKy: item.hocKy,
+                classes: {},
+                totalSessions: 0
+            };
         }
+        if (!adminMasterGroupedSubjects[subjectKey].classes[item.id]) {
+            adminMasterGroupedSubjects[subjectKey].classes[item.id] = [];
+        }
+        adminMasterGroupedSubjects[subjectKey].classes[item.id].push(item);
+        adminMasterGroupedSubjects[subjectKey].totalSessions++;
+    });
+
+    let keys = Object.keys(adminMasterGroupedSubjects);
+    if (keys.length === 0) {
+        $('#adminMasterSubjectsBody').html('<tr><td colspan="4" class="text-center text-muted py-4">Chưa có học phần nào phù hợp điều kiện lọc.</td></tr>');
+        return;
     }
-    $('#adminMasterTkbBody').html(html);
+
+    let html = '';
+    keys.forEach(key => {
+        let sub = adminMasterGroupedSubjects[key];
+        let classCount = Object.keys(sub.classes).length;
+        html += `
+        <tr style="cursor: pointer;" onclick="openAdminMasterSubjectDetail('${key.replace(/'/g, "\\'")}')">
+            <td class="text-start fw-bold text-primary align-middle" style="font-size: 15px; border-left: 4px solid #0f4c81;">
+                <i class="fa-solid fa-folder-open text-warning me-2"></i> ${sub.displayName}
+                <br><small class="text-muted fw-normal">${sub.namHoc || ''} ${sub.hocKy ? '- ' + sub.hocKy : ''}</small>
+            </td>
+            <td class="text-center align-middle"><span class="badge bg-secondary" style="font-size: 13px;">${classCount} lớp</span></td>
+            <td class="text-center align-middle"><span class="badge bg-info-subtle text-primary border">${sub.totalSessions} buổi</span></td>
+            <td class="text-center align-middle">
+                <button class="btn btn-sm btn-light border text-primary fw-bold">Quản lý lớp <i class="fa-solid fa-chevron-right ms-1"></i></button>
+            </td>
+        </tr>`;
+    });
+    $('#adminMasterSubjectsBody').html(html);
 };
 
-function openAddMasterTkbModal() {
+window.backToAdminMasterScreen1 = function() {
+    $('#adminMasterScreen2').addClass('d-none');
+    $('#adminMasterScreen1').removeClass('d-none');
+};
+
+// Hàm tìm cấu hình học kỳ linh hoạt (khớp cả "Học kỳ" lẫn "Học kì")
+function findMasterSemesterConfig(nh, hk) {
+    if (typeof globalConfigHK === 'undefined' || !globalConfigHK.length) return null;
+    const norm = s => String(s || '').trim().toLowerCase().replace(/kì/g, 'kỳ');
+    return globalConfigHK.find(item => norm(item[0]) === norm(nh) && norm(item[1]) === norm(hk)) || null;
+}
+
+// Tạo danh sách checkbox tuần cho 1 buổi học
+window.renderMasterSlotWeeks = function(slotId, presetData = null) {
+    let slotEl = $(`#${slotId}`);
+    if (!slotEl.length) return;
+
+    let nh = $('#mNamHoc').val().trim();
+    let hk = $('#mHocKy').val().trim();
+    let config = findMasterSemesterConfig(nh, hk);
+    let container = slotEl.find('.ms-weeks-container');
+
+    if (!config) {
+        container.html('<div class="text-muted small fst-italic"><i class="fa-solid fa-circle-info me-1"></i>Nhập đúng <b>Năm học</b> và <b>Học kỳ</b> ở trên để hiện danh sách chọn tuần.</div>');
+        return;
+    }
+
+    let sDateConf = parseDateString(config[2]);
+    let numAcademicWeeks = parseInt(config[3], 10);
+    let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
+    if (!sDateConf || !numAcademicWeeks) return;
+
+    let startMon = getMondayOfDate(sDateConf);
+    let acadWk = 1, calWk = 1;
+    let fmtShort = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+    // Nếu đang ở chế độ Sửa (có dữ liệu ngày cũ) -> tự động tick đúng các tuần cũ
+    let hasPreset = presetData && presetData.ngayBatDau && presetData.ngayKetThuc;
+    let pStart = hasPreset ? parseDateString(presetData.ngayBatDau) : null;
+    let pEnd = hasPreset ? parseDateString(presetData.ngayKetThuc) : null;
+    let pExceptions = hasPreset ? String(presetData.ngayNgoaiLe || '').split(',').map(x => x.trim()).filter(Boolean) : [];
+    let presetThuList = hasPreset
+        ? String(presetData.thu || '2').split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8)
+        : [2];
+    if (presetThuList.length === 0) presetThuList = [2];
+
+    let html = '';
+    while (acadWk <= numAcademicWeeks && calWk <= 52) {
+        let m = new Date(startMon); m.setDate(m.getDate() + ((calWk - 1) * 7));
+        let s = new Date(m); s.setDate(s.getDate() + 6);
+        let isBreak = breakWeeks.includes(calWk);
+
+        let isChecked = false;
+        if (hasPreset && pStart && pEnd) {
+            isChecked = presetThuList.some(thu => {
+                let d = new Date(m);
+                d.setDate(d.getDate() + (thu - 2));
+                return d >= pStart && d <= pEnd && !pExceptions.includes(formatDateDDMMYYYY(d));
+            });
+        } else {
+            // Thêm mới: mặc định tick tất cả tuần học bình thường, bỏ qua tuần nghỉ lễ
+            isChecked = !isBreak;
+        }
+
+        let cbId = `${slotId}_wk_${calWk}`;
+        if (isBreak) {
+            html += `
+            <div class="form-check form-check-inline border bg-white px-2 py-1 rounded m-0" style="border-color: #fca5a5 !important; font-size: 12.5px;">
+                <input class="form-check-input ms-week-cb is-break" type="checkbox" value="${m.getTime()}" id="${cbId}" ${isChecked ? 'checked' : ''} onchange="syncMasterSlotDatesFromWeeks('${slotId}')" style="cursor: pointer; border-color: #ef4444;">
+                <label class="form-check-label text-danger fw-bold" for="${cbId}" style="cursor: pointer;">Nghỉ lễ (${fmtShort(m)}-${fmtShort(s)})</label>
+            </div>`;
+        } else {
+            html += `
+            <div class="form-check form-check-inline border bg-white px-2 py-1 rounded m-0" style="font-size: 12.5px;">
+                <input class="form-check-input ms-week-cb is-normal" type="checkbox" value="${m.getTime()}" id="${cbId}" ${isChecked ? 'checked' : ''} onchange="syncMasterSlotDatesFromWeeks('${slotId}')" style="cursor: pointer;">
+                <label class="form-check-label text-dark fw-semibold" for="${cbId}" style="cursor: pointer;">T${acadWk} <small class="text-muted">(${fmtShort(m)}-${fmtShort(s)})</small></label>
+            </div>`;
+            acadWk++;
+        }
+        calWk++;
+    }
+
+    container.html(html);
+    if (!hasPreset) {
+        syncMasterSlotDatesFromWeeks(slotId);
+    }
+};
+
+// Tự động tính Ngày BĐ, Ngày KT và Ngày ngoại lệ mỗi khi tick/bỏ tick tuần hoặc đổi Thứ
+window.syncMasterSlotDatesFromWeeks = function(slotId) {
+    let slotEl = $(`#${slotId}`);
+    if (!slotEl.length) return;
+
+    let thuRaw = slotEl.find('.ms-thu').val().trim();
+    let thuList = thuRaw.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
+    if (thuList.length === 0) thuList = [2]; // Tạm tính theo Thứ 2 nếu Admin chưa nhập Thứ
+
+    let checkedWeekMs = [];
+    slotEl.find('.ms-week-cb:checked').each(function() {
+        checkedWeekMs.push(parseInt($(this).val(), 10));
+    });
+
+    if (checkedWeekMs.length === 0) {
+        slotEl.find('.ms-ngaybd, .ms-ngaykt, .ms-ngoaile').val('');
+        return;
+    }
+
+    checkedWeekMs.sort((a, b) => a - b);
+    let selectedDates = [];
+    checkedWeekMs.forEach(weekStartMs => {
+        thuList.forEach(thu => {
+            let d = new Date(weekStartMs);
+            d.setDate(d.getDate() + (thu - 2));
+            selectedDates.push(d);
+        });
+    });
+
+    selectedDates.sort((a, b) => a.getTime() - b.getTime());
+    let firstDate = selectedDates[0];
+    let lastDate = selectedDates[selectedDates.length - 1];
+
+    let selectedStrSet = new Set(selectedDates.map(d => formatDateDDMMYYYY(d)));
+    let exceptions = [];
+
+    let curWeek = new Date(checkedWeekMs[0]);
+    let endWeek = new Date(checkedWeekMs[checkedWeekMs.length - 1]);
+    while (curWeek <= endWeek) {
+        thuList.forEach(thu => {
+            let d = new Date(curWeek);
+            d.setDate(d.getDate() + (thu - 2));
+            if (d >= firstDate && d <= lastDate) {
+                let dStr = formatDateDDMMYYYY(d);
+                if (!selectedStrSet.has(dStr) && !exceptions.includes(dStr)) {
+                    exceptions.push(dStr);
+                }
+            }
+        });
+        curWeek.setDate(curWeek.getDate() + 7);
+    }
+
+    slotEl.find('.ms-ngaybd').val(formatDateDDMMYYYY(firstDate));
+    slotEl.find('.ms-ngaykt').val(formatDateDDMMYYYY(lastDate));
+    slotEl.find('.ms-ngoaile').val(exceptions.join(', '));
+};
+
+// Chọn / Bỏ chọn tất cả tuần học bình thường trong 1 buổi
+window.toggleAllMasterSlotWeeks = function(slotId) {
+    let normalCbs = $(`#${slotId} .ms-week-cb.is-normal`);
+    let allChecked = normalCbs.filter(':checked').length === normalCbs.length;
+    normalCbs.prop('checked', !allChecked);
+    syncMasterSlotDatesFromWeeks(slotId);
+};
+
+// Khi Admin đổi Năm học hoặc Học kỳ trên form -> tự cập nhật lại danh sách tuần của tất cả các buổi
+$(document).on('change input', '#mNamHoc, #mHocKy', function() {
+    $('.master-session-slot').each(function() {
+        renderMasterSlotWeeks($(this).attr('id'), null);
+    });
+});
+
+// TẠO KHUNG 1 BUỔI HỌC (CÓ CHỌN TUẦN TỰ ĐỘNG ĐIỀN NGÀY)
+window.addMasterSessionSlot = function(data = null, isSingleEdit = false) {
+    let slotId = 'mslot_' + Math.random().toString(36).substr(2, 9);
+    let removeBtn = isSingleEdit ? '' : `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 fw-bold" onclick="$('#${slotId}').remove()"><i class="fa-solid fa-xmark"></i> Xóa buổi</button>`;
+
+    let html = `
+    <div class="p-3 bg-light border rounded master-session-slot" id="${slotId}">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-primary">Buổi học</span>
+            ${removeBtn}
+        </div>
+        <div class="row g-2">
+            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Thứ (2-8) *</label><input type="text" class="form-control form-control-sm ms-thu" placeholder="VD: 2, 4" value="${data ? (data.thu || '') : ''}" oninput="syncMasterSlotDatesFromWeeks('${slotId}')"></div>
+            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Tiết BĐ</label><input type="number" class="form-control form-control-sm ms-tietbd" value="${data ? (data.tietBd || '') : ''}"></div>
+            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Số tiết</label><input type="number" class="form-control form-control-sm ms-sotiet" value="${data ? (data.soTiet || 3) : 3}"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Giờ học</label><input type="text" class="form-control form-control-sm ms-thoigian" placeholder="13:00-15:30" value="${data ? (data.thoiGian || '') : ''}"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Phòng</label><input type="text" class="form-control form-control-sm ms-phong" placeholder="VD: B.112" value="${data ? (data.phong || '') : ''}"></div>
+            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Cơ sở / Hình thức</label><input type="text" class="form-control form-control-sm ms-hinhthuc" placeholder="VD: ADV, LVS..." value="${data ? (data.hinhThuc || '') : ''}"></div>
+            <div class="col-md-1"><label class="form-label small fw-bold mb-1">Màu</label><input type="color" class="form-control form-control-color form-control-sm w-100 ms-color" value="${data ? (data.color || '#e0f2fe') : '#e0f2fe'}"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Ngày BĐ (Tự động)</label><input type="text" class="form-control form-control-sm ms-ngaybd bg-white" placeholder="DD/MM/YYYY" value="${data ? (data.ngayBatDau || '') : ''}"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Ngày KT (Tự động)</label><input type="text" class="form-control form-control-sm ms-ngaykt bg-white" placeholder="DD/MM/YYYY" value="${data ? (data.ngayKetThuc || '') : ''}"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold mb-1 text-danger">Ngày ngoại lệ (Tự động)</label><input type="text" class="form-control form-control-sm ms-ngoaile bg-white" placeholder="DD/MM/YYYY, ..." value="${data ? (data.ngayNgoaiLe || '') : ''}"></div>
+<div class="col-12">
+                <label class="form-label small fw-bold mb-1 text-secondary"><i class="fa-regular fa-note-sticky me-1"></i>Ghi chú buổi học (Cột P)</label>
+                <input type="text" class="form-control form-control-sm ms-ghichu bg-white" placeholder="VD: Học phòng máy, Lớp chất lượng cao..." value="${data ? (data.ghiChu || '') : ''}">
+            </div>
+            <!-- KHUNG CHỌN TUẦN -->
+            <div class="col-12 mt-2">
+                <div class="p-2 bg-white border border-primary-subtle rounded">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-primary"><i class="fa-solid fa-calendar-week me-1"></i>Tick chọn tuần học (tự cập nhật Ngày BĐ / KT / Ngoại lệ):</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" style="font-size: 11.5px;" onclick="toggleAllMasterSlotWeeks('${slotId}')">Chọn / Bỏ chọn tất cả</button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 ms-weeks-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    $('#masterSessionsContainer').append(html);
+    renderMasterSlotWeeks(slotId, data);
+};
+// Tự động cập nhật mã màu của đúng buổi đó khi Admin gõ tên Cơ sở
+$(document).on('input', '.ms-hinhthuc', function() {
+    let slotEl = $(this).closest('.master-session-slot');
+    let text = $(this).val() || '';
+    if (typeof detectSmartTkbColor === 'function') {
+        let matchedColor = detectSmartTkbColor(text);
+        if (matchedColor) {
+            slotEl.find('.ms-color').val(matchedColor);
+        }
+    }
+});
+
+
+window.pendingMasterEdits = [];
+
+function updatePendingMasterUI() {
+    let count = window.pendingMasterEdits.length;
+    $('#pendingMasterCount').text(count);
+    $('#btnOpenPendingMasterModal').toggleClass('d-none', count === 0);
+}
+
+window.openAdminMasterSubjectDetail = function(subjectKey) {
+    currentAdminMasterSubjectKey = subjectKey;
+    let sub = adminMasterGroupedSubjects[subjectKey];
+    if (!sub) return;
+
+    $('#adminMasterDetailSubjectName').html(`<i class="fa-solid fa-book-open me-2"></i> ${sub.displayName}`);
+
+    const getLoaiBadge = (loai) => {
+        let l = String(loai || '').trim().toUpperCase();
+        if (!l) return '<span class="badge bg-light text-muted border">Chưa phân loại</span>';
+        if (l.includes('GDQP')) return `<span class="badge bg-success">${l}</span>`;
+        if (l.includes('NKH')) return `<span class="badge bg-warning text-dark">${l}</span>`;
+        if (l.includes('TC')) return `<span class="badge bg-info text-dark">${l}</span>`;
+        return `<span class="badge bg-primary">${l}</span>`;
+    };
+
+    let html = '';
+    for (let classId in sub.classes) {
+        let items = sub.classes[classId];
+        let rowSpan = items.length;
+
+        items.forEach((item, idx) => {
+            let pendingItem = window.pendingMasterEdits.find(p => p.rowIndex === item.rowIndex);
+            let viewData = pendingItem || item;
+            let rowBg = pendingItem ? 'background-color: #fffbeb;' : '';
+            let pendingBadge = pendingItem ? `<div class="mt-1"><span class="badge bg-warning text-dark"><i class="fa-solid fa-clock me-1"></i>Chờ lưu</span></div>` : '';
+
+            let tietBd = parseInt(viewData.tietBd) || 0;
+            let soTiet = parseInt(viewData.soTiet) || 1;
+            let thuLabel = parseInt(viewData.thu) === 8 ? 'Chủ nhật' : `Thứ ${viewData.thu}`;
+            let tietStr = tietBd > 0 ? `${thuLabel} • Tiết ${tietBd}-${tietBd + soTiet - 1}` : 'VLE';
+            let dateStr = (viewData.ngayBatDau && viewData.ngayKetThuc)
+                ? `<span class="fw-semibold text-dark">${viewData.ngayBatDau}</span><br><small class="text-muted">đến ${viewData.ngayKetThuc}</small>`
+                : (viewData.ngayBatDau || '-');
+            let ngoaiLeHtml = viewData.ngayNgoaiLe ? `<div class="mt-1"><small class="text-danger fw-bold"><i class="fa-solid fa-calendar-xmark me-1"></i>Nghỉ: ${viewData.ngayNgoaiLe}</small></div>` : '';
+            let ghiChuHtml = viewData.ghiChu ? `<div class="small text-secondary mt-1">${viewData.ghiChu}</div>` : '';
+
+            html += `<tr style="${rowBg}">`;
+
+            if (idx === 0) {
+                html += `
+                <td rowspan="${rowSpan}" class="text-center align-middle border-end bg-white">
+                    <span class="badge bg-light text-primary border border-primary-subtle font-monospace fs-6 px-2 py-1">${classId}</span>
+                </td>`;
+            }
+
+            html += `
+                <td class="text-center align-middle">
+                    <span class="fw-bold text-dark">${tietStr}</span>
+                    ${viewData.thoiGian ? `<br><small class="text-primary fw-semibold">${viewData.thoiGian}</small>` : ''}
+                    ${pendingBadge}
+                </td>
+                <td class="text-center align-middle">
+                    <span class="fw-bold text-dark">${viewData.phong || '-'}</span>
+                    ${viewData.hinhThuc ? `<br><small class="text-muted">${viewData.hinhThuc}</small>` : ''}
+                </td>
+                <td class="text-center align-middle" style="font-size: 13px;">${dateStr}${ngoaiLeHtml}</td>
+                <td class="text-center align-middle fw-semibold text-warning-emphasis">${viewData.gv || '-'}</td>
+                <td class="text-center align-middle">
+                    ${getLoaiBadge(viewData.loaiDK)}
+                    ${ghiChuHtml}
+                </td>`;
+
+            if (idx === 0) {
+                html += `
+                <td rowspan="${rowSpan}" class="text-center align-middle border-start border-end bg-white">
+                    <button class="btn btn-sm btn-outline-success fw-bold py-1 px-2 shadow-sm" onclick="openAssignStudentModal('${classId}')" title="Chỉ định sinh viên">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </button>
+                </td>`;
+            }
+
+            html += `
+                <td class="text-center align-middle">
+                    <div class="d-flex justify-content-center gap-1">
+                        <button class="btn btn-sm btn-warning shadow-sm" onclick="openEditMasterTkbModal(${item.rowIndex})" title="Sửa buổi này"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn btn-sm btn-danger shadow-sm" onclick="deleteMasterTkbRow(${item.rowIndex})" title="Xóa buổi này"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+    }
+
+    $('#adminMasterClassesBody').html(html);
+    $('#adminMasterScreen1').addClass('d-none');
+    $('#adminMasterScreen2').removeClass('d-none');
+};
+function openAddMasterTkbModal(prefillCurrentSubject = false) {
     currentEditMasterRowIndex = -1;
     $('#masterTkbFormModal input:not([type="color"])').val('');
     $('#mId').prop('readonly', false);
-    $('#masterTkbModalTitle').text('Thêm Học phần MasterTKB mới');
+    $('#mColor').val('#e0f2fe');
+    $('#mEffectiveDateGroup').addClass('d-none');
+    $('#btnAddMasterSessionRow').removeClass('d-none');
+    $('#btnQueueMasterEdit').addClass('d-none');
+$('#mLoaiDK').val('KH-BB');
+    if (prefillCurrentSubject && currentAdminMasterSubjectKey && adminMasterGroupedSubjects[currentAdminMasterSubjectKey]) {
+        let sub = adminMasterGroupedSubjects[currentAdminMasterSubjectKey];
+        $('#mMon').val(sub.displayName || '');
+        $('#mNamHoc').val(sub.namHoc || '');
+        $('#mHocKy').val(sub.hocKy || '');
+    }
+// Nếu chưa có Năm học / Học kỳ -> tự lấy từ bộ lọc đang chọn để hiện ngay danh sách tuần
+    if (!$('#mNamHoc').val()) $('#mNamHoc').val($('#adminMasterTkbNamHoc').val() || $('#namHocSelect').val() || '');
+    if (!$('#mHocKy').val()) $('#mHocKy').val($('#adminMasterTkbHocKy').val() || $('#hocKySelect').val() || '');
+    $('#masterSessionsContainer').html('');
+    addMasterSessionSlot(null, false);
+    $('#masterTkbModalTitle').text('Thêm Học phần MasterTKB (Hỗ trợ nhiều buổi)');
     $('#masterTkbFormModal').modal('show');
 }
 
 function openEditMasterTkbModal(rowIndex) {
-    // Sửa trực tiếp dòng dựa trên rowIndex
-    let c = window.cachedMasterTkb.find(item => item.rowIndex === rowIndex);
-    if(!c) return;
-    
+    // Nếu buổi này đã nằm trong danh sách chờ -> nạp dữ liệu mới nhất trong danh sách chờ
+    let pending = window.pendingMasterEdits.find(item => item.rowIndex === rowIndex);
+    let c = pending || (window.cachedMasterTkb || []).find(item => item.rowIndex === rowIndex);
+    if (!c) return;
+
     currentEditMasterRowIndex = rowIndex;
-    $('#mId').val(c.id).prop('readonly', true); // Khóa Mã HP không cho sửa để tránh mất liên kết
-    $('#mMon').val(c.mon); $('#mThu').val(c.thu); $('#mTietBd').val(c.tietBd); $('#mSoTiet').val(c.soTiet);
-    $('#mPhong').val(c.phong); $('#mThoiGian').val(c.thoiGian); $('#mHinhThuc').val(c.hinhThuc); $('#mGv').val(c.gv);
-    $('#mNamHoc').val(c.namHoc); $('#mHocKy').val(c.hocKy); $('#mNgayBD').val(c.ngayBatDau); $('#mNgayKT').val(c.ngayKetThuc);
-    $('#mNgoaiLe').val(c.ngayNgoaiLe); $('#mColor').val(c.color || '#e0f2fe');
-    
-    $('#masterTkbModalTitle').text('Chỉnh sửa Lịch MasterTKB');
+
+    $('#mId').val(c.id).prop('readonly', true);
+    $('#mMon').val(c.mon);
+    $('#mNamHoc').val(c.namHoc);
+    $('#mHocKy').val(c.hocKy);
+    $('#mGv').val(c.gv);
+    $('#mColor').val(c.color || '#e0f2fe');
+$('#mLoaiDK').val(c.loaiDK || 'KH-BB');
+    $('#btnAddMasterSessionRow').addClass('d-none');
+    $('#btnQueueMasterEdit').removeClass('d-none');
+    $('#masterSessionsContainer').html('');
+    addMasterSessionSlot(c, true);
+
+    let today = new Date();
+    let todayStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+    $('#mEffectiveDate').val(c.effectiveDate || todayStr);
+    $('#mEffectiveDateGroup').removeClass('d-none');
+
+    $('#masterTkbModalTitle').text('Chỉnh sửa Buổi học MasterTKB');
     $('#masterTkbFormModal').modal('show');
 }
 
-function saveMasterTkbForm() {
-    let isEdit = currentEditMasterRowIndex !== -1;
-    let payload = {
-        action: isEdit ? "editMasterTkb" : "addMasterTkb",
+// ĐỌC DỮ LIỆU 1 BUỔI ĐANG SỬA TRÊN FORM
+function collectSingleMasterEditPayload() {
+    let id = $('#mId').val().trim();
+    let mon = $('#mMon').val().trim();
+    if (!id || !mon) { alert("Vui lòng nhập Mã lớp HP và Tên học phần!"); return null; }
+
+    let slot = $('.master-session-slot').first();
+    return {
         rowIndex: currentEditMasterRowIndex,
-        id: $('#mId').val().trim(), mon: $('#mMon').val().trim(), thu: $('#mThu').val(),
-        tietBd: $('#mTietBd').val(), soTiet: $('#mSoTiet').val(), phong: $('#mPhong').val().trim(),
-        thoiGian: $('#mThoiGian').val().trim(), hinhThuc: $('#mHinhThuc').val().trim(), gv: $('#mGv').val().trim(),
-        namHoc: $('#mNamHoc').val().trim(), hocKy: $('#mHocKy').val().trim(), ngayBatDau: $('#mNgayBD').val().trim(),
-        ngayKetThuc: $('#mNgayKT').val().trim(), ngayNgoaiLe: $('#mNgoaiLe').val().trim(), color: $('#mColor').val()
+        id: id,
+        mon: mon,
+        namHoc: $('#mNamHoc').val().trim(),
+        hocKy: $('#mHocKy').val().trim(),
+        gv: $('#mGv').val().trim(),
+       color: slot.find('.ms-color').val() || '#e0f2fe',
+        thu: slot.find('.ms-thu').val().trim(),
+        tietBd: slot.find('.ms-tietbd').val(),
+        soTiet: slot.find('.ms-sotiet').val(),
+        thoiGian: slot.find('.ms-thoigian').val().trim(),
+        phong: slot.find('.ms-phong').val().trim(),
+        hinhThuc: slot.find('.ms-hinhthuc').val().trim(),
+        ngayBatDau: slot.find('.ms-ngaybd').val().trim(),
+        ngayKetThuc: slot.find('.ms-ngaykt').val().trim(),
+        ngayNgoaiLe: slot.find('.ms-ngoaile').val().trim(),
+        effectiveDate: $('#mEffectiveDate').val().trim(),
+ghiChu: slot.find('.ms-ghichu').val().trim(),
+loaiDK: $('#mLoaiDK').val() || ''
     };
-    if(!payload.id || !payload.mon) { alert("Vui lòng nhập Mã và Tên môn!"); return; }
-    
-    postToGAS(payload, function(res) {
+}
+
+// ĐẨY BUỔI VỪA SỬA VÀO DANH SÁCH CHỜ
+window.addMasterEditToQueue = function() {
+    let payload = collectSingleMasterEditPayload();
+    if (!payload) return;
+
+    let existIdx = window.pendingMasterEdits.findIndex(p => p.rowIndex === payload.rowIndex);
+    if (existIdx !== -1) {
+        window.pendingMasterEdits[existIdx] = payload;
+    } else {
+        window.pendingMasterEdits.push(payload);
+    }
+
+    updatePendingMasterUI();
+    $('#masterTkbFormModal').modal('hide');
+    if (currentAdminMasterSubjectKey && !$('#adminMasterScreen2').hasClass('d-none')) {
+        openAdminMasterSubjectDetail(currentAdminMasterSubjectKey);
+    }
+    alert(`Đã thêm buổi học lớp ${payload.id} vào danh sách chờ lưu!`);
+};
+
+// MỞ & RENDER DANH SÁCH CHỜ LƯU
+window.openPendingMasterEditsModal = function() {
+    let tbody = $('#pendingMasterEditsBody');
+    if (window.pendingMasterEdits.length === 0) {
+        tbody.html('<tr><td colspan="6" class="text-muted py-4">Chưa có thay đổi nào trong danh sách chờ.</td></tr>');
+    } else {
+        let html = '';
+        window.pendingMasterEdits.forEach((p, idx) => {
+            let tietBd = parseInt(p.tietBd) || 0;
+            let soTiet = parseInt(p.soTiet) || 1;
+            let tietStr = tietBd > 0 ? `Thứ ${p.thu} (Tiết ${tietBd}-${tietBd + soTiet - 1})` : 'VLE';
+
+            html += `
+            <tr>
+                <td class="fw-bold text-secondary">${p.id}</td>
+                <td class="text-start fw-bold text-primary">${p.mon}</td>
+                <td><span class="fw-bold">${tietStr}</span>${p.thoiGian ? `<br><small class="text-muted">${p.thoiGian}</small>` : ''}</td>
+                <td><b>${p.phong || '-'}</b> / ${p.hinhThuc || '-'}<br><small class="text-warning-emphasis fw-bold">GV: ${p.gv || '-'}</small></td>
+                <td><span class="badge bg-primary-subtle text-primary border">${p.effectiveDate || 'Hôm nay'}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-warning fw-bold me-1" onclick="$('#pendingMasterEditsModal').modal('hide'); setTimeout(() => openEditMasterTkbModal(${p.rowIndex}), 300);" title="Sửa lại"><i class="fa-solid fa-pen"></i></button>
+                    <button class="btn btn-sm btn-outline-danger fw-bold" onclick="removePendingMasterEdit(${idx})" title="Bỏ khỏi hàng chờ"><i class="fa-solid fa-trash"></i></button>
+                </td>
+            </tr>`;
+        });
+        tbody.html(html);
+    }
+    $('#pendingMasterEditsModal').modal('show');
+};
+
+window.removePendingMasterEdit = function(idx) {
+    window.pendingMasterEdits.splice(idx, 1);
+    updatePendingMasterUI();
+    openPendingMasterEditsModal();
+    if (currentAdminMasterSubjectKey && !$('#adminMasterScreen2').hasClass('d-none')) {
+        openAdminMasterSubjectDetail(currentAdminMasterSubjectKey);
+    }
+};
+
+window.clearPendingMasterEdits = function() {
+    if (window.pendingMasterEdits.length === 0) return;
+    if (!confirm("Xóa toàn bộ các thay đổi đang nằm trong danh sách chờ?")) return;
+    window.pendingMasterEdits = [];
+    updatePendingMasterUI();
+    $('#pendingMasterEditsModal').modal('hide');
+    if (currentAdminMasterSubjectKey && !$('#adminMasterScreen2').hasClass('d-none')) {
+        openAdminMasterSubjectDetail(currentAdminMasterSubjectKey);
+    }
+};
+
+// GỬI LƯU TOÀN BỘ DANH SÁCH CHỜ LÊN SERVER (KÈM LOADING TOÀN TRANG)
+window.submitPendingMasterEdits = function() {
+    if (window.pendingMasterEdits.length === 0) { alert("Danh sách chờ đang trống!"); return; }
+
+    let total = window.pendingMasterEdits.length;
+    $('#pendingMasterEditsModal').modal('hide');
+    if (typeof showSystemSyncFullLoader === 'function') {
+        showSystemSyncFullLoader(`Đang cập nhật ${total} buổi học & đồng bộ TKB sinh viên...`, 8);
+    }
+
+    postToGAS({ action: "bulkEditMasterTkbQueue", updates: window.pendingMasterEdits }, function(res) {
+        window.pendingMasterEdits = [];
+        updatePendingMasterUI();
+        if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert(res);
+        fetchAdminMasterTkb();
+    }, function() {
+        if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
+        alert("Lỗi kết nối máy chủ khi lưu hàng loạt!");
+    });
+};
+
+// LƯU NGAY (THÊM MỚI NHIỀU BUỔI HOẶC SỬA 1 BUỔI) — KÈM LOADING TOÀN TRANG
+function saveMasterTkbForm() {
+    if (currentEditMasterRowIndex !== -1) {
+        let payload = collectSingleMasterEditPayload();
+        if (!payload) return;
+        payload.action = "editMasterTkb";
+
         $('#masterTkbFormModal').modal('hide');
-        fetchAdminMasterTkb();
-    });
+        if (typeof showSystemSyncFullLoader === 'function') {
+            showSystemSyncFullLoader(`Đang cập nhật buổi học lớp ${payload.id} & đồng bộ SV...`, 6);
+        }
+
+        postToGAS(payload, function(res) {
+            window.pendingMasterEdits = window.pendingMasterEdits.filter(p => p.rowIndex !== payload.rowIndex);
+            updatePendingMasterUI();
+            if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
+            alert(res);
+            fetchAdminMasterTkb();
+        }, function() {
+            if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
+            alert("Lỗi kết nối máy chủ!");
+        });
+    } else {
+        let id = $('#mId').val().trim();
+        let mon = $('#mMon').val().trim();
+        if (!id || !mon) { alert("Vui lòng nhập Mã lớp HP và Tên học phần!"); return; }
+
+        let common = {
+            id: id, mon: mon,
+            namHoc: $('#mNamHoc').val().trim(),
+            hocKy: $('#mHocKy').val().trim(),
+            gv: $('#mGv').val().trim(),
+           		loaiDK: $('#mLoaiDK').val() || ''
+        };
+
+        let sessions = [];
+        $('.master-session-slot').each(function() {
+            let thuRaw = $(this).find('.ms-thu').val().trim();
+            let thuList = thuRaw ? thuRaw.split(',').map(x => x.trim()).filter(Boolean) : [''];
+            let baseSlot = Object.assign({
+                tietBd: $(this).find('.ms-tietbd').val(),
+                soTiet: $(this).find('.ms-sotiet').val(),
+                thoiGian: $(this).find('.ms-thoigian').val().trim(),
+                phong: $(this).find('.ms-phong').val().trim(),
+                hinhThuc: $(this).find('.ms-hinhthuc').val().trim(),
+                ngayBatDau: $(this).find('.ms-ngaybd').val().trim(),
+                ngayKetThuc: $(this).find('.ms-ngaykt').val().trim(),
+                ngayNgoaiLe: $(this).find('.ms-ngoaile').val().trim(),
+		ghiChu: $(this).find('.ms-ghichu').val().trim(),
+color: $(this).find('.ms-color').val() || '#e0f2fe'
+            }, common);
+            thuList.forEach(t => sessions.push(Object.assign({ thu: t }, baseSlot)));
+        });
+
+        if (sessions.length === 0) { alert("Vui lòng thêm ít nhất 1 buổi học!"); return; }
+
+        $('#masterTkbFormModal').modal('hide');
+        if (typeof showSystemSyncFullLoader === 'function') {
+            showSystemSyncFullLoader(`Đang thêm ${sessions.length} buổi học vào MasterTKB...`, 6);
+        }
+
+        postToGAS({ action: "bulkAddMasterTkb", sessions: sessions }, function(res) {
+            if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
+            alert(res);
+            fetchAdminMasterTkb();
+        }, function() {
+            if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
+            alert("Lỗi kết nối máy chủ!");
+        });
+    }
 }
 
+// XÓA 1 BUỔI HỌC — KÈM LOADING TOÀN TRANG
 function deleteMasterTkbRow(rowIndex) {
-    if(!confirm(`Bạn có chắc chắn muốn xóa lịch học này khỏi hệ thống? (Thao tác này chỉ xóa phiên lịch học hiện tại, không xóa toàn bộ lớp)`)) return;
+    if (!confirm("Bạn có chắc chắn muốn xóa buổi học này khỏi hệ thống?")) return;
+
+    if (typeof showSystemSyncFullLoader === 'function') {
+        showSystemSyncFullLoader("Đang xóa buổi học khỏi MasterTKB...", 5);
+    }
+
     postToGAS({ action: "deleteMasterTkb", rowIndex: rowIndex }, function(res) {
+        window.pendingMasterEdits = window.pendingMasterEdits.filter(p => p.rowIndex !== rowIndex);
+        updatePendingMasterUI();
+        if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert(res);
         fetchAdminMasterTkb();
+    }, function() {
+        if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
+        alert("Lỗi kết nối máy chủ!");
     });
 }
-// Bật cấu hình chống lưu Cache cục bộ. Điều này đảm bảo sau khi bạn thả chuột,
-// dữ liệu bảng sẽ được tải lại mới hoàn toàn từ Google Sheets, không bị "kẹt" lại giao diện cũ.
-$.ajaxSetup({ cache: false });
 
+$.ajaxSetup({ cache: false });
 let dragSourceIndex = -1;
 
-// Cập nhật lại các hàm handleDrag và handleDrop (Khoảng dòng 914)
 window.handleDragStart = function(e, index) {
     if (!window.isAdminActionsEnabled) {
         e.preventDefault();
@@ -4436,13 +4956,6 @@ window.handleDragStart = function(e, index) {
     setTimeout(() => {
         $(e.target).closest('.drag-handle-row').css('opacity', '0.4');
     }, 0);
-};
-
-window.handleDragOver = function(e) {
-    if (!window.isAdminActionsEnabled) return true;
-    e.preventDefault(); 
-    e.dataTransfer.dropEffect = 'move';
-    return false;
 };
 
 window.handleDragEnter = function(e) {

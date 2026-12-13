@@ -4093,60 +4093,6 @@ function syncToStudentCalendar(token) {
   console.log("Đã lấy được token của SV, đang tiến hành đồng bộ...");
 }
 
-function saveMasterTkbForm() {
-    let isEdit = currentEditMasterRowIndex !== -1;
-    let thuRaw = $('#mThu').val().toString().trim();
-    let thuArray = thuRaw.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x) && x >= 2 && x <= 8);
-    
-    if (thuArray.length === 0) { alert("Vui lòng nhập Thứ hợp lệ (2-8)!"); return; }
-
-    if (isEdit) {
-        // CHẾ ĐỘ SỬA: Chỉ lấy số Thứ đầu tiên
-        let payload = {
-            action: "editMasterTkb",
-            rowIndex: currentEditMasterRowIndex,
-            id: $('#mId').val().trim(), mon: $('#mMon').val().trim(), thu: thuArray[0],
-            tietBd: $('#mTietBd').val(), soTiet: $('#mSoTiet').val(), phong: $('#mPhong').val().trim(),
-            thoiGian: $('#mThoiGian').val().trim(), hinhThuc: $('#mHinhThuc').val().trim(), gv: $('#mGv').val().trim(),
-            namHoc: $('#mNamHoc').val().trim(), hocKy: $('#mHocKy').val().trim(), ngayBatDau: $('#mNgayBD').val().trim(),
-            ngayKetThuc: $('#mNgayKT').val().trim(), ngayNgoaiLe: $('#mNgoaiLe').val().trim(), color: $('#mColor').val()
-        };
-        if(!payload.id || !payload.mon) { alert("Vui lòng nhập Mã và Tên môn!"); return; }
-        postToGAS(payload, function(res) {
-            alert(res);
-            $('#masterTkbFormModal').modal('hide');
-            fetchAdminMasterTkb();
-        });
-    } else {
-        // CHẾ ĐỘ THÊM: Tạo vòng lặp thêm nhiều lịch học MasterTKB cùng lúc
-        if(!$('#mId').val().trim() || !$('#mMon').val().trim()) { alert("Vui lòng nhập Mã và Tên môn!"); return; }
-        
-        let count = 0;
-        let total = thuArray.length;
-        
-        for (let thu of thuArray) {
-            let payload = {
-                action: "addMasterTkb",
-                rowIndex: currentEditMasterRowIndex,
-                id: $('#mId').val().trim(), mon: $('#mMon').val().trim(), thu: thu,
-                tietBd: $('#mTietBd').val(), soTiet: $('#mSoTiet').val(), phong: $('#mPhong').val().trim(),
-                thoiGian: $('#mThoiGian').val().trim(), hinhThuc: $('#mHinhThuc').val().trim(), gv: $('#mGv').val().trim(),
-                namHoc: $('#mNamHoc').val().trim(), hocKy: $('#mHocKy').val().trim(), ngayBatDau: $('#mNgayBD').val().trim(),
-                ngayKetThuc: $('#mNgayKT').val().trim(), ngayNgoaiLe: $('#mNgoaiLe').val().trim(), color: $('#mColor').val()
-            };
-            
-            postToGAS(payload, function(res) {
-                count++;
-                if (count === total) {
-                    alert("Đã thêm " + count + " lịch học MasterTKB thành công!");
-                    $('#masterTkbFormModal').modal('hide');
-                    fetchAdminMasterTkb();
-                }
-            });
-        }
-    }
-}
-
 window.autoFillThoiGian = function() {
     // Bộ từ điển ánh xạ thời gian theo tiết của trường
     const timeMapping = {
