@@ -1,4 +1,4 @@
- const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyt_LeOgRyp85Xg7-_ugZyzsMQoPL8d6lGslmruSNj1z6RvUCTnsDwI07h_yzO3Mwdw/exec'; 
+ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzhUkviug5FQqvcal5v0XraqRLZXR6kaL2mELLitM08lGVD8-INUnvN1k9Ms0WwaXss/exec'; 
 
      let isAdmin = false;
         let currentSheetName = "";
