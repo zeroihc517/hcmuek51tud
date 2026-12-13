@@ -4587,7 +4587,7 @@ window.openCreateGroupStudyModal = function() {
         $('#gsMon, #gsThu, #gsTietBd, #gsThoiGian, #gsHinhThuc, #gsPhong, #gsNgayBD, #gsNgayKT, #gsNgoaiLe, #gsNote, #gsLink, #gsGV').val('');
         $('#gsSoTiet').val(3);
         $('#gsSlot').val(5);
-        $('#gsColor').val('#fef9c3'); // Màu vàng mặc định giống NTD.Phú Thọ
+        pickGsPresetColor('#fef9c3'); // Màu vàng mặc định giống NTD.Phú Thọ
         $('#createGroupStudyModal').find('.modal-title').html('<i class="fa-solid fa-calendar-plus me-2"></i>Tạo Lịch Học Nhóm Mới');
         $('#btnSaveGroupStudy').html('<i class="fa-solid fa-floppy-disk me-1"></i> Đăng lịch học nhóm');
 
@@ -4645,7 +4645,7 @@ window.editGroupStudy = function(id) {
     $('#gsId').val(item.id);
     $('#gsMon').val(item.mon);
     $('#gsSlot').val(item.maxSlot);
-    $('#gsColor').val(item.color || '#fef9c3');
+    pickGsPresetColor(item.color || '#fef9c3');
     $('#gsHinhThuc').val(item.hinhThuc);
     $('#gsPhong').val(item.phong);
     $('#gsNgayBD').val(item.ngayBatDau);
@@ -6014,3 +6014,26 @@ function checkDifferentCampusInSession(newClassObj, subjectDisplayName) {
 
     return conflicts;
 }
+
+// Chọn màu nhanh & tự động đổi màu cho modal Đặt lịch hẹn (#createGroupStudyModal)
+window.pickGsPresetColor = function(hexColor) {
+    $('#gsColor').val(hexColor);
+    $('.gs-color-btn').css('box-shadow', 'none');
+    $(`.gs-color-btn[data-color="${hexColor.toLowerCase()}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
+};
+
+// Tự động đổi màu khi gõ vào Cơ sở/Hình thức, Chủ đề hoặc Phòng/Link Meet
+$(document).on('input', '#gsHinhThuc, #gsMon, #gsPhong', function() {
+    let combinedText = ($('#gsHinhThuc').val() || '') + ' ' + ($('#gsMon').val() || '') + ' ' + ($('#gsPhong').val() || '');
+    let matchedColor = detectSmartTkbColor(combinedText);
+    if (matchedColor) {
+        pickGsPresetColor(matchedColor);
+    }
+});
+
+// Đồng bộ vòng viền khi tự chọn màu thủ công bằng bảng màu #gsColor
+$(document).on('input change', '#gsColor', function() {
+    let val = ($(this).val() || '').toLowerCase();
+    $('.gs-color-btn').css('box-shadow', 'none');
+    $(`.gs-color-btn[data-color="${val}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
+});
