@@ -3,194 +3,260 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thông báo hướng dẫn truy cập - APMA K51 HCMUE</title>
+    <title>Thông báo thay đổi đường dẫn | APMA K51 HCMUE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        /* Nền mờ phía sau bảng thông báo */
-        .apma-modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.65);
-            backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 9999;
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.25s ease;
-            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+        :root {
+            --primary: #0f4c81;
+            --primary-light: #1e6cb3;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #0f4c81 55%, #1e3a8a 100%);
         }
 
-        .apma-modal-overlay.show {
-            opacity: 1;
-            visibility: visible;
-        }
-
-        /* Khung bảng thông báo */
-        .apma-modal-box {
-            background: #ffffff;
-            width: 100%;
-            max-width: 560px;
-            border-radius: 18px;
-            overflow: hidden;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-            transform: translateY(20px) scale(0.98);
-            transition: all 0.25s ease;
-        }
-
-        .apma-modal-overlay.show .apma-modal-box {
-            transform: translateY(0) scale(1);
-        }
-
-        /* Header */
-        .apma-modal-header {
-            background: linear-gradient(135deg, #0f4c81, #1e6cb3);
-            color: #ffffff;
-            padding: 16px 22px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .apma-modal-header h3 {
+        * {
+            box-sizing: border-box;
             margin: 0;
-            font-size: 17px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 10px;
+            padding: 0;
         }
 
-        .apma-close-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            color: #fff;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            cursor: pointer;
-            font-size: 16px;
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: background 0.2s;
-        }
-
-        .apma-close-btn:hover {
-            background: rgba(255, 255, 255, 0.35);
-        }
-
-        /* Nội dung */
-        .apma-modal-body {
-            padding: 20px 22px;
-            max-height: 80vh;
-            overflow-y: auto;
+            background: var(--bg-gradient);
             color: #1e293b;
-            font-size: 14.5px;
-            line-height: 1.55;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
         }
 
-        /* Thẻ đường link chính */
-        .apma-link-card {
+        /* Hiệu ứng ánh sáng nền */
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(85px);
+            z-index: 0;
+            opacity: 0.38;
+            pointer-events: none;
+        }
+
+        body::before {
+            width: 360px;
+            height: 360px;
+            background: #38bdf8;
+            top: -90px;
+            left: -90px;
+        }
+
+        body::after {
+            width: 420px;
+            height: 420px;
+            background: #3b82f6;
+            bottom: -110px;
+            right: -110px;
+        }
+
+        /* Khung thông báo chính */
+        .notice-card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 34px 32px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+            border-top: 6px solid #dc2626;
+            animation: cardFadeIn 0.45s ease-out;
+        }
+
+        @keyframes cardFadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header thông báo */
+        .notice-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            font-weight: 800;
+            font-size: 12.5px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .notice-header h1 {
+            font-size: 22px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+
+        .notice-header p {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        /* Thẻ đường dẫn mới nổi bật */
+        .new-link-card {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            padding: 14px 16px;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 12px;
+            gap: 14px;
+            padding: 16px 18px;
+            border: 2px solid var(--primary);
+            border-radius: 16px;
             text-decoration: none;
-            color: #0f172a;
-            background: #f8fafc;
-            transition: all 0.2s ease;
+            background: #f0f9ff;
+            transition: all 0.22s ease;
             margin-bottom: 14px;
         }
 
-        .apma-link-card:hover {
-            border-color: #0f4c81;
-            background: #eff6ff;
-            transform: translateY(-1px);
+        .new-link-card:hover {
+            background: #e0f2fe;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -6px rgba(15, 76, 129, 0.3);
         }
 
-        .apma-link-card .left-info {
+        .new-link-left {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
+            min-width: 0;
         }
 
-        .apma-link-card .icon-web {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
+        .web-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
             background: #ede9fe;
             color: #7c3aed;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
+            font-size: 21px;
             flex-shrink: 0;
         }
 
-        .apma-link-card .title {
-            font-weight: 700;
-            font-size: 15px;
+        .new-link-title {
+            font-weight: 800;
+            font-size: 15.5px;
             color: #0f172a;
         }
 
-        .apma-link-card .url {
-            font-size: 12.5px;
-            color: #64748b;
+        .new-link-url {
+            font-size: 13px;
+            color: var(--primary);
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .btn-go-badge {
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 10px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
         }
 
         /* Dòng từ khóa tìm kiếm */
-        .apma-keywords {
-            font-size: 14px;
-            margin-bottom: 14px;
+        .keywords-box {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 12px 15px;
+            font-size: 13.5px;
+            color: #334155;
+            line-height: 1.6;
+            margin-bottom: 18px;
         }
 
-        .apma-keywords a {
+        .keywords-box a {
             color: #dc2626;
             font-weight: 700;
             text-decoration: none;
         }
 
-        .apma-keywords a:hover {
+        .keywords-box a:hover {
             text-decoration: underline;
         }
 
         /* Khối Google Classroom */
-        .apma-classroom-box {
+        .classroom-box {
             border: 1.5px solid #bbf7d0;
             background: #f0fdf4;
-            border-radius: 14px;
-            padding: 15px;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+
+        .classroom-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
             margin-bottom: 14px;
         }
 
-        .apma-classroom-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 12px;
-        }
-
-        .apma-classroom-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
+        .classroom-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
             background: #16a34a;
             border: 3px solid #facc15;
             color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
+            font-size: 21px;
             flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(22, 163, 74, 0.2);
         }
 
-        .apma-classroom-actions {
+        .classroom-title {
+            font-weight: 800;
+            font-size: 15.5px;
+            color: #166534;
+            margin-bottom: 2px;
+        }
+
+        .classroom-desc {
+            font-size: 13px;
+            color: #374151;
+            line-height: 1.45;
+        }
+
+        .first-time-label {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 10px;
+        }
+
+        .classroom-actions {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
@@ -206,8 +272,8 @@
             text-decoration: none;
             font-weight: 700;
             font-size: 13.5px;
-            padding: 9px 15px;
-            border-radius: 8px;
+            padding: 10px 16px;
+            border-radius: 10px;
             transition: background 0.2s;
         }
 
@@ -220,163 +286,138 @@
             align-items: center;
             gap: 8px;
             background: #ffffff;
-            border: 1px dashed #16a34a;
+            border: 1.5px dashed #16a34a;
             padding: 7px 12px;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 13.5px;
         }
 
         .code-copy-box code {
             font-weight: 800;
-            color: #0f4c81;
+            color: var(--primary);
             font-size: 15px;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.6px;
         }
 
-        .btn-copy-code {
+        .btn-copy {
             background: #e0f2fe;
             color: #0369a1;
             border: none;
-            padding: 4px 9px;
-            border-radius: 6px;
+            padding: 5px 10px;
+            border-radius: 7px;
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
+            font-family: inherit;
             transition: all 0.2s;
         }
 
-        .btn-copy-code:hover {
+        .btn-copy:hover {
             background: #bae6fd;
         }
 
-        /* Khối Lưu ý */
-        .apma-note-box {
+        /* Lưu ý cuối trang */
+        .note-box {
             background: #fffbeb;
             border-left: 4px solid #f59e0b;
-            padding: 12px 14px;
-            border-radius: 8px;
+            padding: 13px 15px;
+            border-radius: 10px;
             font-size: 13.5px;
             color: #78350f;
+            line-height: 1.55;
         }
 
-        /* Footer */
-        .apma-modal-footer {
-            padding: 12px 22px;
-            background: #f8fafc;
-            border-top: 1px solid #e2e8f0;
-            display: flex;
-            justify-content: flex-end;
-        }
-
-        .btn-confirm-close {
-            background: #0f4c81;
-            color: #ffffff;
-            border: none;
-            padding: 9px 22px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 14px;
-            cursor: pointer;
-        }
-
-        .btn-confirm-close:hover {
-            background: #1e6cb3;
+        @media (max-width: 520px) {
+            .notice-card {
+                padding: 24px 18px;
+            }
+            .new-link-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .btn-go-badge {
+                width: 100%;
+                justify-content: center;
+            }
         }
     </style>
 </head>
 <body>
 
-    <!-- Nút mở bảng thông báo (có thể đặt ở góc trang hoặc thanh menu) -->
-    <button onclick="openApmaNotice()" style="padding: 10px 18px; background: #0f4c81; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">
-        <i class="fa-solid fa-circle-info"></i> Hướng dẫn & Đường link truy cập
-    </button>
+    <main class="notice-card">
+        <div class="notice-header">
+            <div class="status-badge">
+                <i class="fa-solid fa-route"></i> Thông báo thay đổi đường dẫn
+            </div>
+            <h1>Hệ thống APMA K51 - HCMUE đã đổi địa chỉ</h1>
+            <p>Vui lòng truy cập bằng đường dẫn mới hoặc công cụ lớp học bên dưới.</p>
+        </div>
 
-    <!-- BẢNG THÔNG BÁO (MODAL) -->
-    <div class="apma-modal-overlay" id="apmaNoticeModal" onclick="if(event.target === this) closeApmaNotice()">
-        <div class="apma-modal-box">
-            <div class="apma-modal-header">
-                <h3><i class="fa-solid fa-bullhorn"></i> Đường link & Công cụ học tập</h3>
-                <button class="apma-close-btn" onclick="closeApmaNotice()" title="Đóng">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+        <!-- 1. Đường dẫn truy cập chính -->
+        <a href="https://bit.ly/apmak51hcmue" class="new-link-card">
+            <div class="new-link-left">
+                <div class="web-icon">
+                    <i class="fa-solid fa-globe"></i>
+                </div>
+                <div>
+                    <div class="new-link-title">Đăng nhập | APMA K51 HCMUE</div>
+                    <div class="new-link-url">https://bit.ly/apmak51hcmue</div>
+                </div>
+            </div>
+            <span class="btn-go-badge">
+                Truy cập <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- 2. Từ khóa tìm kiếm nhanh -->
+        <div class="keywords-box">
+            Hoặc nhập từ khóa lên thanh tìm kiếm:
+            <a href="https://bit.ly/apmak51hcmue">bit.ly/apmak51hcmue</a>
+            hoặc
+            <a href="https://online.apmak51hcmue.ap.vn">online.apmak51hcmue.ap.vn</a>
+        </div>
+
+        <!-- 3. Công cụ Google Classroom -->
+        <div class="classroom-box">
+            <div class="classroom-top">
+                <div class="classroom-icon">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
+                <div>
+                    <div class="classroom-title">Google Classroom (Lớp học)</div>
+                    <div class="classroom-desc">
+                        Các ghi chú này có chú thích trong Google Classroom / Lớp học. Các bạn có thể không cần vào MS Teams để tìm link!
+                    </div>
+                </div>
             </div>
 
-            <div class="apma-modal-body">
-                <!-- 1. Cổng đăng nhập chính -->
-                <a href="https://bit.ly/apmak51hcmue" target="_blank" class="apma-link-card">
-                    <div class="left-info">
-                        <div class="icon-web"><i class="fa-solid fa-globe"></i></div>
-                        <div>
-                            <div class="title">Đăng nhập | APMA K51 HCMUE</div>
-                            <div class="url">https://bit.ly/apmak51hcmue</div>
-                        </div>
-                    </div>
-                    <i class="fa-solid fa-arrow-up-right-from-square" style="color: #0f4c81;"></i>
+            <div class="first-time-label">
+                Lần đầu đăng nhập hoặc dùng email mới thì hãy:
+            </div>
+
+            <div class="classroom-actions">
+                <a href="https://classroom.google.com/c/ODI0MjY2NDc0OTQx?cjc=vcfsuqfa" target="_blank" rel="noopener" class="btn-classroom">
+                    <i class="fa-solid fa-door-open"></i> Vào Google Classroom
                 </a>
 
-                <!-- 2. Từ khóa truy cập nhanh -->
-                <div class="apma-keywords">
-                    Hoặc nhập từ khóa lên thanh tìm kiếm:
-                    <a href="https://bit.ly/apmak51hcmue" target="_blank">bit.ly/apmak51hcmue</a>
-                    hoặc
-                    <a href="https://online.apmak51hcmue.ap.vn" target="_blank">online.apmak51hcmue.ap.vn</a>
+                <div class="code-copy-box">
+                    <span>Mã lớp:</span>
+                    <code id="classroomCode">vcfsuqfa</code>
+                    <button type="button" class="btn-copy" onclick="copyClassroomCode(this)">
+                        <i class="fa-regular fa-copy"></i> Sao chép
+                    </button>
                 </div>
-
-                <!-- 3. Công cụ Google Classroom -->
-                <div class="apma-classroom-box">
-                    <div class="apma-classroom-header">
-                        <div class="apma-classroom-icon">
-                            <i class="fa-solid fa-chalkboard-user"></i>
-                        </div>
-                        <div>
-                            <div style="font-weight: 700; color: #166534; font-size: 15px;">Google Classroom (Lớp học)</div>
-                            <div style="font-size: 13px; color: #374151;">
-                                Các ghi chú có sẵn trong Lớp học, không cần vào MS Teams để tìm link!
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 8px; color: #0f172a;">
-                        Lần đầu đăng nhập hoặc dùng email mới:
-                    </div>
-
-                    <div class="apma-classroom-actions">
-                        <a href="https://classroom.google.com/c/ODI0MjY2NDc0OTQx?cjc=vcfsuqfa" target="_blank" class="btn-classroom">
-                            <i class="fa-solid fa-door-open"></i> Vào Google Classroom
-                        </a>
-
-                        <div class="code-copy-box">
-                            <span>Mã lớp:</span>
-                            <code id="classroomCode">vcfsuqfa</code>
-                            <button type="button" class="btn-copy-code" onclick="copyClassroomCode(this)">
-                                <i class="fa-regular fa-copy"></i> Sao chép
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4. Lưu ý quan trọng -->
-                <div class="apma-note-box">
-                    <strong><i class="fa-solid fa-thumbtack" style="color: #dc2626;"></i> Lưu ý:</strong>
-                    Vui lòng tham gia <strong>Google Classroom</strong> để được cấp quyền truy cập các tài liệu DOC, PDF và các tài liệu học tập khác được đăng tải trên website.
-                </div>
-            </div>
-
-            <div class="apma-modal-footer">
-                <button class="btn-confirm-close" onclick="closeApmaNotice()">Đã hiểu</button>
             </div>
         </div>
-    </div>
+
+        <!-- 4. Lưu ý cấp quyền tài liệu -->
+        <div class="note-box">
+            <strong><i class="fa-solid fa-thumbtack" style="color: #dc2626;"></i> Lưu ý:</strong>
+            Vui lòng tham gia <strong>Google Classroom</strong> để được cấp quyền truy cập các tài liệu DOC, PDF và các tài liệu học tập khác được đăng tải trên website.
+        </div>
+    </main>
 
     <script>
-        function openApmaNotice() {
-            document.getElementById('apmaNoticeModal').classList.add('show');
-        }
-
-        function closeApmaNotice() {
-            document.getElementById('apmaNoticeModal').classList.remove('show');
-        }
-
         function copyClassroomCode(btn) {
             const code = document.getElementById('classroomCode').innerText;
             navigator.clipboard.writeText(code).then(() => {
@@ -391,9 +432,7 @@
                 }, 1800);
             });
         }
-
-        // Tự động mở bảng thông báo khi vừa tải trang (xóa dòng này nếu chỉ muốn mở khi bấm nút)
-        window.addEventListener('DOMContentLoaded', openApmaNotice);
     </script>
+
 </body>
 </html>
