@@ -750,11 +750,11 @@ body {
                 </div>
                 <div class="d-flex justify-content-center gap-3 mb-3">
                     <label class="form-check interface-pill mb-0 d-flex align-items-center gap-2" for="interface1">
-                        <input class="form-check-input m-0" type="radio" name="interfaceOption" id="interface1" value="appliedmathematics.html" checked>
+                        <input class="form-check-input m-0" type="radio" name="interfaceOption" id="interface1" value="portal1.html" checked>
                         <span class="fw-bold" style="color: #0f4c81; font-size: 13.5px;">💠 Giao diện 1</span>
                     </label>
                     <label class="form-check interface-pill mb-0 d-flex align-items-center gap-2" for="interface2">
-                        <input class="form-check-input m-0" type="radio" name="interfaceOption" id="interface2" value="appliedmathematics2.html">
+                        <input class="form-check-input m-0" type="radio" name="interfaceOption" id="interface2" value="portal2.html">
                         <span class="fw-bold" style="color: #4f46e5; font-size: 13.5px;">✨ Giao diện 2</span>
                     </label>
                 </div>
@@ -1244,7 +1244,7 @@ body {
                 try {
                     let userData = JSON.parse(currentUser);
                     if (userData && userData.mssv) {
-                        let preferredUrl = localStorage.getItem('preferredInterface') || "appliedmathematics.html";
+                        let preferredUrl = localStorage.getItem('preferredInterface') || "portal1.html";
                         window.location.replace(preferredUrl); 
                         return;
                     }
@@ -1331,7 +1331,7 @@ body {
                     if (savedAccounts.length > 3) savedAccounts.pop(); 
                     localStorage.setItem('savedAccounts', JSON.stringify(savedAccounts));
 
-                    let targetUrl = $('input[name="interfaceOption"]:checked').val() || "appliedmathematics.html";
+                    let targetUrl = $('input[name="interfaceOption"]:checked').val() || "portal1.html";
                     localStorage.setItem('preferredInterface', targetUrl);
                     window.location.href = targetUrl;
                 } else {
