@@ -1,0 +1,138 @@
+================================================================================
+CHÚ THÍCH CẤU TRÚC & CHỨC NĂNG CÁC FILE JAVASCRIPT — HỆ THỐNG APMA K51 HCMUE
+Thư mục gốc: TRANGWEB/ (Tổng cộng 27 tệp JS: 7 tệp gốc + 20 tệp trong modules/)
+================================================================================
+
+PHẦN 1: CÁC TỆP GỐC TRONG THƯ MỤC TRANGWEB/ (7 TỆP)
+--------------------------------------------------------------------------------
+1. TRANGWEB/config.js (366 dòng)
+   - Chức năng: Cấu hình lõi toàn hệ thống (URL Google Apps Script, danh sách
+     khóa/lớp, biến toàn cục dùng chung, hàm xử lý ngày tháng và gọi API).
+
+2. TRANGWEB/Xulyxacthuc.js (401 dòng)
+   - Chức năng: Xử lý đăng nhập sinh viên/khách, đăng xuất, đổi mật khẩu,
+     lưu tài khoản đã đăng nhập gần đây và kiểm tra phân quyền truy cập.
+
+3. TRANGWEB/tkb.js (38 dòng — Bộ nạp trung tâm Thời khóa biểu)
+   - Chức năng: Tự động nạp đồng bộ 6 module con của cụm Thời khóa biểu trong
+     thư mục modules/ theo đúng thứ tự phụ thuộc (không cần sửa file HTML).
+
+4. TRANGWEB/qa.js (1.114 dòng)
+   - Chức năng: Khu vực Hỏi đáp (Q&A) & Thảo luận bài học (đặt câu hỏi có
+     hỗ trợ công thức LaTeX, lọc theo môn học/chủ đề, phản hồi & duyệt bài).
+
+5. TRANGWEB/main.js (48 dòng — Bộ nạp trung tâm Hệ thống)
+   - Chức năng: Tự động nạp đồng bộ 14 module chức năng chính trong thư mục
+     modules/ theo đúng thứ tự phụ thuộc (không cần sửa file HTML).
+
+6. TRANGWEB/renluyen.js (678 dòng)
+   - Chức năng: Phiếu tự đánh giá Điểm rèn luyện (chọn năm học/học kỳ, tính
+     điểm tự động theo từng mục I–V, thêm hoạt động & minh chứng, lưu phiếu).
+
+7. TRANGWEB/baitap.js (1.052 dòng — Chạy độc lập ở trang bài tập)
+   - Chức năng: Quản lý và chấm điểm trang làm bài tập trực tuyến (không nhúng
+     trong portal1.html, dùng riêng cho trang bài tập).
+
+
+PHẦN 2: CỤM MODULE THỜI KHÓA BIỂU TRONG TRANGWEB/modules/ (6 TỆP)
+--------------------------------------------------------------------------------
+8. TRANGWEB/modules/tkb_core.js (1.007 dòng)
+   - Chức năng: Hiển thị lưới Thời khóa biểu 16 tiết, bộ lọc Lịch trong trường /
+     Lịch cá nhân, chọn Năm học – Học kỳ – Tuần, bảng tổng hợp Lịch học,
+     chuẩn hóa tên cơ sở và nhận diện màu sắc tự động.
+
+9. TRANGWEB/modules/tkb_form.js (1.006 dòng)
+   - Chức năng: Form Thêm / Sửa / Xóa lịch cá nhân, khai báo nhiều ca học,
+     danh sách chờ lưu, tự điền giờ theo tiết, chọn phạm vi sửa sự kiện lặp
+     và kéo thả chuột trực tiếp trên lưới TKB để thêm lịch mới.
+
+10. TRANGWEB/modules/tkb_deadline.js (523 dòng)
+    - Chức năng: Tải, hiển thị thẻ Deadline & môn VLE, thêm/sửa/xóa Deadline
+      cá nhân, bảng tổng hợp Deadline và checklist đánh dấu Đã xong/Chưa làm.
+
+11. TRANGWEB/modules/tkb_dongbo.js (1.228 dòng)
+    - Chức năng: Đồng bộ & Sao chép học phần từ hệ thống (Theo kế hoạch / Ngoài
+      kế hoạch / GDQP-AN), cảnh báo trùng tiết & khác cơ sở trong cùng buổi,
+      chuyển lớp/hủy lớp và lớp phủ Loading đếm ngược toàn trang.
+
+12. TRANGWEB/modules/tkb_datlich.js (876 dòng)
+    - Chức năng: Đặt lịch hẹn & Lịch học nhóm (tạo/sửa/xóa lịch hẹn nhiều buổi,
+      đăng ký/hủy slot tham gia, xem danh sách đăng ký kèm ghi chú).
+
+13. TRANGWEB/modules/tkb_export.js (1.417 dòng)
+    - Chức năng: Xuất lịch sang Google Calendar (tải file .ics kèm nhắc nhở
+      thông minh hoặc đồng bộ trực tiếp), Xuất Excel nhiều tuần + Deadline,
+      và Xuất Ảnh Thời khóa biểu độ phân giải cao (4K).
+
+
+PHẦN 3: CÁC MODULE CHỨC NĂNG CHÍNH TRONG TRANGWEB/modules/ (14 TỆP)
+--------------------------------------------------------------------------------
+14. TRANGWEB/modules/core.js (903 dòng)
+    - Chức năng: Lõi điều hướng giữa các tab/phân hệ, ping trạng thái Online
+      thời gian thực, đồng hồ LED, đồng hồ đếm ngược cá nhân, quản lý tên
+      người dùng và khởi tạo ứng dụng.
+
+15. TRANGWEB/modules/profile.js (281 dòng)
+    - Chức năng: Trang Hồ sơ cá nhân (xem/cập nhật chuyên ngành, khoa, email,
+      song ngành và đổi ảnh đại diện từ máy hoặc URL).
+
+16. TRANGWEB/modules/weblinks.js (325 dòng)
+    - Chức năng: Trang Tổng hợp Link (hiển thị liên kết quan trọng của hệ
+      thống và cho phép sinh viên thêm/sửa/xóa góc liên kết cá nhân).
+
+17. TRANGWEB/modules/kho.js (390 dòng)
+    - Chức năng: Kho lưu trữ cá nhân ("Kho của tôi" — tạo thư mục nhiều cấp,
+      đổi màu thư mục, lưu đường liên kết hoặc tải lên tệp tài liệu riêng tư).
+
+18. TRANGWEB/modules/gpa.js (2.007 dòng)
+    - Chức năng: Bảng tính điểm GPA tích lũy (hệ 10 & hệ 4.0), đồng bộ môn
+      từ TKB/Hệ thống, tính điểm cải thiện/học lại, chế độ Song ngành và xuất
+      file Excel Kết quả học tập (Theo Học kỳ / Theo Năm học / Toàn khóa).
+
+19. TRANGWEB/modules/chat.js (327 dòng)
+    - Chức năng: Khung Phòng Chat Chung nổi ở góc màn hình (gửi/nhận tin nhắn
+      nhanh và báo tin nhắn chưa đọc).
+
+20. TRANGWEB/modules/thongbao.js (1.594 dòng)
+    - Chức năng: Trang Tin tức & Thông báo (hiển thị danh sách bài đăng, phân
+      trang, lọc chuyên mục, xem chi tiết bài viết, bình luận, sinh viên gửi
+      bài chờ duyệt và khung Deadline thu gọn).
+
+21. TRANGWEB/modules/viewer.js (1.259 dòng)
+    - Chức năng: Trình xem tài liệu toàn màn hình (mở PDF/Drive/Web qua
+      Iframe và trình hiển thị bài giảng có công thức LaTeX, kèm thanh công cụ
+      bên phải: AI, Run Code, Tiến độ, Tìm Code, Ghi chú nhanh).
+
+22. TRANGWEB/modules/hocphan.js (2.071 dòng)
+    - Chức năng: Không gian Các học phần (Course Hub gom theo học kỳ), bảng
+      nội dung từng môn học, theo dõi tiến độ học tập, ghi chú cá nhân từng
+      bài và sinh viên đóng góp bài/tài liệu vào học phần.
+
+23. TRANGWEB/modules/code.js (1.137 dòng)
+    - Chức năng: Không gian Code & Share Code (xác thực mật khẩu truy cập,
+      chia sẻ/tìm kiếm mã nguồn theo ngôn ngữ & mã bài, tô sáng cú pháp Prism,
+      bình luận và nhúng trình biên dịch chạy code trực tuyến).
+
+24. TRANGWEB/modules/nhom.js (376 dòng)
+    - Chức năng: Khu vực Chia sẻ Nhóm học tập (đăng/sửa/xóa link nhóm Zalo,
+      Messenger, Discord, MS Teams... và chỉ định thành viên được xem).
+
+25. TRANGWEB/modules/kythi_cuochop.js (829 dòng)
+    - Chức năng: Quản lý Kỳ thi thử / Kiểm tra & Cuộc họp trực tuyến (lọc
+      trạng thái Đang diễn ra / Sắp tới / Luyện lại, tìm kiếm và tạo/sửa lịch).
+
+26. TRANGWEB/modules/admin.js (1.736 dòng)
+    - Chức năng: Bảng điều khiển Quản trị viên (tra cứu & chỉnh sửa dữ liệu
+      sinh viên, theo dõi lịch sử truy cập, quản lý MasterTKB 2 màn hình,
+      hàng chờ cập nhật nhiều buổi và chỉ định sinh viên vào lớp học phần).
+
+27. TRANGWEB/modules/tinnhan.js (728 dòng)
+    - Chức năng: Chuông thông báo cá nhân & Hộp thư hội thoại riêng (nhận
+      thông báo từ Ban quản trị, phản hồi hai chiều và Admin gửi tin cho
+      từng sinh viên hoặc nhóm sinh viên).
+
+================================================================================
+THỨ TỰ NẠP TRONG portal1.html:
+config.js -> Xulyxacthuc.js -> tkb.js (nạp 6 module TKB) -> qa.js ->
+main.js (nạp 14 module chính) -> renluyen.js
+================================================================================
