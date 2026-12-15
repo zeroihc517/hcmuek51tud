@@ -1341,6 +1341,7 @@ function getSystemTKBList(mssv) {
         mon: data[i][6],
         phong: data[i][7],
         gv: data[i][8],
+        color: data[i][9] || "#e0f2fe",
         ngayBatDau: data[i][10] || "", // Cột K
         ngayKetThuc: data[i][11] || "", // Cột L
         namHoc: data[i][12] || "",      // Cột M
@@ -2352,9 +2353,9 @@ function copySystemTkbToPersonal(mssv, courses) {
       dataToInsert.push([
         mssv, c.thu || 99, c.tietBd || 99, c.soTiet || 1,
         c.thoiGian || "VLE", c.hinhThuc || "VLE", c.mon,
-        c.phong || "VLE", c.gv || "", "#e0f2fe",
+        c.phong || "VLE", c.gv || "", c.color || "#e0f2fe",
         c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "",
-        "Lịch học trong trường" // <-- Bổ sung Cột N
+        "Lịch học trong trường"
       ]);
     } else {
       var days = String(c.thu).split(',');
@@ -2364,9 +2365,9 @@ function copySystemTkbToPersonal(mssv, courses) {
           dataToInsert.push([
             mssv, t, c.tietBd, c.soTiet,
             c.thoiGian || "", c.hinhThuc || "", c.mon,
-            c.phong || "", c.gv || "", "#e0f2fe",
+            c.phong || "", c.gv || "", c.color || "#e0f2fe",
             c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "",
-            "Lịch học trong trường" // <-- Bổ sung Cột N
+            "Lịch học trong trường"
           ]);
         }
       }

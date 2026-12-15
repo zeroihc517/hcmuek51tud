@@ -3043,6 +3043,8 @@ function autoSyncTkbToGpa() {
                     name: courseTemplate.name,
                     credits: courseTemplate.credits,
                     type: courseTemplate.type,
+		namHoc: courseTemplate.namHoc || "",
+hocKy: normalizeGpaHocKy(courseTemplate.hocKy || ""),
                     note: courseTemplate.groupNote || "Đồng bộ từ Lịch học",
                     columns: [
                         { name: "Quá trình", percent1: "", score1: "", percent2: "", score2: "", percent3: "", score3: "" },
@@ -3377,7 +3379,8 @@ function openAddCourseGPAModal() {
     $('#gpaCourseCredits').val(3); $('#gpaCourseType').val('bat_buoc');
     $('#gpaCourseNote').val(''); // Reset ghi chú
     $('#gpaIsRetake').prop('checked', false);
-    
+    $('#gpaCourseNamHoc').val('');
+$('#gpaCourseHocKy').val('');
     $('#gpaBelongsToMajor1').prop('checked', true).prop('disabled', false);
     $('#gpaBelongsToMajor2').prop('checked', false).prop('disabled', false);
 
@@ -3395,7 +3398,9 @@ function editGPACourse(id) {
     $('#gpaEditId').val(course.id); $('#gpaCourseCode').val(course.code || ''); $('#gpaCourseName').val(course.name);
     $('#gpaCourseCredits').val(course.credits); $('#gpaCourseType').val(course.type);
     $('#gpaCourseNote').val(course.note || ''); // Đổ dữ liệu ghi chú cũ vào form
-    
+    let semInfo = getCourseSemesterInfo(course);
+$('#gpaCourseNamHoc').val(course.namHoc || (semInfo.namHoc !== 'Khác' ? semInfo.namHoc : ''));
+$('#gpaCourseHocKy').val(course.hocKy || (semInfo.hocKy !== 'Khác' ? semInfo.hocKy : ''));
     let courseMajors = course.majors || ['1']; 
     $('#gpaBelongsToMajor1').prop('checked', courseMajors.includes('1')).prop('disabled', false);
     $('#gpaBelongsToMajor2').prop('checked', courseMajors.includes('2')).prop('disabled', false);
@@ -3424,6 +3429,8 @@ function saveGPACourse() {
     let credits = $('#gpaCourseCredits').val();
     let type = $('#gpaCourseType').val();
     let note = $('#gpaCourseNote').val().trim();
+let namHoc = $('#gpaCourseNamHoc').val().trim();
+let hocKy = $('#gpaCourseHocKy').val().trim();
     // Lấy danh sách ngành được chọn
     let selectedMajors = [];
     if (gpaConfig.isDoubleMajor) {
@@ -3496,7 +3503,7 @@ if (s3 !== undefined && s3 !== '') hasL3 = true;
         $('#gpaPercentWarning').addClass('d-none');
     }
     
-    let courseObj = { id, code, name, credits, type, columns, majors: selectedMajors, note };
+  let courseObj = { id, code, name, credits, type, columns, majors: selectedMajors, note, namHoc, hocKy };
     
     let existingIndex = myGPADataset.findIndex(c => c.id === id);
     if(existingIndex >= 0) { 
@@ -6426,6 +6433,8 @@ function addSelectedGpaCoursesToDataset() {
                 name: courseTemplate.name,
                 credits: courseTemplate.credits,
                 type: courseTemplate.type,
+		namHoc: courseTemplate.namHoc || "",
+hocKy: normalizeGpaHocKy(courseTemplate.hocKy || ""),
                 note: courseTemplate.groupNote || "", // TỰ ĐỘNG GÁN GHI CHÚ NHÓM
                 columns: [
                     { name: "Cột 1", percent1: "", score1: "", percent2: "", score2: "", percent3: "", score3: "" },
@@ -9907,4 +9916,693 @@ window.deleteStudentCoursePost = function(sheetRowIdx) {
     }, function() {
         alert("Lỗi kết nối máy chủ!");
     });
+};
+// =========================================================================
+// TÍNH NĂNG: XUẤT EXCEL KẾT QUẢ HỌC TẬP (3 CHẾ ĐỘ: HỌC KỲ / NĂM HỌC / TẤT CẢ)
+// =========================================================================
+
+function normalizeGpaHocKy(rawHk) {
+    if (!rawHk) return "";
+    return String(rawHk).trim().replace(/Học kì/gi, "Học kỳ");
+}
+
+function getCourseSemesterInfo(course) {
+    let nh = (course.namHoc || "").trim();
+    let hk = normalizeGpaHocKy(course.hocKy || "");
+
+    if ((!nh || !hk) && typeof SYSTEM_COURSE_DATABASE !== 'undefined') {
+        let codeUpper = String(course.code || "").trim().toUpperCase();
+        let nameLower = String(course.name || "").trim().toLowerCase();
+        let found = SYSTEM_COURSE_DATABASE.find(db =>
+            (codeUpper && db.code && db.code.toUpperCase() === codeUpper) ||
+            (nameLower && db.name && db.name.trim().toLowerCase() === nameLower)
+        );
+        if (found) {
+            if (!nh) nh = (found.namHoc || "").trim();
+            if (!hk) hk = normalizeGpaHocKy(found.hocKy || "");
+        }
+    }
+    return { namHoc: nh || "Khác", hocKy: hk || "Khác" };
+}
+
+function getGpaRankLabel(gpa4Str, credits) {
+    if (gpa4Str === "0.00" && credits === 0) return "Chưa xếp loại";
+    let score = parseFloat(gpa4Str);
+    if (isNaN(score)) return "Chưa xếp loại";
+    if (score >= 3.6) return "Xuất sắc";
+    if (score >= 3.2) return "Giỏi";
+    if (score >= 2.5) return "Khá";
+    if (score >= 2.0) return "Trung bình";
+    if (score >= 1.0) return "Yếu";
+    return "Kém";
+}
+
+function getGpaTypeLabel(type) {
+    const map = {
+        'cn_bb': 'Chuyên ngành (BB)',
+        'cn_tc': 'Chuyên ngành (TC)',
+        'mc_bb': 'Môn chung (BB)',
+        'mc_tc': 'Môn chung (TC)',
+        'gdtc_bb': 'GDTC/GDQP (BB)',
+        'gdtc_tc': 'GDTC/GDQP (TC)',
+        'chuyen_nganh': 'Chuyên ngành',
+        'mon_chung': 'Môn chung',
+        'ngoai_le': 'GDTC / GDQP'
+    };
+    return map[type] || 'Khác';
+}
+
+// Lọc trùng môn học nhiều lần -> chỉ giữ lại kết quả cao nhất, ẩn các bản thấp hơn
+function deduplicateHighestGpaCourses(courses) {
+    // Tính điểm từng bản ghi trước (computeStatsForDataset đã tự lấy kết quả cao nhất trong các cột điểm của môn)
+    let cloned = courses.map(c => Object.assign({}, c));
+    computeStatsForDataset(cloned);
+
+    let bestMap = new Map();
+    cloned.forEach(c => {
+        let key = (c.code && c.code.trim() !== "")
+            ? c.code.trim().toUpperCase()
+            : String(c.name || "").trim().toLowerCase();
+
+        if (!bestMap.has(key)) {
+            bestMap.set(key, c);
+        } else {
+            let prev = bestMap.get(key);
+            let prev4 = prev.finalScore4 === "-" ? -1 : parseFloat(prev.finalScore4);
+            let cur4 = c.finalScore4 === "-" ? -1 : parseFloat(c.finalScore4);
+            let prev10 = prev.finalScore10 === "-" ? -1 : parseFloat(prev.finalScore10);
+            let cur10 = c.finalScore10 === "-" ? -1 : parseFloat(c.finalScore10);
+
+            if (cur4 > prev4 || (cur4 === prev4 && cur10 > prev10)) {
+                bestMap.set(key, c);
+            }
+        }
+    });
+
+    return Array.from(bestMap.values());
+}
+
+window.onChangeExportGpaMode = function() {
+    let mode = $('input[name="expGpaMode"]:checked').val() || 'semester';
+
+    if (mode === 'semester') {
+        $('#expGpaFilterRow').removeClass('d-none');
+        $('#expGpaNamHocWrap').removeClass('d-none').attr('class', 'col-md-6');
+        $('#expGpaHocKyWrap').removeClass('d-none');
+        $('#expGpaAllHint').addClass('d-none');
+    } else if (mode === 'year') {
+        $('#expGpaFilterRow').removeClass('d-none');
+        $('#expGpaNamHocWrap').removeClass('d-none').attr('class', 'col-12');
+        $('#expGpaHocKyWrap').addClass('d-none');
+        $('#expGpaAllHint').addClass('d-none');
+    } else {
+        $('#expGpaFilterRow').addClass('d-none');
+        $('#expGpaAllHint').removeClass('d-none');
+    }
+
+    updateExportGpaPreview();
+};
+
+function getFilteredGpaCoursesForExport() {
+    let mode = $('input[name="expGpaMode"]:checked').val() || 'semester';
+    let selNH = $('#expGpaNamHoc').val() || '';
+    let selHK = $('#expGpaHocKy').val() || '';
+    let selMajor = (gpaConfig && gpaConfig.isDoubleMajor) ? ($('#expGpaMajor').val() || 'all') : 'all';
+
+    let list = (myGPADataset || []).map(c => Object.assign({}, c, getCourseSemesterInfo(c))).filter(c => {
+        if (selMajor !== 'all') {
+            let cMajors = c.majors || ['1'];
+            if (c.type === 'mon_chung' || c.type === 'ngoai_le') cMajors = ['1', '2'];
+            if (!cMajors.includes(selMajor)) return false;
+        }
+        if (mode === 'semester') {
+            return c.namHoc === selNH && c.hocKy === selHK;
+        }
+        if (mode === 'year') {
+            return c.namHoc === selNH;
+        }
+        return true; // mode === 'all'
+    });
+
+    // Chế độ Toàn khóa: ẩn các lần học thấp hơn, chỉ giữ kết quả cao nhất của mỗi môn
+    if (mode === 'all') {
+        return deduplicateHighestGpaCourses(list);
+    }
+
+    computeStatsForDataset(list);
+    return list;
+}
+
+window.openExportGpaExcelModal = function() {
+    if (!myGPADataset || myGPADataset.length === 0) {
+        alert("Chưa có học phần nào trong bảng điểm GPA để xuất Excel!");
+        return;
+    }
+
+    let yearSet = new Set();
+    let hasOtherYear = false;
+    myGPADataset.forEach(c => {
+        let info = getCourseSemesterInfo(c);
+        if (info.namHoc === "Khác") hasOtherYear = true;
+        else yearSet.add(info.namHoc);
+    });
+
+    let sortedYears = Array.from(yearSet).sort();
+    let nhHtml = '';
+    sortedYears.forEach(y => { nhHtml += `<option value="${y}">${y}</option>`; });
+    if (hasOtherYear) nhHtml += `<option value="Khác">Chưa phân năm học</option>`;
+    if (!nhHtml) nhHtml = `<option value="Khác">Chưa phân năm học</option>`;
+    $('#expGpaNamHoc').html(nhHtml);
+
+    // Mặc định chọn năm học mới nhất có trong bảng điểm
+    if (sortedYears.length > 0) {
+        $('#expGpaNamHoc').val(sortedYears[sortedYears.length - 1]);
+    }
+
+    if (gpaConfig && gpaConfig.isDoubleMajor) {
+        $('#expGpaMajorGroup').removeClass('d-none');
+        $('#expGpaMajor').html(`
+            <option value="all">Tất cả các ngành</option>
+            <option value="1">${gpaConfig.name1 || 'Ngành 1'}</option>
+            <option value="2">${gpaConfig.name2 || 'Ngành 2'}</option>
+        `).val(currentMajorFilter || 'all');
+    } else {
+        $('#expGpaMajorGroup').addClass('d-none');
+    }
+
+    $('#expGpaModeSem').prop('checked', true);
+    onChangeExportGpaMode();
+    $('#exportGpaExcelModal').modal('show');
+};
+
+window.updateExportGpaPreview = function() {
+    let list = getFilteredGpaCoursesForExport();
+    let stats = computeStatsForDataset(list);
+    $('#expGpaPreviewCount').text(`${list.length} môn (${stats.credits} TC đạt)`);
+    $('#expGpaPreviewScore').text(`${stats.gpa4} / ${stats.gpa10} (${getGpaRankLabel(stats.gpa4, stats.credits)})`);
+};
+// Hàm phụ: Lấy mảng Điểm thành phần của lần thi cao nhất (không hiện Lần 1/2/3)
+function getBestComponentList(course) {
+    if (!course.columns || course.columns.length === 0) {
+        return [{ name: '-', percent: null, score: null }];
+    }
+    let attempt = course.bestAttempt || 1;
+    return course.columns.map(col => {
+        let rawName = (col.name || 'Thành phần').trim();
+        // Bỏ chữ "Điểm " lặp thừa ở đầu cho bảng gọn mắt (VD: "Điểm quá trình" -> "Quá trình")
+        let cleanName = rawName.replace(/^Điểm\s+/i, '');
+        cleanName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+
+        let p = col['percent' + attempt];
+        if (p === undefined || p === '') p = (col.percent1 !== undefined && col.percent1 !== '') ? col.percent1 : col.percent;
+        let s = col['score' + attempt];
+        if (s === undefined || s === '') s = col.score1;
+
+        let pNum = (p !== undefined && p !== '' && !isNaN(Number(p)) && Number(p) > 0) ? Number(p) / 100 : null;
+        let sNum = (s !== undefined && s !== '' && !isNaN(Number(s))) ? Number(s) : null;
+        return { name: cleanName, percent: pNum, score: sNum };
+    });
+}
+
+window.confirmExportGpaToExcel = async function() {
+    let mode = $('input[name="expGpaMode"]:checked').val() || 'semester';
+    let selNH = $('#expGpaNamHoc').val() || '';
+    let selHK = $('#expGpaHocKy').val() || '';
+    let selMajor = (gpaConfig && gpaConfig.isDoubleMajor) ? ($('#expGpaMajor').val() || 'all') : 'all';
+
+    let exportCourses = getFilteredGpaCoursesForExport();
+    if (exportCourses.length === 0) {
+        alert("Không có học phần nào trong phạm vi bạn vừa chọn!");
+        return;
+    }
+
+    let btn = $('#btnConfirmExportGpaExcel');
+    let originHtml = btn.html();
+    btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tạo file...').prop('disabled', true);
+
+    try {
+        if (typeof ExcelJS === 'undefined') {
+            await $.getScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js");
+            await $.getScript("https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js");
+        }
+
+        let overallStats = computeStatsForDataset(exportCourses);
+        let overallRank = getGpaRankLabel(overallStats.gpa4, overallStats.credits);
+
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'APMA K51 HCMUE';
+        workbook.created = new Date();
+
+        const mssv = (currentUser && currentUser.mssv) ? currentUser.mssv : "..........";
+        const tenSV = (currentUser && currentUser.name) ? currentUser.name : "..........";
+        const khoa = (currentUser && currentUser.khoa) ? currentUser.khoa : "Toán - Tin học";
+        let nganh = (currentUser && currentUser.chuyenNganh) ? currentUser.chuyenNganh : "Toán ứng dụng";
+        if (gpaConfig && gpaConfig.isDoubleMajor) {
+            if (selMajor === '1') nganh = gpaConfig.name1;
+            else if (selMajor === '2') nganh = gpaConfig.name2;
+        }
+
+        let now = new Date();
+        let pad = n => String(n).padStart(2, '0');
+        let exportDateStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+
+        // Theo Học kỳ / Theo Năm -> 13 cột (A-M) tách 3 cột con cho Điểm thành phần
+        // Tất cả -> 10 cột (A-J) gọn gàng
+        const showComponents = (mode === 'semester' || mode === 'year');
+        const totalCols = showComponents ? 13 : 10;
+        const lastColLetter = showComponents ? 'M' : 'J';
+        const headerFreezeRow = showComponents ? 14 : 13;
+
+        let scopeSubtitle = "BẢNG ĐIỂM TÍCH LŨY TOÀN KHÓA";
+        let sheetName = "ToanKhoa";
+        let fileSuffix = "ToanKhoa";
+
+        if (mode === 'semester') {
+            scopeSubtitle = `${selHK.toUpperCase()} - NĂM HỌC ${selNH.toUpperCase()}`;
+            let hkShort = selHK.replace(/Học kỳ\s*/i, 'HK').replace(/\s+/g, '');
+            sheetName = `${hkShort}_${selNH}`.replace(/[*?:\\/\[\]]/g, '').substring(0, 31);
+            fileSuffix = `${selNH}_${hkShort}`;
+        } else if (mode === 'year') {
+            scopeSubtitle = `NĂM HỌC ${selNH.toUpperCase()} (CẢ NĂM)`;
+            sheetName = `NamHoc_${selNH}`.replace(/[*?:\\/\[\]]/g, '').substring(0, 31);
+            fileSuffix = `NamHoc_${selNH}`;
+        }
+
+        const borderColor = 'FFCBD5E1';
+        const thinBorder = {
+            top: { style: 'thin', color: { argb: borderColor } },
+            left: { style: 'thin', color: { argb: borderColor } },
+            bottom: { style: 'thin', color: { argb: borderColor } },
+            right: { style: 'thin', color: { argb: borderColor } }
+        };
+
+        const ws = workbook.addWorksheet(sheetName, {
+            views: [{ showGridLines: false, state: 'frozen', ySplit: headerFreezeRow }],
+            pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+        });
+
+        ws.columns = showComponents
+            ? [
+                { key: 'stt', width: 5.5 },
+                { key: 'code', width: 12.5 },
+                { key: 'name', width: 32 },
+                { key: 'credits', width: 7.5 },
+                { key: 'type', width: 17 },
+                { key: 'compName', width: 23 },
+                { key: 'compPct', width: 9.5 },
+                { key: 'compScore', width: 8.5 },
+                { key: 'score10', width: 8.5 },
+                { key: 'score4', width: 8.5 },
+                { key: 'letter', width: 9 },
+                { key: 'status', width: 12 },
+                { key: 'note', width: 18 }
+            ]
+            : [
+                { key: 'stt', width: 6 },
+                { key: 'code', width: 14 },
+                { key: 'name', width: 40 },
+                { key: 'credits', width: 9 },
+                { key: 'type', width: 20 },
+                { key: 'score10', width: 11 },
+                { key: 'score4', width: 11 },
+                { key: 'letter', width: 11 },
+                { key: 'status', width: 14 },
+                { key: 'note', width: 24 }
+            ];
+
+        // Quốc hiệu & Tên trường (Hàng 1-2)
+        ws.mergeCells('A1:D1');
+        ws.getCell('A1').value = 'TRƯỜNG ĐẠI HỌC SƯ PHẠM TP. HỒ CHÍ MINH';
+        ws.getCell('A1').font = { name: 'Times New Roman', size: 11, bold: true, color: { argb: 'FF0F4C81' } };
+        ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.mergeCells('A2:D2');
+        ws.getCell('A2').value = `KHOA ${khoa.toUpperCase()}`;
+        ws.getCell('A2').font = { name: 'Times New Roman', size: 11, bold: true, underline: true, color: { argb: 'FF334155' } };
+        ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.mergeCells(`G1:${lastColLetter}1`);
+        ws.getCell('G1').value = 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM';
+        ws.getCell('G1').font = { name: 'Times New Roman', size: 11, bold: true, color: { argb: 'FF1E293B' } };
+        ws.getCell('G1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.mergeCells(`G2:${lastColLetter}2`);
+        ws.getCell('G2').value = 'Độc lập - Tự do - Hạnh phúc';
+        ws.getCell('G2').font = { name: 'Times New Roman', size: 11, bold: true, underline: true, color: { argb: 'FF1E293B' } };
+        ws.getCell('G2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(1).height = 20;
+        ws.getRow(2).height = 20;
+
+        // Tiêu đề chính (Hàng 4-5)
+        ws.mergeCells(`A4:${lastColLetter}4`);
+        ws.getCell('A4').value = 'BẢNG KẾT QUẢ HỌC TẬP SINH VIÊN';
+        ws.getCell('A4').font = { name: 'Times New Roman', size: 18, bold: true, color: { argb: 'FF0F4C81' } };
+        ws.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(4).height = 30;
+
+        ws.mergeCells(`A5:${lastColLetter}5`);
+        ws.getCell('A5').value = scopeSubtitle;
+        ws.getCell('A5').font = { name: 'Times New Roman', size: 12.5, italic: true, bold: true, color: { argb: 'FFDC2626' } };
+        ws.getCell('A5').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(5).height = 22;
+
+        // Thông tin sinh viên (Hàng 7-8)
+        ws.mergeCells('A7:E7'); ws.getCell('A7').value = `Họ và tên: ${tenSV}`;
+        ws.mergeCells(`F7:${lastColLetter}7`); ws.getCell('F7').value = `Mã số sinh viên: ${mssv}`;
+        ws.mergeCells('A8:E8'); ws.getCell('A8').value = `Chuyên ngành: ${nganh}`;
+        ws.mergeCells(`F8:${lastColLetter}8`); ws.getCell('F8').value = `Ngày xuất: ${exportDateStr}`;
+
+        [7, 8].forEach(r => {
+            ws.getRow(r).height = 24;
+            for (let c = 1; c <= totalCols; c++) {
+                let cell = ws.getCell(r, c);
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+                cell.font = { name: 'Times New Roman', size: 11.5, bold: true, color: { argb: 'FF1E293B' } };
+                cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+                cell.border = thinBorder;
+            }
+        });
+
+        // Khối 4 ô KPI Tổng quan (Hàng 10-11)
+        const kpiBlocks = showComponents
+            ? [
+                { rangeLbl: 'A10:C10', rangeVal: 'A11:C11', lbl: 'GPA (HỆ 4.0)', val: Number(overallStats.gpa4), numFmt: '0.00', bg: 'FFFFF1F2', fg: 'FFBE123C' },
+                { rangeLbl: 'D10:F10', rangeVal: 'D11:F11', lbl: 'TRUNG BÌNH (HỆ 10)', val: Number(overallStats.gpa10), numFmt: '0.00', bg: 'FFEFF6FF', fg: 'FF0F4C81' },
+                { rangeLbl: 'G10:I10', rangeVal: 'G11:I11', lbl: 'TÍN CHỈ ĐẠT', val: overallStats.credits, numFmt: '#,##0', bg: 'FFECFDF5', fg: 'FF047857' },
+                { rangeLbl: 'J10:M10', rangeVal: 'J11:M11', lbl: 'XẾP LOẠI HỌC LỰC', val: overallRank.toUpperCase(), numFmt: '@', bg: 'FFFEFCE8', fg: 'FFB45309' }
+            ]
+            : [
+                { rangeLbl: 'A10:B10', rangeVal: 'A11:B11', lbl: 'GPA (HỆ 4.0)', val: Number(overallStats.gpa4), numFmt: '0.00', bg: 'FFFFF1F2', fg: 'FFBE123C' },
+                { rangeLbl: 'C10:D10', rangeVal: 'C11:D11', lbl: 'TRUNG BÌNH (HỆ 10)', val: Number(overallStats.gpa10), numFmt: '0.00', bg: 'FFEFF6FF', fg: 'FF0F4C81' },
+                { rangeLbl: 'E10:G10', rangeVal: 'E11:G11', lbl: 'TÍN CHỈ ĐẠT', val: overallStats.credits, numFmt: '#,##0', bg: 'FFECFDF5', fg: 'FF047857' },
+                { rangeLbl: 'H10:J10', rangeVal: 'H11:J11', lbl: 'XẾP LOẠI HỌC LỰC', val: overallRank.toUpperCase(), numFmt: '@', bg: 'FFFEFCE8', fg: 'FFB45309' }
+            ];
+
+        ws.getRow(10).height = 22;
+        ws.getRow(11).height = 30;
+        kpiBlocks.forEach(k => {
+            ws.mergeCells(k.rangeLbl);
+            ws.mergeCells(k.rangeVal);
+            let cLbl = ws.getCell(k.rangeLbl.split(':')[0]);
+            let cVal = ws.getCell(k.rangeVal.split(':')[0]);
+            cLbl.value = k.lbl;
+            cLbl.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FF475569' } };
+            cLbl.alignment = { horizontal: 'center', vertical: 'middle' };
+
+            cVal.value = k.val;
+            cVal.numFmt = k.numFmt;
+            cVal.font = { name: 'Arial', size: 15, bold: true, color: { argb: k.fg } };
+            cVal.alignment = { horizontal: 'center', vertical: 'middle' };
+
+            const applyStyle = (rangeStr) => {
+                let [s, e] = rangeStr.split(':');
+                let sCol = ws.getCell(s).col, eCol = ws.getCell(e).col, rNum = ws.getCell(s).row;
+                for (let col = sCol; col <= eCol; col++) {
+                    let cell = ws.getCell(rNum, col);
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: k.bg } };
+                    cell.border = thinBorder;
+                }
+            };
+            applyStyle(k.rangeLbl);
+            applyStyle(k.rangeVal);
+        });
+
+        // Header bảng chính
+        if (showComponents) {
+            // Header 2 tầng chuyên nghiệp (Hàng 13-14)
+            ws.getRow(13).height = 24;
+            ws.getRow(14).height = 24;
+
+            const topCols = [
+                { col: 1, label: 'STT' }, { col: 2, label: 'Mã HP' }, { col: 3, label: 'Tên học phần' },
+                { col: 4, label: 'Số TC' }, { col: 5, label: 'Phân loại' },
+                { col: 9, label: 'Hệ 10' }, { col: 10, label: 'Hệ 4.0' }, { col: 11, label: 'Điểm chữ' },
+                { col: 12, label: 'Kết quả' }, { col: 13, label: 'Ghi chú' }
+            ];
+            topCols.forEach(item => {
+                ws.mergeCells(13, item.col, 14, item.col);
+                ws.getCell(13, item.col).value = item.label;
+            });
+
+            ws.mergeCells(13, 6, 13, 8);
+            ws.getCell(13, 6).value = 'ĐIỂM THÀNH PHẦN';
+            ws.getCell(14, 6).value = 'Thành phần';
+            ws.getCell(14, 7).value = 'Trọng số';
+            ws.getCell(14, 8).value = 'Điểm';
+
+            for (let r = 13; r <= 14; r++) {
+                for (let c = 1; c <= totalCols; c++) {
+                    let cell = ws.getCell(r, c);
+                    let isSubHeader = (r === 14 && c >= 6 && c <= 8);
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isSubHeader ? 'FF1E5A8A' : 'FF0F4C81' } };
+                    cell.font = { name: 'Arial', size: isSubHeader ? 9.5 : 10, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.border = thinBorder;
+                }
+            }
+        } else {
+            const headerRow = ws.getRow(13);
+            headerRow.height = 34;
+            headerRow.values = ['STT', 'Mã HP', 'Tên học phần', 'Số TC', 'Phân loại', 'Hệ 10', 'Hệ 4.0', 'Điểm chữ', 'Kết quả', 'Ghi chú'];
+            headerRow.eachCell(cell => {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C81' } };
+                cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+                cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                cell.border = thinBorder;
+            });
+        }
+
+        let currentRow = showComponents ? 15 : 14;
+        let globalStt = 1;
+        let totalAllCredits = 0;
+
+        const appendCourseRow = (c, idx) => {
+            let creds = parseInt(c.credits) || 0;
+            totalAllCredits += creds;
+
+            let isNonGpa = (c.type === 'ngoai_le' || (c.type || '').startsWith('gdtc_'));
+            let hasScore = (c.finalScore10 !== "-");
+            let statusText = !hasScore ? "Chưa có điểm" : (c.passed ? "Đạt" : "Chưa đạt");
+
+            let noteParts = [];
+            if (isNonGpa) noteParts.push("Không tính GPA");
+            if (c.note && c.note !== "Đồng bộ từ Lịch học") noteParts.push(c.note);
+            let noteText = noteParts.join(' | ');
+            let zebraBg = (idx % 2 === 1) ? 'FFF8FAFC' : 'FFFFFFFF';
+
+            if (!showComponents) {
+                let row = ws.getRow(currentRow);
+                row.height = 25;
+                row.values = [
+                    globalStt++, c.code || '-', c.name || '', creds, getGpaTypeLabel(c.type),
+                    hasScore ? Number(c.finalScore10) : '-',
+                    hasScore ? Number(c.finalScore4) : '-',
+                    c.letter || '-', statusText, noteText
+                ];
+
+                row.eachCell((cell, colNum) => {
+                    cell.font = { name: 'Arial', size: 10.5, color: { argb: 'FF1E293B' } };
+                    cell.border = thinBorder;
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraBg } };
+                    cell.alignment = { vertical: 'middle', horizontal: (colNum === 3 || colNum === 10) ? 'left' : 'center', wrapText: true };
+
+                    if (colNum === 2) cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF475569' } };
+                    if (colNum === 3) cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+                    if (colNum === 6 && hasScore) { cell.numFmt = '0.0'; cell.font = { name: 'Arial', size: 10.5, bold: true }; }
+                    if (colNum === 7 && hasScore) { cell.numFmt = '0.0'; cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: 'FF0F4C81' } }; }
+                    if (colNum === 8) cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: hasScore ? (c.passed ? 'FF0F4C81' : 'FFDC2626') : 'FF94A3B8' } };
+                    if (colNum === 9) {
+                        if (!hasScore) cell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF64748B' } };
+                        else if (c.passed) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } }; cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF166534' } }; }
+                        else { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } }; cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFB91C1C' } }; }
+                    }
+                    if (colNum === 10) cell.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
+                });
+                currentRow++;
+                return;
+            }
+
+            // CHẾ ĐỘ CÓ 3 CỘT ĐIỂM THÀNH PHẦN (MỖI THÀNH PHẦN 1 DÒNG, GỘP DỌC CÁC CỘT MÔN HỌC)
+            let comps = getBestComponentList(c);
+            let startRow = currentRow;
+            let endRow = currentRow + comps.length - 1;
+            let sttVal = globalStt++;
+
+            comps.forEach((comp, cIdx) => {
+                let r = ws.getRow(currentRow);
+                r.height = 22;
+
+                // Điền thông tin môn học ở dòng đầu tiên của môn
+                if (cIdx === 0) {
+                    r.getCell(1).value = sttVal;
+                    r.getCell(2).value = c.code || '-';
+                    r.getCell(3).value = c.name || '';
+                    r.getCell(4).value = creds;
+                    r.getCell(5).value = getGpaTypeLabel(c.type);
+                    r.getCell(9).value = hasScore ? Number(c.finalScore10) : '-';
+                    r.getCell(10).value = hasScore ? Number(c.finalScore4) : '-';
+                    r.getCell(11).value = c.letter || '-';
+                    r.getCell(12).value = statusText;
+                    r.getCell(13).value = noteText;
+                }
+
+                // Điền 3 cột Điểm thành phần (6: Tên, 7: Trọng số %, 8: Điểm)
+                r.getCell(6).value = comp.name;
+                r.getCell(7).value = comp.percent !== null ? comp.percent : '-';
+                r.getCell(8).value = comp.score !== null ? comp.score : '-';
+
+                for (let colNum = 1; colNum <= 13; colNum++) {
+                    let cell = r.getCell(colNum);
+                    let isInnerRow = (cIdx > 0);
+                    let isLastSubRow = (cIdx === comps.length - 1);
+
+                    // Kẻ viền mảnh nét đứt giữa các thành phần cùng 1 môn, viền liền giữa các môn
+                    cell.border = {
+                        top: (colNum >= 6 && colNum <= 8 && isInnerRow)
+                            ? { style: 'dotted', color: { argb: 'FFE2E8F0' } }
+                            : { style: 'thin', color: { argb: borderColor } },
+                        bottom: (colNum >= 6 && colNum <= 8 && !isLastSubRow)
+                            ? { style: 'dotted', color: { argb: 'FFE2E8F0' } }
+                            : { style: 'thin', color: { argb: borderColor } },
+                        left: { style: 'thin', color: { argb: borderColor } },
+                        right: { style: 'thin', color: { argb: borderColor } }
+                    };
+
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraBg } };
+                    cell.font = { name: 'Arial', size: 10, color: { argb: 'FF1E293B' } };
+                    cell.alignment = {
+                        vertical: 'middle',
+                        horizontal: (colNum === 3 || colNum === 6 || colNum === 13) ? 'left' : 'center',
+                        wrapText: true
+                    };
+
+                    if (colNum === 2) cell.font = { name: 'Consolas', size: 10, bold: true, color: { argb: 'FF475569' } };
+                    if (colNum === 3) cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+                    if (colNum === 6) cell.font = { name: 'Arial', size: 9.5, color: { argb: 'FF334155' } };
+                    if (colNum === 7) {
+                        if (comp.percent !== null) cell.numFmt = '0%';
+                        cell.font = { name: 'Arial', size: 9.5, color: { argb: 'FF64748B' } };
+                    }
+                    if (colNum === 8) {
+                        if (comp.score !== null) {
+                            cell.numFmt = '0.0';
+                            cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF0F4C81' } };
+                        } else {
+                            cell.font = { name: 'Arial', size: 9.5, color: { argb: 'FF94A3B8' } };
+                        }
+                    }
+                    if (colNum === 9 && hasScore) { cell.numFmt = '0.0'; cell.font = { name: 'Arial', size: 10.5, bold: true }; }
+                    if (colNum === 10 && hasScore) { cell.numFmt = '0.0'; cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: 'FF0F4C81' } }; }
+                    if (colNum === 11) cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: hasScore ? (c.passed ? 'FF0F4C81' : 'FFDC2626') : 'FF94A3B8' } };
+                    if (colNum === 12) {
+                        if (!hasScore) cell.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
+                        else if (c.passed) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } }; cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FF166534' } }; }
+                        else { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } }; cell.font = { name: 'Arial', size: 9.5, bold: true, color: { argb: 'FFB91C1C' } }; }
+                    }
+                    if (colNum === 13) cell.font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
+                }
+                currentRow++;
+            });
+
+            // Gộp dọc các cột ngoài (trừ 3 cột Điểm thành phần 6, 7, 8)
+            if (endRow > startRow) {
+                [1, 2, 3, 4, 5, 9, 10, 11, 12, 13].forEach(colIdx => {
+                    ws.mergeCells(startRow, colIdx, endRow, colIdx);
+                });
+            }
+        };
+
+        // Đổ dữ liệu theo chế độ
+        if (mode === 'year') {
+            let hkGroups = {};
+            exportCourses.forEach(c => {
+                let hkKey = c.hocKy || "Khác";
+                if (!hkGroups[hkKey]) hkGroups[hkKey] = [];
+                hkGroups[hkKey].push(c);
+            });
+
+            let hkOrder = ['Học kỳ 1', 'Học kỳ 2', 'Học kỳ hè'];
+            let sortedHks = Object.keys(hkGroups).sort((a, b) => {
+                let iA = hkOrder.indexOf(a), iB = hkOrder.indexOf(b);
+                if (iA === -1) iA = 99;
+                if (iB === -1) iB = 99;
+                return iA - iB;
+            });
+
+            sortedHks.forEach(hkKey => {
+                let listInHk = hkGroups[hkKey];
+                let hkStats = computeStatsForDataset(listInHk);
+
+                ws.mergeCells(currentRow, 1, currentRow, totalCols);
+                ws.getCell(currentRow, 1).value = `${hkKey.toUpperCase()} - NĂM HỌC ${selNH}  (${listInHk.length} học phần)`;
+                ws.getCell(currentRow, 1).font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF0F4C81' } };
+                ws.getCell(currentRow, 1).alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+                ws.getRow(currentRow).height = 26;
+                for (let c = 1; c <= totalCols; c++) {
+                    ws.getCell(currentRow, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+                    ws.getCell(currentRow, c).border = thinBorder;
+                }
+                currentRow++;
+
+                listInHk.forEach((c, idx) => appendCourseRow(c, idx));
+
+                ws.mergeCells(currentRow, 1, currentRow, 3);
+                ws.getCell(currentRow, 1).value = `Tổng kết ${hkKey}:`;
+                ws.getCell(currentRow, 4).value = hkStats.credits;
+                ws.mergeCells(currentRow, 5, currentRow, totalCols);
+                ws.getCell(currentRow, 5).value = `GPA Hệ 4.0: ${hkStats.gpa4}   |   TB Hệ 10: ${hkStats.gpa10}   |   Xếp loại kỳ: ${getGpaRankLabel(hkStats.gpa4, hkStats.credits)}`;
+                ws.getRow(currentRow).height = 24;
+                for (let c = 1; c <= totalCols; c++) {
+                    let cell = ws.getCell(currentRow, c);
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+                    cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF334155' } };
+                    cell.border = thinBorder;
+                    cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'right' : (c === 4 ? 'center' : 'left'), indent: c === 5 ? 1 : 0 };
+                }
+                currentRow++;
+            });
+        } else {
+            exportCourses.forEach((c, idx) => appendCourseRow(c, idx));
+        }
+
+        // Dòng Tổng kết cuối bảng
+        let totalLabel = mode === 'semester'
+            ? `TỔNG KẾT ${selHK.toUpperCase()}`
+            : (mode === 'year' ? `TỔNG KẾT NĂM HỌC ${selNH}` : 'TỔNG KẾT TOÀN KHÓA');
+
+        ws.mergeCells(currentRow, 1, currentRow, 3);
+        ws.getCell(currentRow, 1).value = totalLabel;
+        ws.getCell(currentRow, 4).value = totalAllCredits;
+        ws.mergeCells(currentRow, 5, currentRow, totalCols);
+        ws.getCell(currentRow, 5).value = `Tín chỉ đạt: ${overallStats.credits} TC   •   GPA Hệ 4.0: ${overallStats.gpa4}   •   Hệ 10: ${overallStats.gpa10}   •   Xếp loại: ${overallRank}`;
+        ws.getRow(currentRow).height = 30;
+
+        for (let c = 1; c <= totalCols; c++) {
+            let cell = ws.getCell(currentRow, c);
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C81' } };
+            cell.font = { name: 'Arial', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'right' : (c === 4 ? 'center' : 'left'), indent: c === 5 ? 1 : 0 };
+        }
+        currentRow += 2;
+
+        // Ghi chú thang điểm ở chân trang
+        ws.mergeCells(currentRow, 1, currentRow, totalCols);
+        ws.getCell(currentRow, 1).value = 'Ghi chú: Thang điểm quy đổi: A (8.5–10 | 4.0), B+ (7.8–8.4 | 3.5), B (7.0–7.7 | 3.0), C+ (6.3–6.9 | 2.5), C (5.5–6.2 | 2.0), D+ (4.8–5.4 | 1.5), D (4.0–4.7 | 1.0), F (<4.0 | 0.0). Các học phần GDTC & GDQP không tính vào điểm trung bình tích lũy.';
+        ws.getCell(currentRow, 1).font = { name: 'Times New Roman', size: 10, italic: true, color: { argb: 'FF64748B' } };
+        ws.getCell(currentRow, 1).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        ws.getRow(currentRow).height = 28;
+
+        let cleanMssv = String(mssv).replace(/[^a-zA-Z0-9]/g, '');
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer]), `KetQuaHocTap_${cleanMssv}_${fileSuffix}.xlsx`);
+
+        $('#exportGpaExcelModal').modal('hide');
+        alert("Đã xuất file Excel Kết quả học tập thành công!");
+    } catch (err) {
+        console.error("Lỗi xuất Excel GPA:", err);
+        alert("Có lỗi xảy ra khi xuất file Excel. Vui lòng thử lại!");
+    } finally {
+        btn.html(originHtml).prop('disabled', false);
+    }
 };

@@ -2447,11 +2447,16 @@
 
 <div id="gpaSection" class="d-none">
     <header class="top-header flex-column align-items-start gap-3">
-        <div class="d-flex justify-content-between w-100 align-items-center">
+        <div class="d-flex justify-content-between w-100 align-items-center flex-wrap gap-2">
             <div class="page-title"><i class="fa-solid fa-calculator"></i> Bảng tính điểm GPA Tích lũy</div>
-            <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="openGpaConfigModal()">
-                <i class="fa-solid fa-gear"></i> Cài đặt Ngành
-            </button>
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-sm text-white fw-bold shadow-sm px-3" style="background-color: #16a34a; border-radius: 8px;" onclick="openExportGpaExcelModal()">
+                    <i class="fa-solid fa-file-excel me-1"></i> Xuất Excel
+                </button>
+                <button class="btn btn-sm btn-outline-secondary fw-bold" style="border-radius: 8px;" onclick="openGpaConfigModal()">
+                    <i class="fa-solid fa-gear"></i> Cài đặt Ngành
+                </button>
+            </div>
         </div>
         
         <div id="gpaMajorFilters" class="d-none w-100 d-flex gap-2 p-1 bg-light rounded border">
@@ -2788,7 +2793,19 @@
                         </div>
                     </div>
                 </div>
-                
+                <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted">Năm học</label>
+                        <input type="text" id="gpaCourseNamHoc" class="form-control" placeholder="VD: 2026-2027 (Để trống nếu tự nhận diện)">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted">Học kỳ</label>
+                        <select id="gpaCourseHocKy" class="form-select">
+                            <option value="">-- Tự động theo hệ thống --</option>
+                            <option value="Học kỳ 1">Học kỳ 1</option>
+                            <option value="Học kỳ 2">Học kỳ 2</option>
+                            <option value="Học kỳ hè">Học kỳ hè</option>
+                        </select>
+                    </div>
                 <hr>
                 
                 <div class="mb-3 bg-light p-2 rounded border border-primary-subtle">
@@ -2818,7 +2835,91 @@
         </div>
     </div>
 </div>
+<!-- MODAL CHỌN CHẾ ĐỘ XUẤT EXCEL KẾT QUẢ HỌC TẬP -->
+<div class="modal fade" id="exportGpaExcelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; overflow: hidden;">
+            <div class="modal-header text-white" style="background-color: #0f4c81;">
+                <h6 class="modal-title m-0 fw-bold text-uppercase">
+                    <i class="fa-solid fa-file-excel me-2"></i>Xuất Kết Quả Học Tập (Excel)
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-white">
+                <!-- 1. CHỌN CHẾ ĐỘ XUẤT -->
+                <label class="form-label fw-bold text-primary small mb-2">
+                    <i class="fa-solid fa-sliders me-1"></i> Chọn phạm vi xuất bảng điểm
+                </label>
+                <div class="btn-group w-100 mb-3 shadow-sm" role="group">
+                    <input type="radio" class="btn-check" name="expGpaMode" id="expGpaModeSem" value="semester" checked onchange="onChangeExportGpaMode()">
+                    <label class="btn btn-outline-primary fw-bold btn-sm py-2" for="expGpaModeSem">
+                        <i class="fa-solid fa-calendar-day me-1"></i> Theo Học kỳ
+                    </label>
 
+                    <input type="radio" class="btn-check" name="expGpaMode" id="expGpaModeYear" value="year" onchange="onChangeExportGpaMode()">
+                    <label class="btn btn-outline-primary fw-bold btn-sm py-2" for="expGpaModeYear">
+                        <i class="fa-regular fa-calendar me-1"></i> Theo Năm học
+                    </label>
+
+                    <input type="radio" class="btn-check" name="expGpaMode" id="expGpaModeAll" value="all" onchange="onChangeExportGpaMode()">
+                    <label class="btn btn-outline-primary fw-bold btn-sm py-2" for="expGpaModeAll">
+                        <i class="fa-solid fa-layer-group me-1"></i> Tất cả
+                    </label>
+                </div>
+
+                <!-- 2. BỘ LỌC NĂM HỌC & HỌC KỲ (TỰ ẨN/HIỆN THEO CHẾ ĐỘ) -->
+                <div class="row g-3 mb-3" id="expGpaFilterRow">
+                    <div class="col-md-6" id="expGpaNamHocWrap">
+                        <label class="form-label fw-bold text-secondary small">Năm học</label>
+                        <select id="expGpaNamHoc" class="form-select fw-bold border-primary-subtle" onchange="updateExportGpaPreview()"></select>
+                    </div>
+                    <div class="col-md-6" id="expGpaHocKyWrap">
+                        <label class="form-label fw-bold text-secondary small">Học kỳ</label>
+                        <select id="expGpaHocKy" class="form-select fw-bold border-primary-subtle" onchange="updateExportGpaPreview()">
+                            <option value="Học kỳ 1">Học kỳ 1</option>
+                            <option value="Học kỳ 2">Học kỳ 2</option>
+                            <option value="Học kỳ hè">Học kỳ hè</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Ghi chú khi chọn chế độ "Tất cả" -->
+                <div id="expGpaAllHint" class="alert alert-light border border-primary-subtle small text-muted py-2 px-3 mb-3 d-none">
+                    <i class="fa-solid fa-circle-info text-primary me-1"></i>
+                    Xuất bảng tổng hợp toàn khóa (không chia học kỳ). Các môn học nhiều lần sẽ tự động giữ lại kết quả cao nhất.
+                </div>
+
+                <!-- Chỉ hiện khi sinh viên bật chế độ Song ngành -->
+                <div class="mb-3 d-none" id="expGpaMajorGroup">
+                    <label class="form-label fw-bold text-secondary small">Ngành học cần xuất</label>
+                    <select id="expGpaMajor" class="form-select fw-bold border-primary-subtle" onchange="updateExportGpaPreview()">
+                        <option value="all">Tất cả các ngành</option>
+                        <option value="1">Ngành 1</option>
+                        <option value="2">Ngành 2</option>
+                    </select>
+                </div>
+
+                <!-- 3. XEM TRƯỚC THỐNG KÊ NHANH -->
+                <div class="p-3 rounded-3 border" style="background: #f8fafc; border-color: #cbd5e1 !important;">
+                    <div class="d-flex justify-content-between align-items-center small fw-bold text-secondary mb-1">
+                        <span>Số học phần sẽ xuất:</span>
+                        <span class="text-primary fs-6" id="expGpaPreviewCount">0 môn</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center small fw-bold text-secondary">
+                        <span>GPA (Hệ 4.0 / Hệ 10):</span>
+                        <span class="text-danger" id="expGpaPreviewScore">0.00 / 0.00</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-light border fw-bold px-4" style="border-radius: 50px;" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn text-white fw-bold px-4 shadow-sm" id="btnConfirmExportGpaExcel" style="background-color: #16a34a; border-radius: 50px;" onclick="confirmExportGpaToExcel()">
+                    <i class="fa-solid fa-download me-2"></i>Xuất file Excel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 <div class="modal fade" id="gpaConfigModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 shadow">
