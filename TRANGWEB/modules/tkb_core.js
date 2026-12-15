@@ -500,6 +500,7 @@ return {
     filterAndRenderTKB();
     autoSyncTkbToGpa();
     renderDeadlines(); // <--- ĐẢM BẢO DEADLINE ĐƯỢC RENDER ĐỒNG THỜI CÙNG TKB
+	if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell();
 }
 
 function getAutoLink(locationName, customLink) {

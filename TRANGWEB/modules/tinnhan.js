@@ -174,7 +174,94 @@ window.openPersonalNotifications = function() {
     } else {
         $('#btnAdminSendPrivateMsgModal').addClass('d-none');
     }
+// LỊCH KIỂM TRA SẮP DIỄN RA (NHẮC TRƯỚC 4 NGÀY)
+    let upcomingExams = (typeof getUpcomingExamNotifs === 'function') ? getUpcomingExamNotifs() : [];
+    if (upcomingExams.length > 0) {
+        upcomingExams.forEach(ex => {
+            let isToday = ex.diffDays === 0;
+            let badgeText = isToday ? 'Thi hôm nay' : `Còn ${ex.diffDays} ngày`;
+            let badgeClass = isToday ? 'bg-danger' : (ex.diffDays === 1 ? 'bg-danger' : 'bg-warning text-dark');
+            let bgColor = isToday ? '#fef2f2' : '#fff7ed';
 
+            html += `
+            <div class="p-3 border-bottom position-relative" style="cursor: pointer; background: ${bgColor}; transition: 0.2s;"
+                 onclick="$('#personalNotificationModal').modal('hide'); if(typeof jumpToTKBFromNotice === 'function') jumpToTKBFromNotice('${ex.dateStr}', 'tkb-card-${ex.sheetRowIndex}');">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; font-size: 18px;">
+                        ✍️
+                    </div>
+                    <div>
+                        <div class="fw-bold text-danger mb-1" style="font-size: 14.5px;">
+                            Nhắc Lịch Kiểm Tra <span class="badge ${badgeClass} ms-1">${badgeText}</span>
+                        </div>
+                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">${ex.mon}</div>
+                        <div class="text-muted small mt-1">
+                            <i class="fa-regular fa-calendar-check me-1"></i>Ngày: <b>${ex.dateStr}</b>${ex.timeInfo ? ` (${ex.timeInfo})` : ''}${ex.roomInfo}
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        });
+    }
+// 1. DEADLINE SẮP ĐẾN HẠN (TRƯỚC 1 NGÀY / HÔM NAY)
+    let upcomingDls = (typeof getUpcomingDeadlineNotifs === 'function') ? getUpcomingDeadlineNotifs() : [];
+    if (upcomingDls.length > 0) {
+        upcomingDls.forEach(dl => {
+            let isToday = dl.diffDays === 0;
+            let badgeText = isToday ? 'Hết hạn hôm nay' : 'Còn 1 ngày';
+            let badgeClass = isToday ? 'bg-danger' : 'bg-warning text-dark';
+            let bgColor = isToday ? '#fff1f2' : '#fffbeb';
+
+            html += `
+            <div class="p-3 border-bottom position-relative" style="cursor: pointer; background: ${bgColor}; transition: 0.2s;"
+                 onclick="$('#personalNotificationModal').modal('hide'); if(typeof jumpToTKBFromNotice === 'function') jumpToTKBFromNotice('${dl.dateStart}', 'dl-card-${dl.dlKey}');">
+                <div class="d-flex align-items-start justify-content-between gap-2">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; font-size: 18px;">
+                            ${dl.emoji}
+                        </div>
+                        <div>
+                            <div class="fw-bold text-danger mb-1" style="font-size: 14.5px;">
+                                Nhắc Deadline <span class="badge ${badgeClass} ms-1">${badgeText}</span>
+                            </div>
+                            <div class="fw-semibold text-dark" style="font-size: 13.5px;">${dl.title}</div>
+                            <div class="text-muted small mt-1"><i class="fa-regular fa-calendar me-1"></i>Hạn chót: ${dl.dateStr}</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-success fw-bold flex-shrink-0 shadow-sm"
+                            onclick="completeDeadlineFromBell('${dl.dlKey}', event)" title="Đánh dấu hoàn thành">
+                        <i class="fa-solid fa-check me-1"></i>Xong
+                    </button>
+                </div>
+            </div>`;
+        });
+    }
+
+    // 2. DEADLINE ĐÃ NHẤN HOÀN THÀNH
+    let completedDlNotifs = (typeof getCompletedDeadlineNotifs === 'function') ? getCompletedDeadlineNotifs() : [];
+    if (completedDlNotifs.length > 0) {
+        completedDlNotifs.forEach(item => {
+            html += `
+            <div class="p-3 border-bottom position-relative" style="background: #f0fdf4;">
+                <div class="d-flex align-items-start justify-content-between gap-2">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                            <i class="fa-solid fa-circle-check fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-success mb-1" style="font-size: 14.5px;">Đã hoàn thành Deadline</div>
+                            <div class="fw-semibold text-dark" style="font-size: 13.5px;">${item.title}</div>
+                            <div class="text-muted small mt-1"><i class="fa-regular fa-clock me-1"></i>Hoàn thành lúc: ${item.time}</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-light border text-muted py-0 px-2"
+                            onclick="removeCompletedDeadlineNotif('${item.dlKey}', event)" title="Ẩn thông báo này">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>`;
+        });
+    }
     if (window.privateMessages && window.privateMessages.length > 0) {
        window.privateMessages.forEach(msg => {
             let isUnread = isSysAdmin ? (msg.status === 'UNREAD_ADMIN') : (msg.status === 'UNREAD_USER');
@@ -710,7 +797,10 @@ window.updatePersonalNotificationBell = function() {
     let unreadPMCount = (window.unreadPrivateMessages && window.unreadPrivateMessages.length > 0) ? window.unreadPrivateMessages.length : 0;
     
     // 4. Tổng số tin nhắn thực sự chưa đọc
-    let totalUnread = unreadQACount + unreadSCCount + unreadPMCount;
+  // 4. Tổng số tin nhắn thực sự chưa đọc + Deadline sắp đến hạn (trước 1 ngày / hôm nay)
+  let upcomingDlCount = (typeof getUpcomingDeadlineNotifs === 'function') ? getUpcomingDeadlineNotifs().length : 0;
+    let upcomingExamCount = (typeof getUpcomingExamNotifs === 'function') ? getUpcomingExamNotifs().length : 0;
+    let totalUnread = unreadQACount + unreadSCCount + unreadPMCount + upcomingDlCount + upcomingExamCount;
     
     // 5. Cập nhật giao diện chuông và huy hiệu số
     let badge = $('#personalNotificationBadge');
@@ -725,4 +815,215 @@ window.updatePersonalNotificationBell = function() {
         // Trả chuông về màu xám, tắt hiệu ứng rung
         bellIcon.removeClass('text-danger fa-shake').addClass('text-secondary');
     }
+};
+
+// =======================================================
+// THÔNG BÁO DEADLINE TRƯỚC 1 NGÀY & LỊCH SỬ HOÀN THÀNH
+// =======================================================
+function getDeadlineCompletedNotifKey() {
+    let mssv = (typeof currentUser !== 'undefined' && currentUser && currentUser.mssv) ? currentUser.mssv : 'guest';
+    return 'dl_completed_notifs_' + mssv;
+}
+
+window.getCompletedDeadlineNotifs = function() {
+    try {
+        let data = JSON.parse(localStorage.getItem(getDeadlineCompletedNotifKey()) || '[]');
+        return Array.isArray(data) ? data : [];
+    } catch (e) {
+        return [];
+    }
+};
+
+// Ghi nhận / gỡ bỏ thông báo khi nhấn Hoàn thành Deadline
+window.recordDeadlineCompletedNotif = function(dlKey, isCompleted, titleOverride = '') {
+    if (!currentUser || currentUser.isGuest) return;
+    let list = getCompletedDeadlineNotifs();
+    let strKey = String(dlKey);
+
+    if (!isCompleted) {
+        // Nếu bỏ tích hoàn thành -> xóa khỏi danh sách thông báo đã hoàn thành
+        list = list.filter(item => item.dlKey !== strKey);
+    } else {
+        // Tìm tên công việc từ globalDeadlineData hoặc globalTkbData
+        let title = titleOverride;
+        if (!title && typeof globalDeadlineData !== 'undefined') {
+            let found = globalDeadlineData.find(d => typeof getDlKey === 'function' && getDlKey(d) === strKey);
+            if (found) title = found.title;
+        }
+        if (!title && typeof globalTkbData !== 'undefined') {
+            let foundVle = globalTkbData.find(c => typeof getDlKey === 'function' && getDlKey(c) === strKey);
+            if (foundVle) title = foundVle.mon;
+        }
+        title = (title || 'Nhiệm vụ Deadline')
+            .replace(/(https?:\/\/[^\s]+)/g, '')
+            .replace(/^([a-zA-Z0-9_\.]+)\s*-\s*/, '')
+            .trim();
+
+        let now = new Date();
+        let pad = n => String(n).padStart(2, '0');
+        let timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+
+        // Đưa lên đầu danh sách, tránh trùng lặp, giữ tối đa 20 mục gần nhất
+        list = list.filter(item => item.dlKey !== strKey);
+        list.unshift({ dlKey: strKey, title: title, time: timeStr });
+        if (list.length > 20) list = list.slice(0, 20);
+    }
+
+    localStorage.setItem(getDeadlineCompletedNotifKey(), JSON.stringify(list));
+    if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell();
+};
+
+window.removeCompletedDeadlineNotif = function(dlKey, event) {
+    if (event) event.stopPropagation();
+    let list = getCompletedDeadlineNotifs().filter(item => item.dlKey !== String(dlKey));
+    localStorage.setItem(getDeadlineCompletedNotifKey(), JSON.stringify(list));
+    openPersonalNotifications();
+    updatePersonalNotificationBell();
+};
+
+// Quét các Deadline chưa xong và sắp đến hạn (trước 1 ngày hoặc trong hôm nay)
+window.getUpcomingDeadlineNotifs = function() {
+    if (!currentUser || currentUser.isGuest) return [];
+    let completedList = (typeof getCompletedDeadlines === 'function') ? getCompletedDeadlines() : [];
+    let todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    let nowTime = todayStart.getTime();
+
+    const parseVNDate = (str) => {
+        if (!str || !String(str).trim()) return null;
+        let parts = String(str).trim().split('/');
+        if (parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]).getTime();
+        return null;
+    };
+
+    let allItems = [];
+    if (typeof globalDeadlineData !== 'undefined' && Array.isArray(globalDeadlineData)) {
+        allItems = allItems.concat(globalDeadlineData);
+    }
+    if (typeof globalTkbData !== 'undefined' && Array.isArray(globalTkbData)) {
+        globalTkbData.forEach(c => {
+            if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
+                allItems.push({
+                    title: c.mon,
+                    duration: c.ngayKetThuc || c.ngayBatDau || '',
+                    dateStart: c.ngayBatDau || '',
+                    dateEnd: c.ngayKetThuc || '',
+                    sheetRowIndex: c.sheetRowIndex,
+                    isSystem: c.isSystem,
+                    emoji: '🌐'
+                });
+            }
+        });
+    }
+
+    let upcoming = [];
+    let seenKeys = new Set();
+
+    allItems.forEach(d => {
+        let dlKey = (typeof getDlKey === 'function') ? getDlKey(d) : String(d.sheetRowIndex);
+        if (seenKeys.has(dlKey) || completedList.includes(dlKey)) return;
+
+        let targetDateStr = d.dateEnd || d.dateStart;
+        let endT = parseVNDate(targetDateStr);
+        if (!endT) return;
+
+        let diffDays = Math.round((endT - nowTime) / (1000 * 60 * 60 * 24));
+        // Thông báo trước 1 ngày (diffDays === 1) và trong ngày hết hạn (diffDays === 0)
+        if (diffDays === 0 || diffDays === 1) {
+            seenKeys.add(dlKey);
+            let cleanTitle = (d.title || 'Deadline')
+                .replace(/(https?:\/\/[^\s]+)/g, '')
+                .replace(/^([a-zA-Z0-9_\.]+)\s*-\s*/, '')
+                .trim();
+            upcoming.push({
+                dlKey: dlKey,
+                title: cleanTitle,
+                dateStr: targetDateStr,
+                dateStart: d.dateStart || targetDateStr,
+                diffDays: diffDays,
+                emoji: d.emoji || '⏰'
+            });
+        }
+    });
+
+    upcoming.sort((a, b) => a.diffDays - b.diffDays);
+    return upcoming;
+};
+
+// Nhấn hoàn thành trực tiếp từ chuông thông báo
+window.completeDeadlineFromBell = function(dlKey, event) {
+    if (event) event.stopPropagation();
+    if (typeof toggleDeadlineComplete === 'function') {
+        toggleDeadlineComplete(dlKey, event);
+    }
+    openPersonalNotifications();
+};
+// Quét các Lịch Kiểm tra trong TKB diễn ra trong vòng 4 ngày tới (0 -> 4 ngày)
+window.getUpcomingExamNotifs = function() {
+    if (!currentUser || currentUser.isGuest) return [];
+    if (typeof globalTkbData === 'undefined' || !Array.isArray(globalTkbData) || globalTkbData.length === 0) return [];
+
+    let todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    let nowTime = todayStart.getTime();
+    let maxFutureTime = nowTime + 4 * 24 * 60 * 60 * 1000; // Trước 4 ngày
+
+    const parseVNDate = (str) => {
+        if (!str || !String(str).trim()) return null;
+        let parts = String(str).trim().split('/');
+        if (parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]).getTime();
+        return null;
+    };
+
+    let pad = (n) => String(n).padStart(2, '0');
+    let upcomingExams = [];
+    let seenKeys = new Set();
+
+    globalTkbData.forEach(c => {
+        let monName = String(c.mon || '').trim();
+        let isExam = /(kiểm tra giữa học phần|kiểm tra quá trình|kiểm tra kết thúc học phần|kiểm tra)/i.test(monName);
+        if (!isExam || !c.ngayBatDau) return;
+
+        let startRange = parseVNDate(c.ngayBatDau);
+        if (!startRange) return;
+        let endRange = parseVNDate(c.ngayKetThuc) || startRange;
+        if (endRange < nowTime || startRange > maxFutureTime) return;
+
+        let skipDates = String(c.ngayNgoaiLe || '').split(',').map(x => x.trim()).filter(Boolean);
+        let thuNum = parseInt(c.thu, 10);
+        if (isNaN(thuNum) || thuNum < 2 || thuNum > 8) return;
+        let targetDayOfWeek = thuNum === 8 ? 0 : thuNum - 1;
+
+        let curDate = new Date(Math.max(nowTime, startRange));
+        let lastDate = new Date(Math.min(maxFutureTime, endRange));
+
+        while (curDate <= lastDate) {
+            if (curDate.getDay() === targetDayOfWeek) {
+                let dateStr = `${pad(curDate.getDate())}/${pad(curDate.getMonth() + 1)}/${curDate.getFullYear()}`;
+                let uniqueKey = `${c.sheetRowIndex}_${dateStr}`;
+
+                if (!skipDates.includes(dateStr) && !seenKeys.has(uniqueKey)) {
+                    seenKeys.add(uniqueKey);
+                    let diffDays = Math.round((curDate.getTime() - nowTime) / (1000 * 60 * 60 * 24));
+                    let timeInfo = c.thoiGian
+                        ? c.thoiGian
+                        : (c.tietBd ? `Tiết ${c.tietBd}-${parseInt(c.tietBd, 10) + parseInt(c.soTiet || 1, 10) - 1}` : '');
+                    let roomInfo = c.phong ? ` • Phòng: ${c.phong}` : '';
+
+                    upcomingExams.push({
+                        sheetRowIndex: c.sheetRowIndex,
+                        mon: monName,
+                        dateStr: dateStr,
+                        diffDays: diffDays,
+                        timeInfo: timeInfo,
+                        roomInfo: roomInfo
+                    });
+                }
+            }
+            curDate.setDate(curDate.getDate() + 1);
+        }
+    });
+
+    upcomingExams.sort((a, b) => a.diffDays - b.diffDays);
+    return upcomingExams;
 };

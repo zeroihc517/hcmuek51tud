@@ -1062,7 +1062,9 @@ function fetchAndRenderDeadlinesForNotice() {
         }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE'));
 
         // 3. Render ngay thẻ Deadline và Kỳ thi lên giao diện Thông báo
+       // 3. Render ngay thẻ Deadline và Kỳ thi lên giao diện Thông báo
         renderDeadlinesOnNoticePage();
+        if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell();
         
     }).fail(function() {
         console.error("Lỗi khi kết nối tải dữ liệu TKB hoặc Deadline.");
@@ -1070,112 +1072,10 @@ function fetchAndRenderDeadlinesForNotice() {
 }
 
 function renderDeadlinesOnNoticePage() {
-    let completedList = [];
-    if (currentUser && currentUser.mssv) {
-        // [FIX CHỐNG SẬP TRẮNG MÀN HÌNH] Bảo vệ JSON.parse
-        try {
-            let savedStr = localStorage.getItem('completed_deadlines_' + currentUser.mssv);
-            completedList = savedStr ? JSON.parse(savedStr) : [];
-            if (!Array.isArray(completedList)) completedList = [];
-        } catch(e) {
-            completedList = [];
-        }
-    }
-
-    let nowTime = new Date().setHours(0, 0, 0, 0);
-    const getTimeFast = (dateStr) => { 
-        if (!dateStr || dateStr.trim() === "") return null; 
-        let parts = dateStr.split('/'); 
-        if (parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]).getTime(); 
-        return null; 
-    };
-
-    let deadlineHtml = '';
-
-    // 1. RENDER DEADLINE BÌNH THƯỜNG
-    if (typeof globalDeadlineData !== 'undefined' && globalDeadlineData.length > 0) {
-        globalDeadlineData.forEach(d => {
-            let dlKey = getDlKey(d);
-            let isDone = completedList.includes(dlKey);
-            if (isDone) return; 
-
-            let startT = getTimeFast(d.dateStart) || 0;
-            let endT = getTimeFast(d.dateEnd) || startT;
-            let isHappeningNow = (nowTime >= startT && nowTime <= endT);
-
-            if (isHappeningNow) {
-                let urlRegex = /(https?:\/\/[^\s]+)/g;
-                let cleanTitle = d.title ? d.title.replace(urlRegex, '').trim() : 'Nhiệm vụ';
-                let emoji = d.emoji || '📌';
-
-                deadlineHtml += `
-                <div class="mini-dl-capsule mb-2" onclick="jumpToTKBFromNotice('${d.dateStart}', 'dl-card-${dlKey}')" title="Nhấn để xem Lịch học tuần này">
-                    <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2">
-                       <div class="d-flex align-items-center gap-2 overflow-hidden">
-                            <span class="mini-dl-emoji align-self-start mt-1">${emoji}</span>
-                            <div class="text-wrap" style="word-break: break-word;">
-                                <span class="fw-bold mini-dl-title">${cleanTitle}</span>
-                                <small class="mini-dl-time ms-2 d-inline-block mt-1 mb-1"><i class="fa-regular fa-clock me-1"></i>${d.duration || d.dateStart}</small>
-                            </div>
-                        </div>
-                        <button class="btn btn-sm btn-mini-done flex-shrink-0" onclick="quickMarkDone('${dlKey}', event)" title="Đánh dấu đã hoàn thành">
-                            <i class="fa-solid fa-check me-1"></i>Xong
-                        </button>
-                    </div>
-                </div>`;
-            }
-        });
-    }
-
-    // 2. TÍCH HỢP QUÉT CÁC KỲ THI TRONG THỜI KHÓA BIỂU
-    if (typeof globalTkbData !== 'undefined' && globalTkbData.length > 0) {
-        globalTkbData.forEach(c => {
-            let isExam = /(Kiểm tra Giữa học phần|Kiểm tra Quá trình|Kiểm tra Kết thúc học phần)/i.test(c.mon);
-            
-            if (isExam && c.ngayBatDau) {
-                let startRange = getTimeFast(c.ngayBatDau);
-                let endRange = getTimeFast(c.ngayKetThuc) || startRange;
-                let skipDates = (c.ngayNgoaiLe || "").split(',').map(x => x.trim());
-                let targetDayOfWeek = c.thu === 8 ? 0 : c.thu - 1;
-                
-                let curDate = new Date(Math.max(nowTime, startRange));
-                let maxFutureDate = new Date(nowTime + 5 * 24 * 60 * 60 * 1000);
-                let lastDate = new Date(Math.min(maxFutureDate.getTime(), endRange));
-                
-                while (curDate <= lastDate) {
-                    if (curDate.getDay() === targetDayOfWeek) {
-                        let pad = (n) => String(n).padStart(2, '0');
-                        let dateStr = pad(curDate.getDate()) + '/' + pad(curDate.getMonth() + 1) + '/' + curDate.getFullYear();
-                        
-                        if (!skipDates.includes(dateStr)) {
-                            let diffDays = Math.round((curDate.getTime() - nowTime) / (1000 * 60 * 60 * 24));
-                            let timeText = diffDays === 0 ? "Hôm nay" : `Còn ${diffDays} ngày`;
-                            
-                            deadlineHtml += `
-                           <div class="mini-dl-capsule mb-2" onclick="jumpToTKBFromNotice('${dateStr}', 'tkb-card-${c.sheetRowIndex}')" title="Nhấn để xem chi tiết trên Lịch">
-                                <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2" style="border-left: 4px solid #ef4444; background-color: #fef2f2;">
-                                   <div class="d-flex align-items-center gap-2 overflow-hidden">
-                                        <span class="mini-dl-emoji align-self-start mt-1">✍️</span>
-                                        <div class="text-wrap" style="word-break: break-word;">
-                                            <span class="fw-bold mini-dl-title text-danger">${c.mon}</span>
-                                            <small class="mini-dl-time ms-2 d-inline-block mt-1 mb-1 text-danger">
-                                                <i class="fa-solid fa-clock fa-shake me-1"></i>Sắp diễn ra: ${dateStr} (${timeText})
-                                            </small>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>`;
-                        }
-                    }
-                    curDate.setDate(curDate.getDate() + 1);
-                }
-            }
-        });
-    }
-
-    if (deadlineHtml !== '') {
-        $('#tbItemsHeThong .mini-dl-capsule').remove();
-        $('#tbItemsHeThong').removeClass('d-none').prepend(deadlineHtml);
+    // Đã chuyển toàn bộ nhắc Deadline & Lịch kiểm tra sang Chuông thông báo cá nhân
+    $('#tbItemsHeThong .mini-dl-capsule').remove();
+    if ($('#tbItemsHeThong').children().length === 0) {
+        $('#tbItemsHeThong').addClass('d-none');
     }
 }
 

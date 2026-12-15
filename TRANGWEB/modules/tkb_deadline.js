@@ -29,6 +29,7 @@ function loadDeadlines() {
                 };
             });
             renderDeadlines(); 
+		if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell();
         },
         error: function() {
             $('#deadline-container').html('<div class="w-100 text-center text-danger" style="grid-column: 1/-1">Lỗi khi tải Deadline!</div>');
@@ -485,14 +486,19 @@ function toggleDeadlineComplete(sheetRowIndex, event) {
     let strIdx = String(sheetRowIndex);
     let pos = completedList.indexOf(strIdx);
     
+   let isNowCompleted = (pos === -1);
     if (pos > -1) {
         completedList.splice(pos, 1);
     } else {
         completedList.push(strIdx);
     }
     
-    // 1. Lưu tạm ở Local Storage để giao diện cập nhật ngay lập tức mà không bị giật
     localStorage.setItem(getCompletedDeadlinesKey(), JSON.stringify(completedList));
+
+    // Ghi nhận / gỡ bỏ thông báo hoàn thành ở chuông cá nhân
+    if (typeof recordDeadlineCompletedNotif === 'function') {
+        recordDeadlineCompletedNotif(strIdx, isNowCompleted);
+    }
     
     // 2. Cập nhật các UI đang mở
     renderDeadlines();
