@@ -11,7 +11,7 @@ let allSemesterMergedClasses = {};  // Toàn bộ lớp đã gom ca trong Năm h
 let currentSysSubjectKey = "";
 let currentSysRegMode = "theo_ke_hoach";
 let bypassOverlapCheck = false;
-
+let currentSelectedSysClassId = "";
 function escapeJsQuote(str) {
     return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
@@ -705,12 +705,15 @@ window.renderRegisteredCoursesTable = function() {
     tbody.html(html);
 };
 
-// 10. Mở Màn hình 2: Chi tiết các lớp học phần (giống ảnh 2)
+
+// 10. Mở Màn hình 2: Chi tiết các lớp học phần
 window.openSubjectDetail = function(subjectKey) {
     let subject = allSemesterSubjects[subjectKey] || groupedSystemCourses[subjectKey];
     if (!subject) return;
 
     currentSysSubjectKey = subjectKey;
+    currentSelectedSysClassId = ""; // Reset trạng thái ô đang tick
+
     let titleText = subject.code ? `${subject.code} - ${subject.displayName}` : subject.displayName;
     $('#sysDetailSubjectName').text(titleText);
 
@@ -740,7 +743,7 @@ window.openSubjectDetail = function(subjectKey) {
             : `<input type="radio" name="sysClassSelectRadio" class="portal-radio-input system-course-checkbox" value="${c.id}" onclick="handleSelectClass('${safeId}', '${safeKey}', event)">`;
 
         let rowStyle = (isSynced || isCopied) ? 'background-color: #f0fdf4;' : 'cursor: pointer;';
-       let scheduleRichHtml = (c.richScheduleList && c.richScheduleList.length > 0)
+        let scheduleRichHtml = (c.richScheduleList && c.richScheduleList.length > 0)
             ? `<div class="portal-sched-list">${c.richScheduleList.join('')}</div>`
             : '-';
 
@@ -762,25 +765,32 @@ window.openSubjectDetail = function(subjectKey) {
 
     updateFooterActionButtons(subjectKey);
 
-    // Cuộn nhẹ lên đầu modal để thấy ngay khung chọn lớp
     $('#systemTkbModal .modal-body').animate({ scrollTop: 0 }, 180);
 };
 
-// 11. Click dòng để chọn Radio lớp học
+// 11. Click dòng để chọn / bỏ chọn lớp học
 window.handleRowClick = function(classId, subjectKey, isSynced, isCopied, event) {
     if (isSynced || isCopied) return;
-    let targetRadio = $(`.system-course-checkbox[value="${classId}"]`);
-    if (targetRadio.length) {
-        handleSelectClass(classId, subjectKey, event);
-    }
+    if (event && $(event.target).is('input')) return;
+    handleSelectClass(classId, subjectKey, event);
 };
 
-// 12. Chọn lớp (kèm kiểm tra trùng lịch & khác cơ sở cùng buổi)
+// 12. Chọn lớp (tick lần 2 sẽ bỏ chọn + kiểm tra trùng lịch & khác cơ sở cùng buổi)
 window.handleSelectClass = function(newClassId, subjectKey, event) {
     if (event) event.stopPropagation();
 
+    let cleanId = String(newClassId).trim();
+
+    // Tick lần 2 vào đúng lớp đang chọn -> Bỏ chọn lớp đó
+    if (currentSelectedSysClassId === cleanId) {
+        currentSelectedSysClassId = "";
+        $('.system-course-checkbox').prop('checked', false);
+        updateFooterActionButtons(subjectKey);
+        return;
+    }
+
     let subject = allSemesterSubjects[subjectKey] || groupedSystemCourses[subjectKey];
-    let newCourseList = globalSystemCourses.filter(c => String(c.id).trim() === String(newClassId).trim());
+    let newCourseList = globalSystemCourses.filter(c => String(c.id).trim() === cleanId);
 
     if (newCourseList.length > 0 && subject && !bypassOverlapCheck) {
         let allOverlaps = [];
@@ -795,28 +805,34 @@ window.handleSelectClass = function(newClassId, subjectKey, event) {
         });
 
         if (allOverlaps.length > 0 || allCampusConflicts.length > 0) {
+            // Khôi phục lại trạng thái tick trước đó trong lúc chờ người dùng xác nhận
+            $('.system-course-checkbox').prop('checked', false);
+            if (currentSelectedSysClassId) {
+                $(`.system-course-checkbox[value="${currentSelectedSysClassId}"]`).prop('checked', true);
+            }
+
             let msgHtml = '';
             if (allOverlaps.length > 0) {
-                msgHtml += `<div>Lớp học <strong>(${newClassId})</strong> bị <b class="text-danger">trùng lịch</b> với các học phần sau:</div>`;
+                msgHtml += `<div>Lớp học <strong>(${cleanId})</strong> bị <b class="text-danger">trùng lịch</b> với các học phần sau:</div>`;
                 msgHtml += `<ul class="text-start text-danger mt-2 mb-3 ps-3">${allOverlaps.map(x => `<li>${x}</li>`).join('')}</ul>`;
             }
             if (allCampusConflicts.length > 0) {
-                msgHtml += `<div>Lớp học <strong>(${newClassId})</strong> học <b class="text-warning-emphasis">khác cơ sở trong cùng 1 buổi</b> với:</div>`;
+                msgHtml += `<div>Lớp học <strong>(${cleanId})</strong> học <b class="text-warning-emphasis">khác cơ sở trong cùng 1 buổi</b> với:</div>`;
                 msgHtml += `<ul class="text-start text-warning-emphasis mt-2 mb-0 ps-3">${allCampusConflicts.map(x => `<li>${x}</li>`).join('')}</ul>`;
             }
 
             $('#overlapWarningMessage').html(msgHtml);
 
             $('#btnCancelOverlapAction').off('click').on('click', function() {
-                $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', false);
                 updateFooterActionButtons(subjectKey);
             });
 
             $('#btnForceRegisterAction').off('click').on('click', function() {
                 bypassOverlapCheck = true;
                 $('#overlapWarningModal').modal('hide');
+                currentSelectedSysClassId = cleanId;
                 $('.system-course-checkbox').prop('checked', false);
-                $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', true);
+                $(`.system-course-checkbox[value="${cleanId}"]`).prop('checked', true);
                 updateFooterActionButtons(subjectKey);
                 setTimeout(() => { bypassOverlapCheck = false; }, 800);
             });
@@ -826,12 +842,13 @@ window.handleSelectClass = function(newClassId, subjectKey, event) {
         }
     }
 
+    currentSelectedSysClassId = cleanId;
     $('.system-course-checkbox').prop('checked', false);
-    $(`.system-course-checkbox[value="${newClassId}"]`).prop('checked', true);
+    $(`.system-course-checkbox[value="${cleanId}"]`).prop('checked', true);
     updateFooterActionButtons(subjectKey);
 };
 
-// 13. Cập nhật cặp nút Đăng ký / Chuyển nhóm & Quay lại giống ảnh 2
+// 13. Cập nhật nút chân trang: Môn đã ĐK thì ẩn nút Đăng ký, chỉ hiện Chuyển lớp khi chọn lớp khác
 function updateFooterActionButtons(subjectKey) {
     let subject = allSemesterSubjects[subjectKey] || groupedSystemCourses[subjectKey];
     if (!subject) return;
@@ -845,9 +862,14 @@ function updateFooterActionButtons(subjectKey) {
     let selectedRadio = $('.system-course-checkbox:checked');
     let isSwitching = existingClass && selectedRadio.length > 0 && selectedRadio.val() !== existingClass.id;
 
-    let primaryBtnHtml = isSwitching
-        ? `<button type="button" class="btn-portal-green is-switch" onclick="saveSystemTkbSelection('switch_class')" id="btnSwitchClassMode"><i class="fa-solid fa-right-left"></i> Chuyển nhóm</button>`
-        : `<button type="button" class="btn-portal-green" onclick="saveSystemTkbSelection('personal')" id="btnSavePersonalTkbMode"><i class="fa-solid fa-pen"></i> Đăng ký</button>`;
+    let primaryBtnHtml = '';
+    if (existingClass) {
+        if (isSwitching) {
+            primaryBtnHtml = `<button type="button" class="btn-portal-green is-switch" onclick="saveSystemTkbSelection('switch_class')" id="btnSwitchClassMode"><i class="fa-solid fa-right-left"></i> Chuyển lớp</button>`;
+        }
+    } else {
+        primaryBtnHtml = `<button type="button" class="btn-portal-green" onclick="saveSystemTkbSelection('personal')" id="btnSavePersonalTkbMode"><i class="fa-solid fa-pen"></i> Đăng ký</button>`;
+    }
 
     $('#sysFooterActions').html(`
         ${primaryBtnHtml}
@@ -858,11 +880,11 @@ function updateFooterActionButtons(subjectKey) {
 }
 
 window.backToSysScreen1 = function() {
+    currentSelectedSysClassId = "";
     $('#sysScreen2').addClass('d-none');
     $('#sysScreen1').removeClass('d-none');
     renderSystemCoursesList();
 };
-
 // Hàm cập nhật lại cả bảng trên & bảng dưới sau khi thêm/đổi/hủy thành công
 function refreshSystemModalViews(returnToScreen1 = false) {
     if (returnToScreen1) {
