@@ -1,6 +1,12 @@
 // Khai báo biến toàn cục để tái sử dụng, tăng tốc độ xử lý
 var ss = SpreadsheetApp.getActiveSpreadsheet();
-
+function detectMasterLoaiLichGAS(ghiChu, loaiDK) {
+  var text = (String(ghiChu || "") + " " + String(loaiDK || "")).toLowerCase();
+  if (text.indexOf("[cn]") !== -1 || text.indexOf("lịch cá nhân") !== -1 || text.indexOf("lich ca nhan") !== -1) {
+    return "Lịch cá nhân";
+  }
+  return "Lịch học trong trường";
+}
 // ==========================================
 // 1. BỘ ĐỊNH TUYẾN GET (Xử lý lấy dữ liệu)
 // ==========================================
@@ -531,8 +537,7 @@ function getTKBUser(mssv) {
               masterData[k][1], masterData[k][2], masterData[k][3],
               masterData[k][4], masterData[k][5], masterData[k][6],
               masterData[k][7], masterData[k][8], masterData[k][9],
-              masterData[k][10], masterData[k][11], masterData[k][14] || "",
-              "Lịch học trong trường" // Cột N
+             detectMasterLoaiLichGAS(masterData[k][15], masterData[k][16])
             ];
             sysRow.push("SYS_" + courseId);
             result.push(sysRow);
@@ -1942,7 +1947,7 @@ function bulkAddMasterTkb(sessions) {
           mssv, isVle ? 99 : s.thu, isVle ? 99 : s.tietBd, isVle ? 1 : (s.soTiet || 1),
           s.thoiGian || (isVle ? "VLE" : ""), finalHT, s.mon, s.phong || (isVle ? "VLE" : ""),
           s.gv || "", s.color || "#e0f2fe", s.ngayBatDau || "", s.ngayKetThuc || "",
-          s.ngayNgoaiLe || "", "Lịch học trong trường"
+          s.ngayNgoaiLe || "", detectMasterLoaiLichGAS(s.ghiChu, s.loaiDK)
         ]);
       }
       if (toAppend.length > 0) {
@@ -2034,7 +2039,10 @@ function editMasterTkb(p) {
       if (oldNgayKT && svStart && svStart > oldNgayKT) continue;
       if (svEnd && svEnd < effDate) continue;
 
-      var loaiLich = row[13] || "Lịch học trong trường";
+      var loaiLich = detectMasterLoaiLichGAS(
+  p.ghiChu !== undefined ? p.ghiChu : oldMasterRow[15],
+  p.loaiDK !== undefined ? p.loaiDK : oldMasterRow[16]
+);
 
       if (!svStart || svStart >= effDate) {
         tkbSheet.getRange(i + 1, 2, 1, 13).setValues([[
@@ -2235,7 +2243,7 @@ function assignStudentsToCourse(courseId, assignedMssvList) {
       var ngayBatDau = courseData[10];
       var ngayKetThuc = courseData[11];
       var ngayNgoaiLe = courseData[14];
-
+      var loaiLichVal = detectMasterLoaiLichGAS(courseData[15], courseData[16]);
       var isVle = hinhThuc.toUpperCase().indexOf("VLE") !== -1 || (phong && String(phong).toUpperCase().indexOf("VLE") !== -1);
       var cleanHinhThuc = hinhThuc.replace(/#[a-zA-Z0-9_]+/g, '').trim();
       var finalHinhThuc = cleanHinhThuc ? (cleanHinhThuc + " " + courseTag) : courseTag;
@@ -2255,12 +2263,12 @@ function assignStudentsToCourse(courseId, assignedMssvList) {
 
       if (!exists) {
         if (isVle) {
-          sheet.appendRow([mssv, 99, 99, 1, thoiGian || "VLE", finalHinhThuc, mon, phong || "VLE", gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, "Lịch học trong trường"]);
+          sheet.appendRow([mssv, 99, 99, 1, thoiGian || "VLE", finalHinhThuc, mon, phong || "VLE", gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, loaiLichVal]);
         } else {
           for (var d = 0; d < thuList.length; d++) {
             var t = parseInt(thuList[d], 10);
             if (!isNaN(t) && t >= 2 && t <= 8) {
-              sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, finalHinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, "Lịch học trong trường"]);
+              sheet.appendRow([mssv, t, tietBd, soTiet, thoiGian, finalHinhThuc, mon, phong, gv, color, ngayBatDau, ngayKetThuc, ngayNgoaiLe, loaiLichVal]);
             }
           }
         }
@@ -2348,6 +2356,7 @@ function copySystemTkbToPersonal(mssv, courses) {
     }
     var hinhThucUpper = String(c.hinhThuc || "").toUpperCase();
     var isVle = hinhThucUpper.indexOf("VLE") !== -1;
+    var loaiLichVal = c.loaiLich || detectMasterLoaiLichGAS(c.ghiChu, c.loaiDK);
 
     if (isVle) {
       dataToInsert.push([
@@ -2355,7 +2364,7 @@ function copySystemTkbToPersonal(mssv, courses) {
         c.thoiGian || "VLE", c.hinhThuc || "VLE", c.mon,
         c.phong || "VLE", c.gv || "", c.color || "#e0f2fe",
         c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "",
-        "Lịch học trong trường"
+        loaiLichVal
       ]);
     } else {
       var days = String(c.thu).split(',');
@@ -2367,7 +2376,7 @@ function copySystemTkbToPersonal(mssv, courses) {
             c.thoiGian || "", c.hinhThuc || "", c.mon,
             c.phong || "", c.gv || "", c.color || "#e0f2fe",
             c.ngayBatDau || "", c.ngayKetThuc || "", c.ngayNgoaiLe || "",
-            "Lịch học trong trường"
+            loaiLichVal
           ]);
         }
       }

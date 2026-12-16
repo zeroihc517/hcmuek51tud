@@ -15,7 +15,13 @@ let currentSelectedSysClassId = "";
 function escapeJsQuote(str) {
     return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
-
+function detectMasterLoaiLich(course) {
+    let text = (String(course.ghiChu || "") + " " + String(course.loaiDK || "")).toLowerCase();
+    if (text.includes("[cn]") || text.includes("lịch cá nhân") || text.includes("lich ca nhan")) {
+        return "Lịch cá nhân";
+    }
+    return "Lịch học trong trường";
+}
 // 1. Phân loại học phần vào 1 trong 3 tab: 'gdqp_an' | 'ngoai_ke_hoach' | 'theo_ke_hoach'
 function getCourseRegCategory(course) {
     let loai = String(course.loaiDK || "").trim().toLowerCase();
@@ -115,7 +121,9 @@ function buildMergedClassesMap(coursesList) {
         let rawHt = course.hinhThuc || "";
         let extractedUrl = checkAndExtractUrl(rawHt);
         let cleanHt = extractedUrl ? rawHt.replace(extractedUrl, '').trim() : rawHt.trim();
-        let cleanGhiChu = String(course.ghiChu || "").replace(/\[(nkh|gdqp|tc)\]/ig, "").trim();
+        let cleanGhiChu = String(course.ghiChu || "")
+    .replace(/\[(nkh|gdqp|tc|cn|lịch cá nhân|lich ca nhan)\]/ig, "")
+    .trim();
 
         let rowExceptions = String(course.ngayNgoaiLe || "")
             .split(',')
@@ -1081,7 +1089,8 @@ window.saveSystemTkbSelection = function(syncType = 'personal') {
                             color: newCourseObj.color || "#e0f2fe",
                             ngayBatDau: newCourseObj.ngayBatDau || "",
                             ngayKetThuc: newCourseObj.ngayKetThuc || "",
-                            ngayNgoaiLe: newCourseObj.ngayNgoaiLe || ""
+                            ngayNgoaiLe: newCourseObj.ngayNgoaiLe || "",
+			loaiLich: detectMasterLoaiLich(newCourseObj)
                         };
                     });
 
@@ -1164,7 +1173,8 @@ window.saveSystemTkbSelection = function(syncType = 'personal') {
             color: c.color || "#e0f2fe",
             ngayBatDau: c.ngayBatDau || "",
             ngayKetThuc: c.ngayKetThuc || "",
-            ngayNgoaiLe: c.ngayNgoaiLe || ""
+            ngayNgoaiLe: c.ngayNgoaiLe || "",
+		loaiLich: detectMasterLoaiLich(c)
         };
     });
 
