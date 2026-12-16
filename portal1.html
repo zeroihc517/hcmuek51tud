@@ -4241,165 +4241,197 @@
     <div class="modal fade" id="editRowModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content border-0 shadow"><div class="modal-header bg-warning text-dark"><h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh sửa nội dung</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body p-4"><div class="mb-3"><label class="form-label fw-bold">Cột 1</label><input type="text" id="editCol1" class="form-control"></div><div class="mb-3"><label class="form-label fw-bold">Cột 2</label><textarea id="editCol2" class="form-control" rows="3"></textarea></div><div class="mb-3"><label class="form-label fw-bold">Cột 3</label><input type="text" id="editCol3" class="form-control"></div><div class="mb-3"><label class="form-label fw-bold">Cột 4</label><input type="text" id="editCol4" class="form-control"></div></div><div class="modal-footer border-0"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button type="button" class="btn btn-warning px-4 fw-bold" onclick="saveEditRow()" id="btnSaveEditRow">Lưu thay đổi</button></div></div></div></div>
     <div class="modal fade" id="editQAModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content border-0 shadow"><div class="modal-header bg-warning text-dark"><h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh sửa câu trả lời Q&A</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body p-4"><div class="mb-3"><label class="form-label fw-bold">Nội dung câu trả lời</label><textarea id="editQAText" class="form-control" rows="6"></textarea></div></div><div class="modal-footer border-0"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button type="button" class="btn btn-warning px-4 fw-bold" onclick="saveEditQA()" id="btnSaveEditQA">Lưu thay đổi</button></div></div></div></div>
 
-  <!-- BẢNG ĐỒNG BỘ HỌC PHẦN HỆ THỐNG -->
+  
+<!-- BẢNG ĐỒNG BỘ HỌC PHẦN HỆ THỐNG (GIAO DIỆN CHUẨN CỔNG ĐĂNG KÝ) -->
 <div class="modal fade" id="systemTkbModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen"> 
+    <div class="modal-dialog modal-fullscreen">
         <div class="modal-content border-0 shadow">
-            
-            <div class="modal-header text-white" style="background-color: #0f4c81;">
-                <h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-cloud-arrow-down me-2"></i>Đăng ký Học phần từ Hệ thống</h6>
+
+            <div class="modal-header text-white" style="background-color: #0d4c73;">
+                <h6 class="modal-title m-0 fw-bold">
+                    <i class="fa-solid fa-cloud-arrow-down me-2"></i>Đăng ký / Đồng bộ Học phần từ Hệ thống
+                </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            
-            <div class="modal-body p-4">
-                
-              <!-- MÀN HÌNH 1: DANH SÁCH MÔN HỌC (GOM NHÓM & TÁCH THEO KẾ HOẠCH) -->
-<div id="sysScreen1">
-    <!-- Hàng 1: Bộ lọc Năm học, Học kỳ, Tìm kiếm & Làm mới -->
-    <div class="row g-3 mb-3 align-items-center">
-        <div class="col-md-3">
-            <div class="select-floating-box">
-                <label>Năm học</label>
-                <select class="form-select" id="sysNamHocFilter" onchange="renderSystemCoursesList()">
-                    <option value="">-- Tất cả năm học --</option>
-                </select>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="select-floating-box">
-                <label>Học kỳ</label>
-                <select class="form-select" id="sysHocKyFilter" onchange="renderSystemCoursesList()">
-                    <option value="">-- Tất cả học kỳ --</option>
-                </select>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="select-floating-box">
-                <label>Tìm kiếm nhanh</label>
-                <input type="text" class="form-control" id="sysSearchCourseInput"
-                       placeholder="Nhập tên học phần hoặc mã lớp..."
-                       style="height: 44px; border-radius: 50px; padding-left: 18px;"
-                       oninput="renderSystemCoursesList()">
-            </div>
-        </div>
-        <div class="col-md-2 text-end" style="padding-top: 6px;">
-            <button class="btn btn-sm fw-bold d-inline-flex align-items-center justify-content-center gap-2 w-100" 
-                    style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #94a3b8; border-radius: 50px; height: 44px; font-size: 14px; white-space: nowrap;" 
-                    onclick="openSystemTkbModal()">
-                <i class="fa-solid fa-clock-rotate-left" style="color: #2563eb; font-size: 15px;"></i> Làm mới
-            </button>
-        </div>
-    </div>
 
-    <!-- Hàng 2: Thanh Radio chọn chế độ Đăng ký (3 mục) -->
-<div class="sys-reg-mode-bar mb-3">
-    <label class="sys-reg-radio-item active" id="lblRegModeKH">
-        <input type="radio" name="sysRegMode" id="regModeKeHoach" value="theo_ke_hoach" checked onchange="onChangeSysRegMode(this.value)">
-        <span class="sys-radio-dot"></span>
-        <span class="sys-radio-text">Đăng ký theo kế hoạch</span>
-        <span class="badge rounded-pill bg-primary ms-1" id="badgeCountKH">0</span>
-    </label>
+            <div class="modal-body p-3 p-md-4 bg-white" style="overflow-y: auto;">
 
-    <label class="sys-reg-radio-item" id="lblRegModeNKH">
-        <input type="radio" name="sysRegMode" id="regModeNgoaiKeHoach" value="ngoai_ke_hoach" onchange="onChangeSysRegMode(this.value)">
-        <span class="sys-radio-dot"></span>
-        <span class="sys-radio-text">Đăng ký ngoài kế hoạch</span>
-        <span class="badge rounded-pill bg-secondary ms-1" id="badgeCountNKH">0</span>
-    </label>
-
-    <label class="sys-reg-radio-item d-none" id="lblRegModeGDQP">
-    <input type="radio" name="sysRegMode" id="regModeGDQP" value="gdqp_an" onchange="onChangeSysRegMode(this.value)">
-    <span class="sys-radio-dot"></span>
-    <span class="sys-radio-text">GDQP-AN</span>
-    <span class="badge rounded-pill bg-success ms-1" id="badgeCountGDQP">0</span>
-</label>
-</div>
-
-    <!-- Hàng 3: Khung chứa bảng có tiêu đề động (Fieldset style) -->
-    <div class="sys-reg-fieldset">
-        <div class="sys-reg-legend" id="sysRegSectionTitle">
-            <i class="fa-solid fa-calendar-check me-2"></i>Đăng ký theo kế hoạch
-        </div>
-
-        <div class="table-responsive border rounded" style="max-height: calc(100vh - 320px); overflow-y: auto; -webkit-overflow-scrolling: touch;">
-            <table class="table table-hover table-bordered align-middle m-0 bg-white system-tkb-table" style="font-size: 14.5px;">
-                <thead class="text-center" style="position: sticky; top: 0; z-index: 10;">
-                    <tr>
-                        <th>Tên Học Phần</th>
-                        <th style="width: 15%;">Số lớp mở</th>
-                        <th style="width: 15%;">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody id="systemSubjectsContainer">
-                    <tr>
-                        <td colspan="3" class="text-center py-5 text-muted">
-                            <i class="fa-solid fa-spinner fa-spin fs-3 mb-2"></i><br>Đang tải dữ liệu hệ thống...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-                <!-- MÀN HÌNH 2: DANH SÁCH CÁC LỚP TRONG 1 MÔN -->
-                <div id="sysScreen2" class="d-none">
-                    <div class="d-flex align-items-center mb-3 pb-2 border-bottom">
-                        <button class="btn btn-sm btn-light fw-bold shadow-sm me-3 border" onclick="backToSysScreen1()">
-                            <i class="fa-solid fa-arrow-left"></i> Trở lại
+                <!-- HÀNG BỘ LỌC CHUNG (NĂM HỌC, HỌC KỲ, TÌM KIẾM, LÀM MỚI) -->
+                <div class="row g-3 mb-3 align-items-center">
+                    <div class="col-md-3">
+                        <div class="select-floating-box">
+                            <label>Năm học</label>
+                            <select class="form-select" id="sysNamHocFilter" onchange="renderSystemCoursesList()">
+                                <option value="">-- Tất cả năm học --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="select-floating-box">
+                            <label>Học kỳ</label>
+                            <select class="form-select" id="sysHocKyFilter" onchange="renderSystemCoursesList()">
+                                <option value="">-- Tất cả học kỳ --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="select-floating-box">
+                            <label>Tìm kiếm nhanh</label>
+                            <input type="text" class="form-control" id="sysSearchCourseInput"
+                                   placeholder="Nhập tên học phần, mã HP hoặc mã lớp..."
+                                   style="height: 44px; border-radius: 50px; padding-left: 18px;"
+                                   oninput="renderSystemCoursesList()">
+                        </div>
+                    </div>
+                    <div class="col-md-2 text-end" style="padding-top: 6px;">
+                        <button class="btn btn-sm fw-bold d-inline-flex align-items-center justify-content-center gap-2 w-100"
+                                style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #94a3b8; border-radius: 50px; height: 44px; font-size: 14px; white-space: nowrap;"
+                                onclick="openSystemTkbModal()">
+                            <i class="fa-solid fa-clock-rotate-left" style="color: #2563eb; font-size: 15px;"></i> Làm mới
                         </button>
-                        <h5 class="fw-bold m-0 text-primary" id="sysDetailSubjectName">Tên Môn Học</h5>
                     </div>
-                    
-                    <div class="alert alert-light border mb-3 d-flex align-items-start gap-3" style="border-color: #0f4c81 !important;">
-                        <i class="fa-solid fa-circle-info fs-4 mt-1" style="color: #0f4c81;"></i>
-                        <p class="m-0 small text-muted" style="line-height: 1.5;">
-                            <strong class="text-dark">Hướng dẫn:</strong> Tích chọn lớp bạn muốn tham gia rồi nhấn Đăng ký ở dưới.<br>
-                            - <strong class="text-primary">Đồng bộ (Hệ thống):</strong> Khóa cứng lịch, tự cập nhật khi trường đổi lịch. Bạn chỉ nên áp dụng đối với các học phần chuyên ngành chỉ có 1 lớp<br>
-                            - <strong class="text-success">Sao chép (Cá nhân):</strong> Copy thành lịch riêng, có thể tự do sửa giờ, phòng.<br>
-                            - Nếu muốn bỏ chọn lịch cũ, hãy nhấn nút <strong class="text-danger"><i class="fa-solid fa-trash"></i> Hủy</strong> ở cột Trạng thái.
-                        </p>
+                </div>
+
+                <!-- MÀN HÌNH 1: DANH SÁCH HỌC PHẦN ĐỂ ĐĂNG KÝ -->
+                <div id="sysScreen1">
+                    <!-- Thanh Radio chọn chế độ -->
+                    <div class="sys-reg-mode-bar mb-3">
+                        <label class="sys-reg-radio-item active" id="lblRegModeKH">
+                            <input type="radio" name="sysRegMode" id="regModeKeHoach" value="theo_ke_hoach" checked onchange="onChangeSysRegMode(this.value)">
+                            <span class="sys-radio-dot"></span>
+                            <span class="sys-radio-text">Đăng ký theo kế hoạch</span>
+                            <span class="badge rounded-pill bg-primary ms-1" id="badgeCountKH">0</span>
+                        </label>
+
+                        <label class="sys-reg-radio-item" id="lblRegModeNKH">
+                            <input type="radio" name="sysRegMode" id="regModeNgoaiKeHoach" value="ngoai_ke_hoach" onchange="onChangeSysRegMode(this.value)">
+                            <span class="sys-radio-dot"></span>
+                            <span class="sys-radio-text">Đăng ký ngoài kế hoạch</span>
+                            <span class="badge rounded-pill bg-secondary ms-1" id="badgeCountNKH">0</span>
+                        </label>
+
+                        <label class="sys-reg-radio-item d-none" id="lblRegModeGDQP">
+                            <input type="radio" name="sysRegMode" id="regModeGDQP" value="gdqp_an" onchange="onChangeSysRegMode(this.value)">
+                            <span class="sys-radio-dot"></span>
+                            <span class="sys-radio-text">GDQP-AN</span>
+                            <span class="badge rounded-pill bg-success ms-1" id="badgeCountGDQP">0</span>
+                        </label>
                     </div>
 
-                    <div class="table-responsive border rounded" style="max-height: calc(100vh - 270px); overflow-y: auto;">
-                        <table class="table table-hover table-bordered align-middle m-0 bg-white system-tkb-table" style="font-size: 14px;">
-                           <thead class="text-center" style="position: sticky; top: 0; z-index: 10;">
+                    <!-- KHUNG FIELDSET 1: DANH SÁCH HỌC PHẦN -->
+                    <div class="portal-fieldset mb-4">
+                        <div class="portal-fieldset-legend" id="sysRegSectionTitle">Đăng ký theo kế hoạch</div>
+
+                        <div class="table-responsive portal-table-wrap" style="max-height: 46vh; overflow-y: auto;">
+                            <table class="table table-bordered align-middle m-0 portal-reg-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 6%;">STT</th>
+                                        <th style="width: 14%;">Mã học phần</th>
+                                        <th>Tên học phần</th>
+                                        <th style="width: 8%;">STC</th>
+                                        <th style="width: 12%;">Số lượng LHP</th>
+                                        <th style="width: 14%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="systemSubjectsContainer">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4 text-muted">
+                                            <i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang tải dữ liệu hệ thống...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MÀN HÌNH 2: CHI TIẾT CÁC LỚP HỌC PHẦN CỦA 1 MÔN -->
+                <div id="sysScreen2" class="d-none">
+                    <div class="portal-fieldset mb-4">
+                        <div class="portal-fieldset-legend" id="sysDetailSubjectName">Chi tiết học phần</div>
+
+                        <div class="table-responsive portal-table-wrap portal-detail-wrap" style="max-height: 48vh; overflow-y: auto;">
+                            <table class="table table-bordered align-middle m-0 portal-reg-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 5%;">STT</th>
+                                        <th style="width: 6%;">Chọn</th>
+                                        <th style="width: 15%;">Mã LHP</th>
+                                        <th style="width: 15%;">GV</th>
+                                        <th style="width: 39%;">Lịch học</th>
+                                        <th style="width: 8%;">Số tiết TT</th>
+                                        <th style="width: 12%;">Ghi chú</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="systemClassesContainer"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Nút Đăng ký & Quay lại góc phải dưới -->
+                        <div class="d-flex justify-content-end align-items-center gap-2 mt-3" id="sysFooterActions">
+                            <button type="button" class="btn-portal-green" onclick="saveSystemTkbSelection('personal')" id="btnSavePersonalTkbMode">
+                                <i class="fa-solid fa-pen"></i> Đăng ký
+                            </button>
+                            <button type="button" class="btn-portal-back" onclick="backToSysScreen1()">
+                                <i class="fa-solid fa-arrow-left"></i> Quay lại
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHUNG FIELDSET 2: NHỮNG HỌC PHẦN ĐÃ ĐỒNG BỘ -->
+                <div class="portal-fieldset mt-4" id="sysRegisteredSection">
+                    <div class="portal-fieldset-legend">
+                        Những học phần đã đồng bộ : <span id="sysRegSummaryText">0 học phần, 0 Tín chỉ</span>
+                    </div>
+
+                    <!-- Thanh chú thích màu cảnh báo -->
+                    <div class="portal-note-bar mb-2">
+                        <span class="fw-bold me-2">Ghi chú:</span>
+                        <span class="me-3 d-inline-flex align-items-center gap-1 fw-bold">
+                            <span class="portal-color-box" style="background-color: #ffff00;"></span> Trùng lịch
+                        </span>
+                        <span class="d-inline-flex align-items-center gap-1 fw-bold">
+                            <span class="portal-color-box" style="background-color: #ff0000;"></span> Khác cơ sở cùng buổi
+                        </span>
+                    </div>
+
+                    <div class="table-responsive portal-table-wrap" style="max-height: 44vh; overflow-y: auto;">
+                        <table class="table table-bordered align-middle m-0 portal-reg-table">
+                            <thead>
                                 <tr>
-                                    <th style="width: 50px;">Chọn</th>
-                                    <th>Mã lớp HP</th>
-                                    <th>Cơ sở</th>
-                                    <th>Thứ & Tiết</th>
-                                    <th>Giảng Viên</th>
-                                    <th>Ngày học</th>
-                                    <th style="width: 95px;">Số tiết học trực tiếp</th>
-                                    <th>Ghi chú</th>
-                                    <th style="width: 15%;">Trạng thái</th>
+                                    <th style="width: 4%;">STT</th>
+                                    <th style="width: 13%;">Mã LHP</th>
+                                    <th style="width: 19%;">Tên LHP</th>
+                                    <th style="width: 5%;">STC</th>
+                                    <th style="width: 12%;">GV</th>
+                                    <th style="width: 27%;">Lịch học</th>
+                                    <th style="width: 8%;">Từ ngày</th>
+                                    <th style="width: 8%;">Đến ngày</th>
+                                    <th style="width: 14%; min-width: 165px;"></th>
                                 </tr>
                             </thead>
-                            <tbody id="systemClassesContainer"></tbody>
+                            <tbody id="sysRegisteredTableBody">
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted py-4">
+                                        Chưa có học phần nào được đồng bộ trong học kỳ này.
+                                    </td>
+                                </tr>
+                            </tbody>
                         </table>
                     </div>
                 </div>
 
             </div>
-            
-            <!-- THANH ĐIỀU KHIỂN CHÂN TRANG -->
-            <div class="modal-footer border-0 bg-light d-flex justify-content-between">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng bảng</button>
-                
-<div class="d-flex gap-2 d-none" id="sysFooterActions">
-    <button type="button" class="btn text-white px-3 fw-bold shadow-sm" style="background-color: #0f4c81;" onclick="saveSystemTkbSelection('personal')" id="btnSavePersonalTkbMode">
-        <i class="fa-solid fa-copy me-1"></i> Sao chép (Cá nhân)
-    </button>
-    <button type="button" class="btn text-white px-3 fw-bold shadow-sm" style="background-color: #0f4c81; border: 1px solid #ffffff;" onclick="saveSystemTkbSelection('system')" id="btnSaveSystemTkb">
-        <i class="fa-solid fa-cloud-arrow-down me-1"></i> Đồng bộ (Hệ thống)
-    </button>
-</div>
+
+            <!-- CHÂN MODAL -->
+            <div class="modal-footer border-0 bg-light py-2 px-4 d-flex justify-content-end">
+                <button type="button" class="btn btn-secondary fw-bold px-4" style="border-radius: 50px;" data-bs-dismiss="modal">Đóng bảng</button>
             </div>
         </div>
     </div>
 </div>
-
     <div class="modal fade" id="eventScopeModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content border-0 shadow-lg">
@@ -6315,6 +6347,5 @@ $(document).ready(function() {
         openDirectWeb('TUD_HK1_2627/khonggiancode.html', 'Không gian Code');
     };
 </script>
-
 </body>
 </html>

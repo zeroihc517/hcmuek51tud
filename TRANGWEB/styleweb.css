@@ -5600,3 +5600,396 @@ body.dark-mode .pf-tab-btn.active {
     background: #1e293b;
     color: #38bdf8;
 }
+/* =========================================================
+   GIAO DIỆN ĐỒNG BỘ HỌC PHẦN CHUẨN CỔNG ĐĂNG KÝ (3 ẢNH MẪU)
+   ========================================================= */
+.portal-fieldset {
+    position: relative;
+    border: 1px solid #9ca3af;
+    border-radius: 4px;
+    padding: 20px 14px 14px 14px;
+    background: #ffffff;
+}
+
+.portal-fieldset-legend {
+    position: absolute;
+    top: -12px;
+    left: 14px;
+    background: #ffffff;
+    padding: 0 8px;
+    font-weight: 800;
+    font-size: 16px;
+    color: #003366;
+    line-height: 1.3;
+    max-width: calc(100% - 28px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.portal-table-wrap {
+    border: 1px solid #9ca3af;
+    border-radius: 2px;
+}
+
+.portal-detail-wrap {
+    border-radius: 10px;
+}
+
+.portal-reg-table {
+    width: 100%;
+    font-size: 13.5px;
+    color: #111827;
+    border-color: #9ca3af !important;
+}
+
+.portal-reg-table thead th {
+    background-color: #0d4c73 !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    text-align: center;
+    vertical-align: middle;
+    padding: 10px 8px;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    white-space: nowrap;
+}
+
+.portal-reg-table tbody td {
+    padding: 9px 10px;
+    border-color: #9ca3af !important;
+    vertical-align: middle;
+    background-color: #ffffff;
+    color: #1f2937;
+}
+
+.portal-reg-table tbody tr:hover td {
+    background-color: #f8fafc;
+}
+
+/* Hàng phân nhóm Bắt buộc / Tự chọn (Nền xanh da trời nhạt giống ảnh 1) */
+.portal-reg-table tbody tr.portal-group-row td {
+    background-color: #8ec6e6 !important;
+    color: #0f172a !important;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 7px 12px;
+    text-align: left;
+}
+
+.portal-reg-table tbody tr.portal-group-row.is-elective td {
+    background-color: #bae6fd !important;
+}
+
+/* Nút xanh lá "Đăng ký" bo tròn kiểu viên thuốc giống ảnh 1 & 2 */
+.btn-portal-green {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background-color: #008000;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.btn-portal-green:hover {
+    background-color: #006600;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.btn-portal-green.is-registered {
+    background-color: #0d4c73;
+}
+
+.btn-portal-green.is-registered:hover {
+    background-color: #093754;
+}
+
+.btn-portal-green.is-switch {
+    background-color: #ea580c;
+}
+
+.btn-portal-green.is-switch:hover {
+    background-color: #c2410c;
+}
+
+/* Nút "Quay lại" viền xanh nền trắng giống ảnh 2 */
+.btn-portal-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background-color: #ffffff;
+    color: #003366;
+    border: 1.5px solid #475569;
+    border-radius: 999px;
+    padding: 4px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.btn-portal-back:hover {
+    background-color: #f1f5f9;
+    border-color: #003366;
+}
+
+/* Radio chọn lớp giống ảnh 2 */
+.portal-radio-input {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: #0d4c73;
+}
+
+/* Thanh chú thích màu giống ảnh 3 */
+.portal-note-bar {
+    font-size: 14px;
+    color: #003366;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.portal-color-box {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 1px solid #1e293b;
+}
+
+/* Nút "C.Nhóm" và "Hủy" ở bảng dưới giống ảnh 3 */
+.btn-portal-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1px solid #94a3b8;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.btn-portal-pill:hover {
+    background-color: #f1f5f9;
+    border-color: #0d4c73;
+}
+
+.btn-portal-pill.btn-cancel:hover {
+    background-color: #fff1f2;
+    border-color: #e11d48;
+    color: #e11d48;
+}
+
+/* Tô màu cảnh báo trên bảng Những học phần đã đồng bộ */
+.portal-reg-table tbody tr.portal-row-conflict td {
+    background-color: #fef08a !important;
+}
+
+.portal-reg-table tbody tr.portal-row-campus td {
+    background-color: #fee2e2 !important;
+}
+
+/* Dòng lịch học gọn gàng giống ảnh 2 & 3 */
+.portal-schedule-cell {
+    text-align: left !important;
+    line-height: 1.5;
+    font-size: 13.5px;
+    color: #111827;
+}
+
+/* Tương thích Dark Mode */
+body.dark-mode .portal-fieldset,
+body.dark-mode .portal-fieldset-legend {
+    background-color: #131c30 !important;
+    border-color: #334155 !important;
+    color: #38bdf8 !important;
+}
+
+body.dark-mode .portal-reg-table tbody td {
+    background-color: #131c30 !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+}
+
+body.dark-mode .portal-reg-table tbody tr.portal-group-row td {
+    background-color: #1e3a8a !important;
+    color: #e0f2fe !important;
+}
+
+body.dark-mode .portal-note-bar {
+    color: #93c5fd !important;
+}
+
+body.dark-mode .btn-portal-back,
+body.dark-mode .btn-portal-pill {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #475569 !important;
+}
+/* =========================================================
+   NÂNG CẤP CỠ CHỮ & Ô LỊCH HỌC CHO MÀN HÌNH 1 & 2 (ĐỒNG BỘ HP)
+   ========================================================= */
+#sysScreen1 .portal-fieldset-legend,
+#sysScreen2 .portal-fieldset-legend {
+    font-size: 17.5px;
+}
+
+#sysScreen1 .portal-reg-table,
+#sysScreen2 .portal-reg-table {
+    font-size: 15.5px;
+}
+
+#sysScreen1 .portal-reg-table thead th,
+#sysScreen2 .portal-reg-table thead th {
+    font-size: 15px;
+    padding: 12px 10px;
+}
+
+#sysScreen1 .portal-reg-table tbody td,
+#sysScreen2 .portal-reg-table tbody td {
+    padding: 12px 12px;
+}
+
+#sysScreen1 .portal-reg-table tbody tr.portal-group-row td {
+    font-size: 15.5px;
+    padding: 9px 14px;
+}
+
+#sysScreen1 .btn-portal-green,
+#sysScreen2 .btn-portal-green,
+#sysScreen2 .btn-portal-back {
+    font-size: 14.5px;
+    padding: 6px 20px;
+}
+
+#sysScreen2 .portal-radio-input {
+    width: 20px;
+    height: 20px;
+}
+
+/* Danh sách từng buổi học trong cột Lịch học (#sysScreen2) */
+.portal-sched-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.portal-sched-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 8px 12px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #0d4c73;
+    border-radius: 6px;
+    line-height: 1.45;
+}
+
+/* Phân màu nhẹ cho buổi Học online & VLE để nhìn lướt là biết ngay */
+.portal-sched-item.is-online {
+    background-color: #f5f3ff;
+    border-color: #ddd6fe;
+    border-left-color: #7c3aed;
+}
+
+.portal-sched-item.is-vle {
+    background-color: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: #d97706;
+}
+
+.portal-sched-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    color: #0f172a;
+}
+
+.portal-sched-time {
+    font-weight: 700;
+    color: #0d4c73;
+}
+
+.portal-sched-item.is-online .portal-sched-time {
+    color: #6d28d9;
+}
+
+.portal-sched-item.is-vle .portal-sched-time {
+    color: #b45309;
+}
+
+.portal-sched-loc {
+    color: #334155;
+    font-weight: 500;
+}
+
+.portal-sched-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0369a1;
+    background-color: #e0f2fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.portal-sched-item.is-online .portal-sched-date {
+    color: #6d28d9;
+    background-color: #ede9fe;
+}
+
+.portal-sched-item.is-vle .portal-sched-date {
+    color: #b45309;
+    background-color: #fef3c7;
+}
+
+/* Tương thích Dark Mode */
+body.dark-mode .portal-sched-item {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    border-left-color: #38bdf8 !important;
+}
+body.dark-mode .portal-sched-item.is-online {
+    border-left-color: #a78bfa !important;
+}
+body.dark-mode .portal-sched-item.is-vle {
+    border-left-color: #fbbf24 !important;
+}
+body.dark-mode .portal-sched-time {
+    color: #38bdf8 !important;
+}
+body.dark-mode .portal-sched-loc {
+    color: #e2e8f0 !important;
+}
+body.dark-mode .portal-sched-date {
+    background-color: #1e293b !important;
+    color: #93c5fd !important;
+}
