@@ -418,7 +418,7 @@ function getClassRegistrationState(c, claimedRows = []) {
 // 7. Chuyển đổi qua lại giữa các nút Radio
 window.onChangeSysRegMode = function(mode) {
     currentSysRegMode = mode;
-
+	if (typeof resetGsScreenState === 'function') resetGsScreenState();
     $('#lblRegModeKH').toggleClass('active', mode === 'theo_ke_hoach');
     $('#lblRegModeNKH').toggleClass('active', mode === 'ngoai_ke_hoach');
     $('#lblRegModeGDQP').toggleClass('active', mode === 'gdqp_an');
@@ -456,7 +456,7 @@ function openSystemTkbModal(initialMode = 'theo_ke_hoach') {
     $('#sysScreen2').addClass('d-none');
     $('#sysScreen1').removeClass('d-none');
     $('#sysSearchCourseInput').val('');
-
+	if (typeof resetGsScreenState === 'function') resetGsScreenState();
     currentSysRegMode = initialMode || 'theo_ke_hoach';
     $('input[name="sysRegMode"][value="' + currentSysRegMode + '"]').prop('checked', true);
     $('#lblRegModeKH').toggleClass('active', currentSysRegMode === 'theo_ke_hoach');

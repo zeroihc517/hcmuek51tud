@@ -1,10 +1,21 @@
 // =========================================================================
 // TRANGWEB/modules/tkb_datlich.js — ĐẶT LỊCH HẸN & LỊCH HỌC NHÓM
-// (TÍCH HỢP TRỰC TIẾP BẢNG + FORM THÊM/SỬA TRONG #systemTkbModal)
+// (GIAO DIỆN 2 MÀN HÌNH GOM NHÓM CHỦ ĐỀ GIỐNG ĐỒNG BỘ HỌC PHẦN)
 // =========================================================================
 
 window.groupStudyCache = [];
 window.isLoadingGroupStudy = false;
+window.groupedGsTopics = {};
+window.currentGsTopicKey = "";
+window.currentGsTopicDisplayName = "";
+
+function normalizeGsTopicKey(mon) {
+    return String(mon || "").trim().replace(/\s+/g, " ").toLowerCase() || "khac";
+}
+
+function escapeGsAttr(str) {
+    return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+}
 
 // Giữ alias phòng trường hợp chỗ khác gọi -> mở thẳng tab Đặt lịch hẹn
 window.openGroupStudyListModal = function() {
@@ -18,6 +29,22 @@ window.openGroupStudyListModal = function() {
 window.closeGroupStudyForm = function() {
     $('#gsInlineFormCard').addClass('d-none');
     $('#gsId').val('');
+};
+
+// Đưa tab Đặt lịch hẹn về lại Màn hình 1
+window.resetGsScreenState = function() {
+    window.currentGsTopicKey = "";
+    window.currentGsTopicDisplayName = "";
+    closeGroupStudyForm();
+    $('#gsScreen2Wrap').addClass('d-none');
+    $('#gsScreen1Wrap').removeClass('d-none');
+    $('#gsTopToolbar').removeClass('d-none');
+};
+
+window.backToGsScreen1 = function() {
+    resetGsScreenState();
+    $('#sysRegSectionTitle').text('Đặt lịch hẹn / Học nhóm');
+    renderGroupStudyTable();
 };
 
 // Tính mốc thời gian bắt đầu / kết thúc của Năm học & Học kỳ
@@ -238,22 +265,27 @@ window.getFilteredGroupStudyList = function() {
     });
 };
 
+// Đếm số lượng chủ đề (nhóm nội dung) để hiện trên badge Radio
 window.updateGroupStudyBadgeCount = function() {
-    let count = getFilteredGroupStudyList().length;
-    $('#badgeCountDLH').text(count);
+    let list = getFilteredGroupStudyList();
+    let topicSet = new Set(list.map(item => normalizeGsTopicKey(item.mon)));
+    $('#badgeCountDLH').text(topicSet.size);
 };
 
 window.loadGroupStudyList = function(silentIfOtherTab = false) {
     window.isLoadingGroupStudy = true;
     if (!silentIfOtherTab || (typeof currentSysRegMode !== 'undefined' && currentSysRegMode === 'dat_lich_hen')) {
-        $('#sysGroupStudyListBody').html(`
+        let loaderHtml = `
             <tr>
-                <td colspan="7" class="text-center py-5 text-muted">
+                <td colspan="4" class="text-center py-5 text-muted">
                     <i class="fa-solid fa-spinner fa-spin fs-2 mb-2" style="color: #0f4c81;"></i><br>
                     <span class="fw-bold" style="color: #0f4c81;">Đang tải danh sách lịch hẹn...</span>
                 </td>
-            </tr>
-        `);
+            </tr>`;
+        $('#sysGroupStudyListBody').html(loaderHtml);
+        if (window.currentGsTopicKey) {
+            $('#sysGroupStudyDetailBody').html(loaderHtml.replace('colspan="4"', 'colspan="7"'));
+        }
     }
 
     postToGAS({ action: "getGroupStudy" }, function(res) {
@@ -267,7 +299,10 @@ window.loadGroupStudyList = function(silentIfOtherTab = false) {
         }
     }, function() {
         window.isLoadingGroupStudy = false;
-        $('#sysGroupStudyListBody').html('<tr><td colspan="7" class="text-danger py-4 text-center fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Lỗi kết nối máy chủ!</td></tr>');
+        $('#sysGroupStudyListBody').html('<tr><td colspan="4" class="text-danger py-4 text-center fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Lỗi kết nối máy chủ!</td></tr>');
+        if (window.currentGsTopicKey) {
+            $('#sysGroupStudyDetailBody').html('<tr><td colspan="7" class="text-danger py-4 text-center fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Lỗi kết nối máy chủ!</td></tr>');
+        }
     });
 };
 
@@ -370,12 +405,13 @@ window.autoFillGsThoiGian = function() {
     else alert("Vui lòng nhập 'Tiết BĐ' và 'Số tiết' trước khi tự điền giờ!");
 };
 
+// RENDER MÀN HÌNH 1 (GOM NHÓM THEO NỘI DUNG) & TỰ ĐỒNG BỘ MÀN HÌNH 2 NẾU ĐANG MỞ
 function renderGroupStudyTable() {
     let tbody = $('#sysGroupStudyListBody');
     if (window.isLoadingGroupStudy) {
         tbody.html(`
             <tr>
-                <td colspan="7" class="text-center py-5 text-muted">
+                <td colspan="4" class="text-center py-5 text-muted">
                     <i class="fa-solid fa-spinner fa-spin fs-2 mb-2" style="color: #0f4c81;"></i><br>
                     <span class="fw-bold" style="color: #0f4c81;">Đang tải danh sách lịch hẹn...</span>
                 </td>
@@ -384,15 +420,36 @@ function renderGroupStudyTable() {
         return;
     }
 
-    let selectedNH = $('#sysNamHocFilter').val() || "";
-    let selectedHK = $('#sysHocKyFilter').val() || "";
     let filteredData = getFilteredGroupStudyList();
-    $('#badgeCountDLH').text(filteredData.length);
 
-    if (filteredData.length === 0) {
+    // Gom nhóm tất cả các lịch hẹn cùng nội dung/chủ đề
+    window.groupedGsTopics = {};
+    filteredData.forEach(item => {
+        let key = normalizeGsTopicKey(item.mon);
+        if (!window.groupedGsTopics[key]) {
+            window.groupedGsTopics[key] = {
+                key: key,
+                displayName: String(item.mon || "").trim() || "Lịch hẹn khác",
+                items: []
+            };
+        }
+        window.groupedGsTopics[key].items.push(item);
+    });
+
+    let topicKeys = Object.keys(window.groupedGsTopics);
+    $('#badgeCountDLH').text(topicKeys.length);
+
+    if (topicKeys.length === 0) {
+        if (window.currentGsTopicKey) {
+            window.currentGsTopicKey = "";
+            window.currentGsTopicDisplayName = "";
+            $('#gsScreen2Wrap').addClass('d-none');
+            $('#gsScreen1Wrap, #gsTopToolbar').removeClass('d-none');
+            $('#sysRegSectionTitle').text('Đặt lịch hẹn / Học nhóm');
+        }
         tbody.html(`
             <tr>
-                <td colspan="7" class="text-muted py-5 text-center">
+                <td colspan="4" class="text-muted py-5 text-center">
                     <i class="fa-regular fa-calendar-xmark me-2 fs-3 mb-2 d-block text-secondary"></i>
                     Không có lịch hẹn nào trong học kỳ này. Hãy bấm <b>"+ Thêm lịch hẹn mới"</b> để tạo nhé!
                 </td>
@@ -401,14 +458,96 @@ function renderGroupStudyTable() {
         return;
     }
 
+    let html = '';
+    topicKeys.forEach((key, idx) => {
+        let group = window.groupedGsTopics[key];
+        let totalSessions = group.items.length;
+        let joinedCount = 0;
+
+        group.items.forEach(item => {
+            let regList = item.registered ? item.registered.split(',').filter(Boolean) : [];
+            if (currentUser && regList.some(r => r.split(':::')[0] === currentUser.mssv)) {
+                joinedCount++;
+            }
+        });
+
+        let safeKey = escapeGsAttr(key);
+        let joinedTagHtml = joinedCount > 0
+            ? `<span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size: 12px;">Đã tham gia ${joinedCount}/${totalSessions}</span>`
+            : '';
+
+        let btnHtml = joinedCount > 0
+            ? `<button type="button" class="btn-portal-green is-registered" onclick="openGsTopicDetail('${safeKey}')"><i class="fa-solid fa-check"></i> Đã ĐK</button>`
+            : `<button type="button" class="btn-portal-green" onclick="openGsTopicDetail('${safeKey}')"><i class="fa-solid fa-pen"></i> Đăng ký</button>`;
+
+        html += `
+        <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="text-start fw-semibold">
+                <span>${group.displayName}</span>${joinedTagHtml}
+            </td>
+            <td class="text-center fw-bold">${totalSessions}</td>
+            <td class="text-center">${btnHtml}</td>
+        </tr>`;
+    });
+
+    tbody.html(html);
+
+    // Nếu người dùng đang đứng trong Màn hình 2 của 1 chủ đề -> cập nhật luôn Màn hình 2
+    if (window.currentGsTopicKey) {
+        if (window.groupedGsTopics[window.currentGsTopicKey]) {
+            renderGsTopicDetailRows(window.currentGsTopicKey);
+        } else {
+            backToGsScreen1();
+        }
+    }
+}
+
+// MỞ MÀN HÌNH 2: CHI TIẾT CÁC LỊCH HẸN CỦA 1 CHỦ ĐỀ
+window.openGsTopicDetail = function(topicKey) {
+    let group = window.groupedGsTopics[topicKey];
+    if (!group) return;
+
+    window.currentGsTopicKey = topicKey;
+    window.currentGsTopicDisplayName = group.displayName;
+    closeGroupStudyForm();
+
+    $('#sysRegSectionTitle').text(`Đặt lịch hẹn: ${group.displayName}`);
+    $('#gsDetailTopicHeader').html(`<i class="fa-solid fa-calendar-check me-2"></i><span>${group.displayName} (${group.items.length} lịch hẹn)</span>`);
+
+    $('#gsScreen1Wrap, #gsTopToolbar').addClass('d-none');
+    $('#gsScreen2Wrap').removeClass('d-none');
+
+    renderGsTopicDetailRows(topicKey);
+    $('#systemTkbModal .modal-body').animate({ scrollTop: 0 }, 180);
+};
+
+// VẼ CÁC DÒNG CHI TIẾT BÊN TRONG MÀN HÌNH 2
+function renderGsTopicDetailRows(topicKey) {
+    let group = window.groupedGsTopics[topicKey];
+    if (!group) return;
+
+    $('#gsDetailTopicHeader').html(`<i class="fa-solid fa-calendar-check me-2"></i><span>${group.displayName} (${group.items.length} lịch hẹn)</span>`);
+
+    let tbody = $('#sysGroupStudyDetailBody');
+    let selectedNH = $('#sysNamHocFilter').val() || "";
+    let selectedHK = $('#sysHocKyFilter').val() || "";
+
     const thuNameMap = {
         2: "Thứ Hai", 3: "Thứ Ba", 4: "Thứ Tư",
         5: "Thứ Năm", 6: "Thứ Sáu", 7: "Thứ Bảy", 8: "Chủ Nhật"
     };
     const stripUrl = (str) => String(str || '').replace(/https?:\/\/[^\s]+/gi, '').trim();
 
+    // Sắp xếp theo ngày bắt đầu mới nhất lên trên
+    let sortedItems = [...group.items].sort((a, b) => {
+        let dA = parseDateString(a.ngayBatDau);
+        let dB = parseDateString(b.ngayBatDau);
+        return (dB ? dB.getTime() : 0) - (dA ? dA.getTime() : 0);
+    });
+
     let html = '';
-    filteredData.forEach((item, idx) => {
+    sortedItems.forEach((item, idx) => {
         let registeredList = item.registered ? item.registered.split(',').filter(x => x) : [];
         let currentCount = registeredList.length;
         let isFull = currentCount >= parseInt(item.maxSlot, 10);
@@ -434,7 +573,7 @@ function renderGroupStudyTable() {
                 </div>`;
         }
 
-        // Lọc ẩn hoàn toàn URL khỏi cột Địa điểm & không hiện link tham gia trên bảng này
+        // Lọc ẩn hoàn toàn URL khỏi cột Địa điểm
         let slots = parseGroupStudySlots(item);
         let rawLocStr = [item.phong, item.hinhThuc, item.link].join(' ');
         let isOnline = rawLocStr.toLowerCase().match(/online|meet|zoom|teams/);
@@ -460,7 +599,7 @@ function renderGroupStudyTable() {
             ? `<div class="mt-1 small text-muted"><i class="fa-solid fa-chalkboard-user me-1"></i>GV/HD: <b>${gvClean}</b></div>`
             : '';
 
-        // Tính Tuần mấy -> Tuần mấy & Ngày diễn ra
+        // Tuần mấy -> Tuần mấy & Ngày diễn ra
         let timeInfo = getGroupStudyWeekRangeInfo(item, selectedNH, selectedHK);
         let weekBadgeHtml = timeInfo.weekText
             ? `<div class="mb-1"><span class="portal-sched-date"><i class="fa-solid fa-calendar-week"></i>${timeInfo.weekText}</span></div>`
@@ -473,11 +612,11 @@ function renderGroupStudyTable() {
             : '';
 
         let shortCreatorName = getNaturalShortName(item.creatorName);
-        let displayNote = item.note && item.note !== 'undefined'
-            ? `<div class="text-muted fw-normal fst-italic small mt-1">${item.note}</div>`
+        let displayNote = item.note && item.note !== 'undefined' && item.note.trim() !== ''
+            ? `<div class="text-dark small mb-1">${item.note}</div>`
             : '';
         let regBadgeHtml = isRegistered
-            ? `<span class="badge bg-success ms-1" style="font-size: 11px;">Đã đăng ký</span>`
+            ? `<div class="mb-1"><span class="badge bg-success" style="font-size: 11px;">Đã đăng ký</span></div>`
             : '';
 
         let registeredHtml = '';
@@ -495,7 +634,7 @@ function renderGroupStudyTable() {
             }).join('');
 
             registeredHtml = `
-            <div class="mt-2 text-start">
+            <div class="mt-1 text-start">
                 <button class="btn btn-sm btn-outline-primary fw-bold py-0 px-2" style="font-size: 12.5px;" type="button" data-bs-toggle="collapse" data-bs-target="#collapseReg_${item.id}" aria-expanded="false">
                     <i class="fa-solid fa-list-ul me-1"></i>Danh sách ĐK (${currentCount})
                 </button>
@@ -507,15 +646,12 @@ function renderGroupStudyTable() {
             </div>`;
         }
 
+        let noteColHtml = (regBadgeHtml + displayNote + registeredHtml) || '<span class="text-muted small">-</span>';
         let rowStyle = isRegistered ? 'background-color: #f0fdf4;' : '';
+
         html += `
         <tr style="${rowStyle}">
             <td class="text-center fw-bold">${idx + 1}</td>
-            <td class="text-start">
-                <div class="fw-bold text-primary">${item.mon} ${regBadgeHtml}</div>
-                ${displayNote}
-                ${registeredHtml}
-            </td>
             <td class="portal-schedule-cell">
                 <div class="portal-sched-list">${slotsHtml || '-'}</div>
                 ${extraLocHtml}
@@ -525,6 +661,7 @@ function renderGroupStudyTable() {
                 ${dateLineHtml}
                 ${excLineHtml}
             </td>
+            <td class="text-start">${noteColHtml}</td>
             <td class="text-center"><span class="badge bg-light text-dark border">${shortCreatorName}</span></td>
             <td class="text-center"><span class="badge ${slotBadge} fs-6 shadow-sm">${currentCount} / ${item.maxSlot}</span></td>
             <td class="text-center">
@@ -600,10 +737,9 @@ window.updateDateInputsFromWeeks = function(type) {
     $(`#${prefix}NgoaiLe`).val(ngayNgoaiLeArr.join(', '));
 };
 
-// Mở form Thêm lịch hẹn mới ngay bên trong tab Đặt lịch hẹn
-window.openCreateGroupStudyModal = function() {
-    // Nếu đang mở ở chế độ tạo mới rồi thì bấm lần nữa sẽ thu gọn lại
-    if (!$('#gsInlineFormCard').hasClass('d-none') && $('#gsId').val().trim() === '') {
+// Mở form Thêm lịch hẹn mới (hỗ trợ điền sẵn chủ đề khi bấm từ Màn hình 2)
+window.openCreateGroupStudyModal = function(presetTopicName = "") {
+    if (!$('#gsInlineFormCard').hasClass('d-none') && $('#gsId').val().trim() === '' && !presetTopicName) {
         closeGroupStudyForm();
         return;
     }
@@ -611,11 +747,14 @@ window.openCreateGroupStudyModal = function() {
     $('#gsId').val('');
     $('#gsTimeSlotsContainer .gs-time-slot:not(#firstGsSlot)').remove();
     $('#gsMon, #gsThu, #gsTietBd, #gsThoiGian, #gsHinhThuc, #gsPhong, #gsNgayBD, #gsNgayKT, #gsNgoaiLe, #gsNote, #gsLink, #gsGV').val('');
+    if (presetTopicName) {
+        $('#gsMon').val(presetTopicName);
+    }
     $('#gsSoTiet').val(3);
     $('#gsSlot').val(5);
     pickGsPresetColor('#fef9c3');
 
-  $('#gsFormTitle').text('Thêm lịch hẹn mới');
+    $('#gsFormTitle').text(presetTopicName ? `Thêm lịch hẹn mới cho: ${presetTopicName}` : 'Thêm lịch hẹn mới');
     $('#gsInlineFormCard').removeClass('is-editing');
     $('#btnSaveGroupStudy').removeClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu lịch hẹn');
 
@@ -631,7 +770,9 @@ window.openCreateGroupStudyModal = function() {
     toggleGsTimeMode();
 
     $('#gsInlineFormCard').removeClass('d-none');
-    $('#gsMon').focus();
+    $('#systemTkbModal .modal-body').animate({ scrollTop: 80 }, 200);
+    if (presetTopicName) $('#gsThu').focus();
+    else $('#gsMon').focus();
 };
 
 // Mở form Chỉnh sửa lịch hẹn ngay bên trong tab Đặt lịch hẹn
@@ -706,7 +847,6 @@ window.editGroupStudy = function(id) {
     $('#gsInlineFormCard').addClass('is-editing').removeClass('d-none');
     $('#btnSaveGroupStudy').addClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi');
 
-    // Cuộn nhẹ lên đầu form bên trong modal Đồng bộ học phần
     $('#systemTkbModal .modal-body').animate({ scrollTop: 80 }, 220);
 };
 
@@ -834,6 +974,12 @@ window.saveGroupStudy = function() {
     postToGAS(payload, function(res) {
         alert(res);
         btn.html(originText).prop('disabled', false);
+        // Nếu đang ở Màn hình 2 và vừa sửa tên chủ đề -> chuyển thẳng sang khóa chủ đề mới
+        if (window.currentGsTopicKey) {
+            window.currentGsTopicKey = normalizeGsTopicKey(mon);
+            window.currentGsTopicDisplayName = mon;
+            $('#sysRegSectionTitle').text(`Đặt lịch hẹn: ${mon}`);
+        }
         closeGroupStudyForm();
         loadGroupStudyList(false);
         loadThoiGianBieu();
@@ -930,9 +1076,9 @@ window.deleteGroupStudy = function(id) {
 };
 
 $(document).ready(function() {
-    // Tự đóng form inline khi đóng modal Đồng bộ học phần
+    // Tự reset về Màn hình 1 và đóng form khi đóng modal Đồng bộ học phần
     $('#systemTkbModal').on('hidden.bs.modal', function() {
-        closeGroupStudyForm();
+        resetGsScreenState();
     });
 
     // Tải trước dữ liệu Đặt lịch hẹn ngầm ở background

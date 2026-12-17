@@ -4351,7 +4351,7 @@
 
                       <!-- Bảng 1B: Đặt lịch hẹn / Học nhóm (Đồng bộ chuẩn giao diện Cổng đăng ký) -->
                         <div id="sysGroupStudyArea" class="d-none">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div id="gsTopToolbar" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                                 <div class="portal-note-bar m-0">
                                     <i class="fa-solid fa-circle-info"></i>
                                     <span>Hiển thị các lịch hẹn diễn ra trong học kỳ đang chọn. Nhấn <b>Đăng ký</b> để tự động đồng bộ vào Thời khóa biểu.</span>
@@ -4529,27 +4529,65 @@
                                 </div>
                             </div>
 
-                            <div class="table-responsive portal-table-wrap">
+                          <!-- MÀN HÌNH 1 ĐẶT LỊCH HẸN: GOM NHÓM THEO CHỦ ĐỀ / NỘI DUNG -->
+                            <div id="gsScreen1Wrap" class="table-responsive portal-table-wrap">
                                 <table class="table table-bordered align-middle m-0 portal-reg-table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 5%;">STT</th>
-                                            <th style="width: 23%;">Chủ đề & Ghi chú</th>
-                                            <th style="width: 27%;">Lịch hẹn & Địa điểm</th>
-                                            <th style="width: 16%;">Tuần / Ngày diễn ra</th>
-                                            <th style="width: 10%;">Người tạo</th>
-                                            <th style="width: 7%;">Slot</th>
-                                            <th style="width: 12%; min-width: 155px;">Thao tác</th>
+                                            <th style="width: 6%;">STT</th>
+                                            <th>Nội dung / Chủ đề lịch hẹn</th>
+                                            <th style="width: 16%;">Số lượng lịch hẹn</th>
+                                            <th style="width: 16%;"></th>
                                         </tr>
                                     </thead>
                                     <tbody id="sysGroupStudyListBody">
                                         <tr>
-                                            <td colspan="7" class="text-center py-4 text-muted">
+                                            <td colspan="4" class="text-center py-4 text-muted">
                                                 <i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang tải danh sách lịch hẹn...
                                             </td>
                                         </tr>
                                     </tbody>
                                 </table>
+                            </div>
+
+                            <!-- MÀN HÌNH 2 ĐẶT LỊCH HẸN: CHI TIẾT CÁC BUỔI HẸN CỦA 1 CHỦ ĐỀ -->
+                            <div id="gsScreen2Wrap" class="d-none">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                    <div class="fw-bold" style="color: #003366; font-size: 16px;" id="gsDetailTopicHeader">
+                                        <i class="fa-solid fa-calendar-check me-2"></i><span>Chi tiết lịch hẹn</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="btn-portal-navy" onclick="openCreateGroupStudyModal(window.currentGsTopicDisplayName)">
+                                            <i class="fa-solid fa-plus"></i> Thêm lịch cho chủ đề này
+                                        </button>
+                                        <button type="button" class="btn-portal-back" onclick="backToGsScreen1()">
+                                            <i class="fa-solid fa-arrow-left"></i> Quay lại
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive portal-table-wrap portal-detail-wrap">
+                                    <table class="table table-bordered align-middle m-0 portal-reg-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 5%;">STT</th>
+                                                <th style="width: 30%;">Lịch hẹn & Địa điểm</th>
+                                                <th style="width: 15%;">Tuần / Ngày diễn ra</th>
+                                                <th style="width: 20%;">Ghi chú & Đăng ký</th>
+                                                <th style="width: 10%;">Người tạo</th>
+                                                <th style="width: 7%;">Slot</th>
+                                                <th style="width: 13%; min-width: 145px;">Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="sysGroupStudyDetailBody"></tbody>
+                                    </table>
+                                </div>
+
+                                <div class="d-flex justify-content-end align-items-center gap-2 mt-3">
+                                    <button type="button" class="btn-portal-back" onclick="backToGsScreen1()">
+                                        <i class="fa-solid fa-arrow-left"></i> Quay lại
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
