@@ -5732,3 +5732,136 @@ body.dark-mode .portal-sched-date {
     background-color: #1e293b !important;
     color: #93c5fd !important;
 }
+/* =========================================================
+   FORM THÊM / SỬA LỊCH HẸN ĐỒNG BỘ MẪU CỔNG ĐĂNG KÝ (#0d4c73)
+   ========================================================= */
+.btn-portal-navy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background-color: #0d4c73;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 20px;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.btn-portal-navy:hover {
+    background-color: #093754;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.btn-portal-navy.is-edit {
+    background-color: #ea580c;
+}
+
+.btn-portal-navy.is-edit:hover {
+    background-color: #c2410c;
+}
+
+.gs-portal-form {
+    border-color: #0d4c73;
+    background-color: #f8fafc;
+}
+
+.gs-portal-form.is-editing {
+    border-color: #ea580c;
+}
+
+.gs-portal-form.is-editing > .portal-fieldset-legend {
+    color: #c2410c;
+}
+
+.gs-portal-box {
+    border: 1px solid #9ca3af;
+    border-radius: 4px;
+    background-color: #ffffff;
+    overflow: hidden;
+}
+
+.gs-portal-subbar {
+    background-color: #0d4c73;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14.5px;
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.gs-portal-body {
+    padding: 14px 16px;
+    background-color: #ffffff;
+}
+
+.gs-portal-label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #003366;
+    margin-bottom: 5px;
+}
+
+.gs-portal-form .form-control {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14.5px;
+}
+
+.gs-portal-form .form-control:focus {
+    border-color: #0d4c73;
+    box-shadow: 0 0 0 3px rgba(13, 76, 115, 0.14);
+}
+
+/* Nút hành động phụ màu trắng nằm trên thanh tiêu đề xanh #0d4c73 */
+.btn-portal-subact {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background-color: #ffffff;
+    color: #0d4c73;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 999px;
+    padding: 3px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-portal-subact:hover {
+    background-color: #e0f2fe;
+    color: #003366;
+}
+
+/* Dark Mode */
+body.dark-mode .gs-portal-form {
+    background-color: #0f172a !important;
+    border-color: #38bdf8 !important;
+}
+
+body.dark-mode .gs-portal-box,
+body.dark-mode .gs-portal-body {
+    background-color: #131c30 !important;
+    border-color: #334155 !important;
+}
+
+body.dark-mode .gs-portal-label {
+    color: #93c5fd !important;
+}
+
+body.dark-mode .btn-portal-subact {
+    background-color: #1e293b;
+    color: #38bdf8;
+    border-color: #334155;
+}

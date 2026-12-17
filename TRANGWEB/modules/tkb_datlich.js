@@ -1,149 +1,286 @@
 // =========================================================================
 // TRANGWEB/modules/tkb_datlich.js — ĐẶT LỊCH HẸN & LỊCH HỌC NHÓM
+// (TÍCH HỢP TRỰC TIẾP BẢNG + FORM THÊM/SỬA TRONG #systemTkbModal)
 // =========================================================================
 
 window.groupStudyCache = [];
+window.isLoadingGroupStudy = false;
 
+// Giữ alias phòng trường hợp chỗ khác gọi -> mở thẳng tab Đặt lịch hẹn
 window.openGroupStudyListModal = function() {
-    if (typeof updateTkbDetailedView === 'function') updateTkbDetailedView("Đặt lịch hẹn");
-    if (!currentUser) { alert("Vui lòng đăng nhập để xem lịch học nhóm!"); return; }
-    
-    // BẬT CỜ ĐANG TẢI ĐỂ KHÓA HÀM RENDER KHÔNG GHI ĐÈ CHỮ "CHƯA CÓ LỊCH"
-    window.isLoadingGroupStudy = true;
-    window.groupStudyCache = [];
-    
-    $('#groupStudyListBody').html(`
-        <tr>
-            <td colspan="5" class="text-center py-5 text-muted">
-                <i class="fa-solid fa-spinner fa-spin fs-2 mb-2" style="color: #0f4c81;"></i><br>
-                <span class="fw-bold" style="color: #0f4c81;">Đang tải danh sách lịch hẹn...</span>
-            </td>
-        </tr>
-    `);
-
-    $('#groupStudyListModal').modal('show');
-    
-    // Đồng bộ bộ lọc Năm học / Học kỳ / Tuần (lúc này renderGroupStudyTable sẽ bị chặn nhờ cờ trên)
-    buildGsListFilters();
-    
-    if (!window.allUsersDataForSearch || window.allUsersDataForSearch.length === 0) {
-        $.ajax({
-            url: SCRIPT_URL + "?action=getAllUsers",
-            method: "GET",
-            dataType: "json",
-            success: function(users) {
-                window.allUsersDataForSearch = users;
-                loadGroupStudyList();
-            },
-            error: function() {
-                loadGroupStudyList();
-            }
-        });
-    } else {
-        loadGroupStudyList();
+    if (!currentUser) { alert("Vui lòng đăng nhập để xem lịch hẹn!"); return; }
+    if (typeof openSystemTkbModal === 'function') {
+        openSystemTkbModal('dat_lich_hen');
     }
 };
 
-function buildGsListFilters() {
-    if (typeof globalConfigHK === 'undefined' || globalConfigHK.length === 0) return;
-    
-    let nHocs = [...new Set(globalConfigHK.map(item => item[0]))];
-    let nhHtml = '<option value="">-- Chọn năm học --</option>';
-    nHocs.forEach(nh => nhHtml += `<option value="${nh}">${nh}</option>`);
-    $('#gsListNamHoc').html(nhHtml);
+// Đóng khung form Thêm / Sửa lịch hẹn inline
+window.closeGroupStudyForm = function() {
+    $('#gsInlineFormCard').addClass('d-none');
+    $('#gsId').val('');
+};
 
-    // Đồng bộ với lựa chọn hiện tại của TKB bên ngoài trang chủ
-    let currentMainNH = $('#namHocSelect').val();
-    if (currentMainNH) {
-        $('#gsListNamHoc').val(currentMainNH);
-        onGsListNamHocChange();
-        
-        let currentMainHK = $('#hocKySelect').val();
-        if (currentMainHK) {
-            $('#gsListHocKy').val(currentMainHK);
-            onGsListHocKyChange();
-            
-            let currentMainWeek = $('#weekSelect').val();
-            if (currentMainWeek) {
-                $('#gsListWeek').val(currentMainWeek);
-            }
+// Tính mốc thời gian bắt đầu / kết thúc của Năm học & Học kỳ
+function getGsSemesterBounds(selectedNH, selectedHK) {
+    if (typeof globalConfigHK === 'undefined' || !globalConfigHK.length) return null;
+
+    const calcSingleConfig = (config) => {
+        let sDate = parseDateString(config[2]);
+        let numAcademicWeeks = parseInt(config[3], 10);
+        let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
+        if (!sDate || !numAcademicWeeks) return null;
+
+        let startMon = getMondayOfDate(sDate);
+        startMon.setHours(0, 0, 0, 0);
+
+        let acadWk = 1, calWk = 1;
+        while (acadWk <= numAcademicWeeks && calWk <= 52) {
+            if (!breakWeeks.includes(calWk)) acadWk++;
+            calWk++;
         }
+        let endSun = new Date(startMon);
+        endSun.setDate(endSun.getDate() + ((calWk - 1) * 7) - 1);
+        endSun.setHours(23, 59, 59, 999);
+
+        return { startTime: startMon.getTime(), endTime: endSun.getTime(), config: config };
+    };
+
+    if (selectedNH && selectedHK) {
+        let conf = globalConfigHK.find(item => item[0] === selectedNH && item[1] === selectedHK);
+        return conf ? calcSingleConfig(conf) : null;
     }
+
+    if (selectedNH && !selectedHK) {
+        let confs = globalConfigHK.filter(item => item[0] === selectedNH);
+        let minStart = Infinity, maxEnd = -Infinity;
+        confs.forEach(c => {
+            let b = calcSingleConfig(c);
+            if (b) {
+                if (b.startTime < minStart) minStart = b.startTime;
+                if (b.endTime > maxEnd) maxEnd = b.endTime;
+            }
+        });
+        return (minStart !== Infinity && maxEnd !== -Infinity) ? { startTime: minStart, endTime: maxEnd, config: null } : null;
+    }
+
+    return null;
 }
 
-window.onGsListNamHocChange = function() {
-    let selectedNH = $('#gsListNamHoc').val();
-    let hks = globalConfigHK.filter(item => item[0] === selectedNH).map(item => item[1]);
-    let html = '<option value="">-- Chọn học kỳ --</option>';
-    hks.forEach(hk => html += `<option value="${hk}">${hk}</option>`);
-    $('#gsListHocKy').html(html).val('');
-    $('#gsListWeek').html('<option value="">-- Chọn tuần --</option>').val('');
-    renderGroupStudyTable();
-}
+// Tính ghi chú "Tuần mấy -> Tuần mấy" và khoảng ngày diễn ra
+function getGroupStudyWeekRangeInfo(item, selectedNH, selectedHK) {
+    let sDate = parseDateString(item.ngayBatDau);
+    let eDate = parseDateString(item.ngayKetThuc) || sDate;
 
-window.onGsListHocKyChange = function() {
-    let selectedNH = $('#gsListNamHoc').val(); 
-    let selectedHK = $('#gsListHocKy').val();
-    let config = globalConfigHK.find(item => item[0] === selectedNH && item[1] === selectedHK);
-    let html = '<option value="">-- Tất cả các tuần --</option>';
-    
-    if (config) {
-        let startDate = parseDateString(config[2]); 
-        let numAcademicWeeks = parseInt(config[3]); 
-        if (startDate && numAcademicWeeks) {
-            let startMonday = getMondayOfDate(startDate); 
-            let academicWk = 1; let calendarWk = 1; 
-            let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim())).filter(w => !isNaN(w));
-            
-            // ĐÃ THÊM: /${d.getFullYear()} vào định dạng
-            let format = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-            
-            while (academicWk <= numAcademicWeeks && calendarWk <= 52) {
-                let m = new Date(startMonday); m.setDate(m.getDate() + ((calendarWk - 1) * 7));
-                let s = new Date(m); s.setDate(s.getDate() + 6);
-                
-                if (!breakWeeks.includes(calendarWk)) {
-                    html += `<option value="${m.getTime()}">Tuần ${academicWk} (${format(m)} - ${format(s)})</option>`;
-                    academicWk++; 
+    let dateText = "";
+    if (item.ngayBatDau && item.ngayKetThuc && item.ngayBatDau !== item.ngayKetThuc) {
+        dateText = `${item.ngayBatDau} → ${item.ngayKetThuc}`;
+    } else if (item.ngayBatDau) {
+        dateText = item.ngayBatDau;
+    } else if (item.ngayKetThuc) {
+        dateText = item.ngayKetThuc;
+    }
+
+    let weekText = "";
+    if (sDate && eDate && typeof globalConfigHK !== 'undefined' && globalConfigHK.length > 0) {
+        let config = null;
+        if (selectedNH && selectedHK) {
+            config = globalConfigHK.find(c => c[0] === selectedNH && c[1] === selectedHK);
+        }
+        if (!config) {
+            config = globalConfigHK.find(c => {
+                let b = getGsSemesterBounds(c[0], c[1]);
+                return b && sDate.getTime() <= b.endTime && eDate.getTime() >= b.startTime;
+            });
+        }
+
+        if (config) {
+            let confStart = parseDateString(config[2]);
+            let numAcademicWeeks = parseInt(config[3], 10);
+            let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
+
+            if (confStart && numAcademicWeeks) {
+                let startMon = getMondayOfDate(confStart);
+                let acadWk = 1, calWk = 1;
+                let matchedWeeks = [];
+                let matchedBreak = false;
+
+                let slots = parseGroupStudySlots(item);
+                let thuList = slots.length > 0 ? [...new Set(slots.map(s => s.thu))] : [];
+                let exceptions = String(item.ngayNgoaiLe || "").split(',').map(d => d.trim()).filter(Boolean);
+
+                while (acadWk <= numAcademicWeeks && calWk <= 52) {
+                    let m = new Date(startMon);
+                    m.setDate(m.getDate() + ((calWk - 1) * 7));
+                    m.setHours(0, 0, 0, 0);
+                    let s = new Date(m);
+                    s.setDate(s.getDate() + 6);
+                    s.setHours(23, 59, 59, 999);
+
+                    let occursInWeek = false;
+                    if (thuList.length > 0) {
+                        occursInWeek = thuList.some(thu => {
+                            let d = new Date(m);
+                            d.setDate(d.getDate() + (thu - 2));
+                            return d >= sDate && d <= eDate && !exceptions.includes(formatDateDDMMYYYY(d));
+                        });
+                    } else {
+                        occursInWeek = (sDate <= s && eDate >= m);
+                    }
+
+                    if (breakWeeks.includes(calWk)) {
+                        if (occursInWeek) matchedBreak = true;
+                    } else {
+                        if (occursInWeek) matchedWeeks.push(acadWk);
+                        acadWk++;
+                    }
+                    calWk++;
                 }
-                calendarWk++; 
+
+                if (matchedWeeks.length === 1) {
+                    weekText = `Tuần ${matchedWeeks[0]}`;
+                } else if (matchedWeeks.length > 1) {
+                    let firstW = matchedWeeks[0];
+                    let lastW = matchedWeeks[matchedWeeks.length - 1];
+                    let isContiguous = (lastW - firstW + 1) === matchedWeeks.length;
+                    if (isContiguous) {
+                        weekText = `Tuần ${firstW} → Tuần ${lastW}`;
+                    } else if (matchedWeeks.length <= 5) {
+                        weekText = `Tuần ${matchedWeeks.join(', ')}`;
+                    } else {
+                        weekText = `Tuần ${firstW} → Tuần ${lastW} (${matchedWeeks.length} tuần)`;
+                    }
+                } else if (matchedBreak) {
+                    weekText = "Tuần Nghỉ Lễ";
+                }
             }
         }
     }
-    $('#gsListWeek').html(html);
-    renderGroupStudyTable();
+
+    return {
+        weekText: weekText,
+        dateText: dateText,
+        exceptionText: String(item.ngayNgoaiLe || "").trim()
+    };
 }
 
-window.loadGroupStudyList = function() {
+// Dựng danh sách checkbox tuần theo Năm học & Học kỳ
+function buildGsWeeksCheckboxes(selectedNH, selectedHK, defaultCheckedNormal = true, idPrefix = 'gs_wk') {
+    let config = (globalConfigHK || []).find(item => item[0] === selectedNH && item[1] === selectedHK);
+    if (!config) {
+        $('#gsWeeksContainer').html('<div class="text-danger small w-100 fw-bold"><i class="fa-solid fa-triangle-exclamation"></i> Vui lòng chọn Năm học và Học kỳ cụ thể trước khi chọn theo tuần (hoặc chuyển sang nhập Ngày bắt đầu / Kết thúc).</div>');
+        $('#gsModeWeek').prop('disabled', true);
+        return null;
+    }
+
+    $('#gsModeWeek').prop('disabled', false);
+    let sDate = parseDateString(config[2]);
+    let numAcademicWeeks = parseInt(config[3], 10);
+    let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
+    let weekHtml = '';
+
+    if (sDate && numAcademicWeeks) {
+        let startMon = getMondayOfDate(sDate);
+        let acadWk = 1, calWk = 1;
+        let format = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        while (acadWk <= numAcademicWeeks && calWk <= 52) {
+            let m = new Date(startMon); m.setDate(m.getDate() + ((calWk - 1) * 7));
+            let s = new Date(m); s.setDate(s.getDate() + 6);
+            if (breakWeeks.includes(calWk)) {
+                weekHtml += `<div class="form-check border bg-light p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 240px; border-color: #fca5a5 !important;">
+                    <input class="form-check-input ms-1 gs-week-cb is-break" type="checkbox" value="${m.getTime()}" id="${idPrefix}_break_${calWk}" style="cursor: pointer; border-color: #ef4444;">
+                    <label class="form-check-label ms-2 fw-bold text-danger w-100" for="${idPrefix}_break_${calWk}" style="font-size: 13.5px; cursor: pointer;">
+                        Tuần Nghỉ Lễ <br><small class="text-danger fw-normal">(${format(m)} - ${format(s)})</small>
+                    </label>
+                </div>`;
+            } else {
+                weekHtml += `<div class="form-check border bg-white p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 240px;">
+                    <input class="form-check-input ms-1 gs-week-cb is-normal border-secondary" type="checkbox" value="${m.getTime()}" id="${idPrefix}_${acadWk}" ${defaultCheckedNormal ? 'checked' : ''} style="cursor: pointer;">
+                    <label class="form-check-label ms-2 fw-bold text-dark w-100" for="${idPrefix}_${acadWk}" style="font-size: 13.5px; cursor: pointer;">
+                        Tuần ${acadWk} <br><small class="text-muted fw-normal">(${format(m)} - ${format(s)})</small>
+                    </label>
+                </div>`;
+                acadWk++;
+            }
+            calWk++;
+        }
+    }
+    $('#gsWeeksContainer').html(weekHtml);
+    return config;
+}
+
+// Lọc danh sách Đặt lịch hẹn theo bộ lọc của #systemTkbModal
+window.getFilteredGroupStudyList = function() {
+    let selectedNH = $('#sysNamHocFilter').val() || "";
+    let selectedHK = $('#sysHocKyFilter').val() || "";
+    let keyword = ($('#sysSearchCourseInput').val() || "").trim().toLowerCase();
+
+    let bounds = getGsSemesterBounds(selectedNH, selectedHK);
+
+    return (window.groupStudyCache || []).filter(item => {
+        if (bounds) {
+            let sDate = parseDateString(item.ngayBatDau);
+            let eDate = parseDateString(item.ngayKetThuc);
+            let sTime = sDate ? sDate.getTime() : 0;
+            let eTime = eDate ? eDate.getTime() : sTime;
+            if (sDate || eDate) {
+                if (!(sTime <= bounds.endTime && eTime >= bounds.startTime)) return false;
+            }
+        }
+
+        if (keyword !== "") {
+            let haystack = [
+                item.mon, item.note, item.creatorName, item.phong, item.hinhThuc, item.gv
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(keyword)) return false;
+        }
+
+        return true;
+    });
+};
+
+window.updateGroupStudyBadgeCount = function() {
+    let count = getFilteredGroupStudyList().length;
+    $('#badgeCountDLH').text(count);
+};
+
+window.loadGroupStudyList = function(silentIfOtherTab = false) {
     window.isLoadingGroupStudy = true;
-    $('#groupStudyListBody').html(`
-        <tr>
-            <td colspan="5" class="text-center py-5 text-muted">
-                <i class="fa-solid fa-spinner fa-spin fs-2 mb-2" style="color: #0f4c81;"></i><br>
-                <span class="fw-bold" style="color: #0f4c81;">Đang tải dữ liệu tuần học...</span>
-            </td>
-        </tr>
-    `);
-    
+    if (!silentIfOtherTab || (typeof currentSysRegMode !== 'undefined' && currentSysRegMode === 'dat_lich_hen')) {
+        $('#sysGroupStudyListBody').html(`
+            <tr>
+                <td colspan="7" class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-spinner fa-spin fs-2 mb-2" style="color: #0f4c81;"></i><br>
+                    <span class="fw-bold" style="color: #0f4c81;">Đang tải danh sách lịch hẹn...</span>
+                </td>
+            </tr>
+        `);
+    }
+
     postToGAS({ action: "getGroupStudy" }, function(res) {
         let data = typeof res === 'string' ? JSON.parse(res) : res;
         window.groupStudyCache = data || [];
-        
-        // TẮT CỜ ĐANG TẢI VÀ CHO PHÉP VẼ DỮ LIỆU THẬT
         window.isLoadingGroupStudy = false;
-        renderGroupStudyTable(); 
+
+        updateGroupStudyBadgeCount();
+        if (typeof currentSysRegMode !== 'undefined' && currentSysRegMode === 'dat_lich_hen') {
+            renderGroupStudyTable();
+        }
     }, function() {
         window.isLoadingGroupStudy = false;
-        $('#groupStudyListBody').html('<tr><td colspan="5" class="text-danger py-4 text-center fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Lỗi kết nối máy chủ!</td></tr>');
+        $('#sysGroupStudyListBody').html('<tr><td colspan="7" class="text-danger py-4 text-center fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Lỗi kết nối máy chủ!</td></tr>');
     });
 };
 
 function toggleGsTimeMode() {
-    if ($('#gsModeWeek').is(':checked')) {
+    let isWeek = $('#gsModeWeek').is(':checked');
+    $('#lblGsModeWeek').toggleClass('active', isWeek);
+    $('#lblGsModeDate').toggleClass('active', !isWeek);
+
+    if (isWeek) {
         $('#gsDateArea').addClass('d-none');
         $('#gsWeekArea').removeClass('d-none');
     } else {
-        updateDateInputsFromWeeks('gs'); // <--- Tự động điền khi chuyển chế độ
+        updateDateInputsFromWeeks('gs');
         $('#gsDateArea').removeClass('d-none');
         $('#gsWeekArea').addClass('d-none');
     }
@@ -174,7 +311,7 @@ function parseGroupStudySlots(item) {
     return slots;
 }
 
-// Thêm 1 dòng buổi hẹn mới trong modal Tạo/Sửa lịch hẹn
+// Thêm 1 dòng buổi hẹn mới
 window.addGsTimeSlot = function(slotData = null) {
     let slotId = 'gs_slot_' + Math.random().toString(36).substr(2, 9);
     let thuVal = slotData ? slotData.thu : '';
@@ -197,8 +334,8 @@ window.addGsTimeSlot = function(slotData = null) {
             <input type="text" class="form-control gs-slot-thoigian" placeholder="Giờ học" value="${gioVal}">
         </div>
         <div class="col-md-2 text-end">
-            <button type="button" class="btn btn-sm btn-outline-danger py-1 w-100 fw-bold" onclick="$('#${slotId}').remove()">
-                <i class="fa-solid fa-xmark"></i> Xóa
+            <button type="button" class="btn-portal-pill btn-cancel w-100" onclick="$('#${slotId}').remove()">
+                <i class="fa-solid fa-xmark text-danger"></i> Xóa buổi
             </button>
         </div>
     </div>`;
@@ -234,11 +371,11 @@ window.autoFillGsThoiGian = function() {
 };
 
 function renderGroupStudyTable() {
-    let tbody = $('#groupStudyListBody');
+    let tbody = $('#sysGroupStudyListBody');
     if (window.isLoadingGroupStudy) {
         tbody.html(`
             <tr>
-                <td colspan="5" class="text-center py-5 text-muted">
+                <td colspan="7" class="text-center py-5 text-muted">
                     <i class="fa-solid fa-spinner fa-spin fs-2 mb-2" style="color: #0f4c81;"></i><br>
                     <span class="fw-bold" style="color: #0f4c81;">Đang tải danh sách lịch hẹn...</span>
                 </td>
@@ -247,92 +384,101 @@ function renderGroupStudyTable() {
         return;
     }
 
-    let selectedNH = $('#gsListNamHoc').val();
-    let selectedHK = $('#gsListHocKy').val();
-    let selectedWeekVal = $('#gsListWeek').val();
-
-    let startMonTime = null;
-    let endSunTime = null;
-
-    if (selectedWeekVal && selectedWeekVal !== "") {
-        let weekStart = new Date(parseInt(selectedWeekVal));
-        weekStart.setHours(0, 0, 0, 0);
-        let weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
-        weekEnd.setHours(23, 59, 59, 999);
-        startMonTime = weekStart.getTime();
-        endSunTime = weekEnd.getTime();
-    } else if (selectedNH && selectedHK) {
-        let config = globalConfigHK.find(item => item[0] === selectedNH && item[1] === selectedHK);
-        if (config) {
-            let sDate = parseDateString(config[2]);
-            let numAcademicWeeks = parseInt(config[3]);
-            let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim())).filter(w => !isNaN(w));
-            if (sDate && numAcademicWeeks) {
-                let startMon = getMondayOfDate(sDate); startMonTime = startMon.getTime();
-                let acadWk = 1; let calWk = 1;
-                while (acadWk <= numAcademicWeeks && calWk <= 52) {
-                    if (!breakWeeks.includes(calWk)) { acadWk++; }
-                    calWk++;
-                }
-                let endSun = new Date(startMon);
-                endSun.setDate(endSun.getDate() + ((calWk - 1) * 7) - 1);
-                endSun.setHours(23, 59, 59, 999);
-                endSunTime = endSun.getTime();
-            }
-        }
-    }
-
-    let filteredData = window.groupStudyCache.filter(item => {
-        if (!startMonTime || !endSunTime) return true;
-        let sDate = parseDateString(item.ngayBatDau);
-        let eDate = parseDateString(item.ngayKetThuc);
-        let sTime = sDate ? sDate.getTime() : 0;
-        let eTime = eDate ? eDate.getTime() : sTime;
-        if (!sDate && !eDate) return true;
-        return sTime <= endSunTime && eTime >= startMonTime;
-    });
+    let selectedNH = $('#sysNamHocFilter').val() || "";
+    let selectedHK = $('#sysHocKyFilter').val() || "";
+    let filteredData = getFilteredGroupStudyList();
+    $('#badgeCountDLH').text(filteredData.length);
 
     if (filteredData.length === 0) {
-        tbody.html('<tr><td colspan="5" class="text-danger py-4"><i class="fa-regular fa-calendar-xmark me-2 fs-5"></i> Không có lịch học nhóm nào trong khoảng thời gian này.</td></tr>');
+        tbody.html(`
+            <tr>
+                <td colspan="7" class="text-muted py-5 text-center">
+                    <i class="fa-regular fa-calendar-xmark me-2 fs-3 mb-2 d-block text-secondary"></i>
+                    Không có lịch hẹn nào trong học kỳ này. Hãy bấm <b>"+ Thêm lịch hẹn mới"</b> để tạo nhé!
+                </td>
+            </tr>
+        `);
         return;
     }
 
+    const thuNameMap = {
+        2: "Thứ Hai", 3: "Thứ Ba", 4: "Thứ Tư",
+        5: "Thứ Năm", 6: "Thứ Sáu", 7: "Thứ Bảy", 8: "Chủ Nhật"
+    };
+    const stripUrl = (str) => String(str || '').replace(/https?:\/\/[^\s]+/gi, '').trim();
+
     let html = '';
-    filteredData.forEach(item => {
+    filteredData.forEach((item, idx) => {
         let registeredList = item.registered ? item.registered.split(',').filter(x => x) : [];
         let currentCount = registeredList.length;
-        let isFull = currentCount >= parseInt(item.maxSlot);
-        let isRegistered = registeredList.some(r => r.split(':::')[0] === currentUser.mssv);
-        let isCreator = item.creatorMssv === currentUser.mssv || isAdmin;
+        let isFull = currentCount >= parseInt(item.maxSlot, 10);
+        let isRegistered = currentUser && registeredList.some(r => r.split(':::')[0] === currentUser.mssv);
+        let isCreator = currentUser && (item.creatorMssv === currentUser.mssv || isAdmin);
         let slotBadge = isFull ? 'bg-danger' : 'bg-success';
 
         let actionBtn = '';
         if (isRegistered) {
-            actionBtn = `<button class="btn btn-sm btn-outline-danger fw-bold shadow-sm" onclick="toggleGroupStudyReg('${item.id}', 'cancel', this)"><i class="fa-solid fa-xmark me-1"></i>Hủy đăng ký</button>`;
+            actionBtn = `<button type="button" class="btn-portal-pill btn-cancel" onclick="toggleGroupStudyReg('${item.id}', 'cancel', this)"><i class="fa-solid fa-xmark text-danger"></i> Hủy ĐK</button>`;
         } else if (isFull) {
-            actionBtn = `<button class="btn btn-sm btn-secondary fw-bold shadow-sm" disabled>Đã đầy</button>`;
+            actionBtn = `<button type="button" class="btn btn-sm btn-secondary rounded-pill fw-bold px-3" disabled>Đã đầy</button>`;
         } else {
-            actionBtn = `<button class="btn btn-sm text-white fw-bold shadow-sm" style="background-color: #0f4c81;" onclick="toggleGroupStudyReg('${item.id}', 'register', this)"><i class="fa-solid fa-check me-1"></i>Đăng ký</button>`;
+            actionBtn = `<button type="button" class="btn-portal-green" onclick="toggleGroupStudyReg('${item.id}', 'register', this)"><i class="fa-solid fa-pen"></i> Đăng ký</button>`;
         }
 
+        let ownerBtns = '';
         if (isCreator) {
-            actionBtn += `
-                <button class="btn btn-sm btn-warning fw-bold shadow-sm ms-2" onclick="editGroupStudy('${item.id}')" title="Sửa lịch"><i class="fa-solid fa-pen"></i></button>
-                <button class="btn btn-sm btn-danger fw-bold shadow-sm ms-1" onclick="deleteGroupStudy('${item.id}')" title="Xóa lịch"><i class="fa-solid fa-trash"></i></button>
-            `;
+            ownerBtns = `
+                <div class="d-flex justify-content-center gap-1 mt-2">
+                    <button type="button" class="btn btn-sm btn-warning fw-bold py-1 px-2" onclick="editGroupStudy('${item.id}')" title="Chỉnh sửa lịch hẹn"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" class="btn btn-sm btn-danger fw-bold py-1 px-2" onclick="deleteGroupStudy('${item.id}')" title="Xóa lịch hẹn"><i class="fa-solid fa-trash"></i></button>
+                </div>`;
         }
 
-        // Hiển thị tất cả các thứ / buổi của cuộc hẹn
+        // Lọc ẩn hoàn toàn URL khỏi cột Địa điểm & không hiện link tham gia trên bảng này
         let slots = parseGroupStudySlots(item);
+        let rawLocStr = [item.phong, item.hinhThuc, item.link].join(' ');
+        let isOnline = rawLocStr.toLowerCase().match(/online|meet|zoom|teams/);
+        let locParts = [stripUrl(item.phong), stripUrl(item.hinhThuc)].filter(Boolean).join(' - ');
+
         let slotsHtml = slots.map(s => {
-            let thuText = s.thu == 8 ? "Chủ nhật" : "Thứ " + s.thu;
-            let timeDisplay = s.thoiGian ? s.thoiGian : `Tiết ${s.tietBd}-${s.tietBd + s.soTiet - 1}`;
-            return `<span class="fw-bold text-danger">${thuText} (${timeDisplay})</span>`;
-        }).join('<br>');
+            let thuStr = thuNameMap[s.thu] || ("Thứ " + s.thu);
+            let tietStr = `Tiết ${s.tietBd}-${s.tietBd + s.soTiet - 1}`;
+            let gioStr = s.thoiGian ? ` (${s.thoiGian})` : '';
+            return `
+                <div class="portal-sched-item ${isOnline ? 'is-online' : ''}">
+                    <div class="portal-sched-main">
+                        <span class="portal-sched-time">
+                            <i class="fa-solid ${isOnline ? 'fa-video' : 'fa-clock'} me-1"></i>${thuStr}, ${tietStr}${gioStr}
+                        </span>
+                        ${locParts ? `<span class="portal-sched-loc">| ${locParts}</span>` : ''}
+                    </div>
+                </div>`;
+        }).join('');
+
+        let gvClean = stripUrl(item.gv);
+        let extraLocHtml = gvClean
+            ? `<div class="mt-1 small text-muted"><i class="fa-solid fa-chalkboard-user me-1"></i>GV/HD: <b>${gvClean}</b></div>`
+            : '';
+
+        // Tính Tuần mấy -> Tuần mấy & Ngày diễn ra
+        let timeInfo = getGroupStudyWeekRangeInfo(item, selectedNH, selectedHK);
+        let weekBadgeHtml = timeInfo.weekText
+            ? `<div class="mb-1"><span class="portal-sched-date"><i class="fa-solid fa-calendar-week"></i>${timeInfo.weekText}</span></div>`
+            : '';
+        let dateLineHtml = timeInfo.dateText
+            ? `<div class="small fw-semibold text-dark">${timeInfo.dateText}</div>`
+            : '<div class="small text-muted">-</div>';
+        let excLineHtml = timeInfo.exceptionText
+            ? `<div class="small text-danger fw-bold mt-1">Nghỉ: ${timeInfo.exceptionText}</div>`
+            : '';
 
         let shortCreatorName = getNaturalShortName(item.creatorName);
-        let displayNote = item.note && item.note !== 'undefined' ? `<small class="text-muted fw-normal fst-italic">${item.note}</small>` : '';
+        let displayNote = item.note && item.note !== 'undefined'
+            ? `<div class="text-muted fw-normal fst-italic small mt-1">${item.note}</div>`
+            : '';
+        let regBadgeHtml = isRegistered
+            ? `<span class="badge bg-success ms-1" style="font-size: 11px;">Đã đăng ký</span>`
+            : '';
 
         let registeredHtml = '';
         if (isCreator && registeredList.length > 0) {
@@ -350,8 +496,8 @@ function renderGroupStudyTable() {
 
             registeredHtml = `
             <div class="mt-2 text-start">
-                <button class="btn btn-sm btn-outline-primary fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseReg_${item.id}" aria-expanded="false">
-                    <i class="fa-solid fa-list-ul"></i> Xem danh sách đăng ký (${currentCount})
+                <button class="btn btn-sm btn-outline-primary fw-bold py-0 px-2" style="font-size: 12.5px;" type="button" data-bs-toggle="collapse" data-bs-target="#collapseReg_${item.id}" aria-expanded="false">
+                    <i class="fa-solid fa-list-ul me-1"></i>Danh sách ĐK (${currentCount})
                 </button>
                 <div class="collapse mt-2" id="collapseReg_${item.id}">
                     <ul class="list-group" style="font-size: 13px; max-height: 150px; overflow-y: auto;">
@@ -361,23 +507,33 @@ function renderGroupStudyTable() {
             </div>`;
         }
 
+        let rowStyle = isRegistered ? 'background-color: #f0fdf4;' : '';
         html += `
-        <tr>
-            <td class="text-start fw-bold text-primary">
-                ${item.mon} <br>
+        <tr style="${rowStyle}">
+            <td class="text-center fw-bold">${idx + 1}</td>
+            <td class="text-start">
+                <div class="fw-bold text-primary">${item.mon} ${regBadgeHtml}</div>
                 ${displayNote}
                 ${registeredHtml}
             </td>
-            <td>
-                ${slotsHtml}<br>
-                <small>${item.ngayBatDau} ${item.ngayKetThuc ? '- ' + item.ngayKetThuc : ''}</small><br>
-                <small class="fw-bold">${item.phong} ${item.hinhThuc ? '(' + item.hinhThuc + ')' : ''}</small>
+            <td class="portal-schedule-cell">
+                <div class="portal-sched-list">${slotsHtml || '-'}</div>
+                ${extraLocHtml}
             </td>
-            <td><span class="badge bg-light text-dark border">${shortCreatorName}</span></td>
-            <td><span class="badge ${slotBadge} fs-6 shadow-sm">${currentCount} / ${item.maxSlot}</span></td>
-            <td>${actionBtn}</td>
+            <td class="text-center">
+                ${weekBadgeHtml}
+                ${dateLineHtml}
+                ${excLineHtml}
+            </td>
+            <td class="text-center"><span class="badge bg-light text-dark border">${shortCreatorName}</span></td>
+            <td class="text-center"><span class="badge ${slotBadge} fs-6 shadow-sm">${currentCount} / ${item.maxSlot}</span></td>
+            <td class="text-center">
+                ${actionBtn}
+                ${ownerBtns}
+            </td>
         </tr>`;
     });
+
     tbody.html(html);
 }
 
@@ -444,66 +600,41 @@ window.updateDateInputsFromWeeks = function(type) {
     $(`#${prefix}NgoaiLe`).val(ngayNgoaiLeArr.join(', '));
 };
 
+// Mở form Thêm lịch hẹn mới ngay bên trong tab Đặt lịch hẹn
 window.openCreateGroupStudyModal = function() {
-    $('#groupStudyListModal').modal('hide');
-    setTimeout(() => {
-        // FIX QUAN TRỌNG: Reset #gsId về rỗng để luôn tạo mới, không ghi đè cuộc hẹn cũ
-        $('#gsId').val('');
-        $('#gsTimeSlotsContainer .gs-time-slot:not(#firstGsSlot)').remove();
-        $('#gsMon, #gsThu, #gsTietBd, #gsThoiGian, #gsHinhThuc, #gsPhong, #gsNgayBD, #gsNgayKT, #gsNgoaiLe, #gsNote, #gsLink, #gsGV').val('');
-        $('#gsSoTiet').val(3);
-        $('#gsSlot').val(5);
-        pickGsPresetColor('#fef9c3'); // Màu vàng mặc định giống NTD.Phú Thọ
-        $('#createGroupStudyModal').find('.modal-title').html('<i class="fa-solid fa-calendar-plus me-2"></i>Tạo Lịch Học Nhóm Mới');
-        $('#btnSaveGroupStudy').html('<i class="fa-solid fa-floppy-disk me-1"></i> Đăng lịch học nhóm');
+    // Nếu đang mở ở chế độ tạo mới rồi thì bấm lần nữa sẽ thu gọn lại
+    if (!$('#gsInlineFormCard').hasClass('d-none') && $('#gsId').val().trim() === '') {
+        closeGroupStudyForm();
+        return;
+    }
 
+    $('#gsId').val('');
+    $('#gsTimeSlotsContainer .gs-time-slot:not(#firstGsSlot)').remove();
+    $('#gsMon, #gsThu, #gsTietBd, #gsThoiGian, #gsHinhThuc, #gsPhong, #gsNgayBD, #gsNgayKT, #gsNgoaiLe, #gsNote, #gsLink, #gsGV').val('');
+    $('#gsSoTiet').val(3);
+    $('#gsSlot').val(5);
+    pickGsPresetColor('#fef9c3');
+
+  $('#gsFormTitle').text('Thêm lịch hẹn mới');
+    $('#gsInlineFormCard').removeClass('is-editing');
+    $('#btnSaveGroupStudy').removeClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu lịch hẹn');
+
+    let selectedNH = $('#sysNamHocFilter').val() || $('#namHocSelect').val();
+    let selectedHK = $('#sysHocKyFilter').val() || $('#hocKySelect').val();
+    let config = buildGsWeeksCheckboxes(selectedNH, selectedHK, true, 'gs_wk');
+
+    if (config) {
         $('#gsModeWeek').prop('checked', true);
-        toggleGsTimeMode();
+    } else {
+        $('#gsModeDate').prop('checked', true);
+    }
+    toggleGsTimeMode();
 
-        let selectedNH = $('#namHocSelect').val();
-        let selectedHK = $('#hocKySelect').val();
-        let config = globalConfigHK.find(item => item[0] === selectedNH && item[1] === selectedHK);
-        let weekHtml = '';
-
-        if (!config) {
-            weekHtml = '<div class="text-danger small w-100 fw-bold"><i class="fa-solid fa-triangle-exclamation"></i> Vui lòng chọn Năm học và Học kỳ trên thanh công cụ của TKB trước.</div>';
-            $('#gsModeWeek').prop('disabled', true);
-        } else {
-            $('#gsModeWeek').prop('disabled', false);
-            let sDate = parseDateString(config[2]);
-            let numAcademicWeeks = parseInt(config[3]);
-            let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim())).filter(w => !isNaN(w));
-            if (sDate && numAcademicWeeks) {
-                let startMon = getMondayOfDate(sDate); let acadWk = 1; let calWk = 1;
-                let format = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-                while (acadWk <= numAcademicWeeks && calWk <= 52) {
-                    let m = new Date(startMon); m.setDate(m.getDate() + ((calWk - 1) * 7));
-                    let s = new Date(m); s.setDate(s.getDate() + 6);
-                    if (breakWeeks.includes(calWk)) {
-                        weekHtml += `<div class="form-check border bg-light p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 250px; border-color: #fca5a5 !important;">
-                            <input class="form-check-input ms-1 gs-week-cb is-break" type="checkbox" value="${m.getTime()}" id="gs_wk_break_${calWk}" style="cursor: pointer; border-color: #ef4444;">
-                            <label class="form-check-label ms-2 fw-bold text-danger w-100" for="gs_wk_break_${calWk}" style="font-size: 13.5px; cursor: pointer;">
-                                Tuần Nghỉ Lễ <br><small class="text-danger fw-normal">(${format(m)} - ${format(s)})</small>
-                            </label>
-                        </div>`;
-                    } else {
-                        weekHtml += `<div class="form-check border bg-white p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 250px;">
-                            <input class="form-check-input ms-1 gs-week-cb is-normal border-secondary" type="checkbox" value="${m.getTime()}" id="gs_wk_${acadWk}" checked style="cursor: pointer;">
-                            <label class="form-check-label ms-2 fw-bold text-dark w-100" for="gs_wk_${acadWk}" style="font-size: 13.5px; cursor: pointer;">
-                                Tuần ${acadWk} <br><small class="text-muted fw-normal">(${format(m)} - ${format(s)})</small>
-                            </label>
-                        </div>`;
-                        acadWk++;
-                    }
-                    calWk++;
-                }
-            }
-        }
-        $('#gsWeeksContainer').html(weekHtml);
-        $('#createGroupStudyModal').modal('show');
-    }, 400);
+    $('#gsInlineFormCard').removeClass('d-none');
+    $('#gsMon').focus();
 };
 
+// Mở form Chỉnh sửa lịch hẹn ngay bên trong tab Đặt lịch hẹn
 window.editGroupStudy = function(id) {
     let item = window.groupStudyCache.find(x => x.id === id);
     if (!item) return;
@@ -521,7 +652,6 @@ window.editGroupStudy = function(id) {
     $('#gsLink').val(item.link || '');
     $('#gsGV').val(item.gv || '');
 
-    // Khôi phục lại danh sách nhiều buổi hẹn
     $('#gsTimeSlotsContainer .gs-time-slot:not(#firstGsSlot)').remove();
     let slots = parseGroupStudySlots(item);
     if (slots.length > 0) {
@@ -537,54 +667,16 @@ window.editGroupStudy = function(id) {
         $('#gsSoTiet').val(3);
     }
 
-    let selectedNH = $('#namHocSelect').val();
-    let selectedHK = $('#hocKySelect').val();
-    let config = globalConfigHK.find(c => c[0] === selectedNH && c[1] === selectedHK);
-    let weekHtml = '';
-
-    if (!config) {
-        weekHtml = '<div class="text-danger small w-100 fw-bold"><i class="fa-solid fa-triangle-exclamation"></i> Vui lòng chọn Năm học và Học kỳ trên thanh công cụ của TKB trước.</div>';
-        $('#gsModeWeek').prop('disabled', true);
-    } else {
-        $('#gsModeWeek').prop('disabled', false);
-        let confSDate = parseDateString(config[2]);
-        let numAcademicWeeks = parseInt(config[3]);
-        let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim())).filter(w => !isNaN(w));
-
-        if (confSDate && numAcademicWeeks) {
-            let startMon = getMondayOfDate(confSDate); let acadWk = 1; let calWk = 1;
-            let format = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-            while (acadWk <= numAcademicWeeks && calWk <= 52) {
-                let m = new Date(startMon); m.setDate(m.getDate() + ((calWk - 1) * 7));
-                let s = new Date(m); s.setDate(s.getDate() + 6);
-                if (breakWeeks.includes(calWk)) {
-                    weekHtml += `<div class="form-check border bg-light p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 250px; border-color: #fca5a5 !important;">
-                        <input class="form-check-input ms-1 gs-week-cb is-break" type="checkbox" value="${m.getTime()}" id="edit_gs_wk_break_${calWk}" style="cursor: pointer; border-color: #ef4444;">
-                        <label class="form-check-label ms-2 fw-bold text-danger w-100" for="edit_gs_wk_break_${calWk}" style="font-size: 13.5px; cursor: pointer;">
-                            Tuần Nghỉ Lễ <br><small class="text-danger fw-normal">(${format(m)} - ${format(s)})</small>
-                        </label>
-                    </div>`;
-                } else {
-                    weekHtml += `<div class="form-check border bg-white p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 250px;">
-                        <input class="form-check-input ms-1 gs-week-cb is-normal border-secondary" type="checkbox" value="${m.getTime()}" id="edit_gs_wk_${acadWk}" style="cursor: pointer;">
-                        <label class="form-check-label ms-2 fw-bold text-dark w-100" for="edit_gs_wk_${acadWk}" style="font-size: 13.5px; cursor: pointer;">
-                            Tuần ${acadWk} <br><small class="text-muted fw-normal">(${format(m)} - ${format(s)})</small>
-                        </label>
-                    </div>`;
-                    acadWk++;
-                }
-                calWk++;
-            }
-        }
-    }
-    $('#gsWeeksContainer').html(weekHtml);
+    let selectedNH = $('#sysNamHocFilter').val() || $('#namHocSelect').val();
+    let selectedHK = $('#sysHocKyFilter').val() || $('#hocKySelect').val();
+    let config = buildGsWeeksCheckboxes(selectedNH, selectedHK, false, 'edit_gs_wk');
 
     let sDate = parseDateString(item.ngayBatDau);
     let eDate = parseDateString(item.ngayKetThuc);
     let hasCheckedWeek = false;
     let thuList = slots.length > 0 ? [...new Set(slots.map(s => s.thu))] : [2];
 
-    if (sDate && eDate) {
+    if (config && sDate && eDate) {
         $('#gsModeWeek').prop('checked', true);
         toggleGsTimeMode();
         let exceptions = (item.ngayNgoaiLe || "").split(',').map(d => d.trim());
@@ -610,12 +702,12 @@ window.editGroupStudy = function(id) {
         toggleGsTimeMode();
     }
 
-    $('#groupStudyListModal').modal('hide');
-    setTimeout(() => {
-        $('#createGroupStudyModal').find('.modal-title').html('<i class="fa-solid fa-pen-to-square me-2 text-warning"></i>Chỉnh sửa Lịch Học Nhóm');
-        $('#btnSaveGroupStudy').html('<i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi');
-        $('#createGroupStudyModal').modal('show');
-    }, 400);
+    $('#gsFormTitle').text('Chỉnh sửa lịch hẹn');
+    $('#gsInlineFormCard').addClass('is-editing').removeClass('d-none');
+    $('#btnSaveGroupStudy').addClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi');
+
+    // Cuộn nhẹ lên đầu form bên trong modal Đồng bộ học phần
+    $('#systemTkbModal .modal-body').animate({ scrollTop: 80 }, 220);
 };
 
 window.saveGroupStudy = function() {
@@ -628,7 +720,6 @@ window.saveGroupStudy = function() {
         return;
     }
 
-    // Gom tất cả các thứ / buổi hẹn
     let collectedSlots = [];
     let isValidSlots = true;
 
@@ -742,13 +833,13 @@ window.saveGroupStudy = function() {
 
     postToGAS(payload, function(res) {
         alert(res);
-        $('#gsId').val(''); // Xóa sạch ID sau khi lưu xong
         btn.html(originText).prop('disabled', false);
-        $('#createGroupStudyModal').modal('hide');
+        closeGroupStudyForm();
+        loadGroupStudyList(false);
         loadThoiGianBieu();
-        setTimeout(() => openGroupStudyListModal(), 400);
     }, function() {
-        alert("Lỗi máy chủ!"); btn.html(originText).prop('disabled', false);
+        alert("Lỗi máy chủ!");
+        btn.html(originText).prop('disabled', false);
     });
 };
 
@@ -797,69 +888,69 @@ window.toggleGroupStudyReg = function(id, actionType, btnElement) {
     }
 };
 
-// 2. Hàm được gọi khi sinh viên bấm "Xác nhận Đăng ký" trên Modal
 window.confirmGroupStudyReg = function() {
     let id = $('#gsRegTargetId').val();
     let note = $('#gsRegNoteInput').val().trim();
-    
-    $('#groupStudyNoteModal').modal('hide'); // Đóng khung nhập liệu
-    executeGroupStudyAction(id, 'register', note); // Gửi dữ liệu đi
+    $('#groupStudyNoteModal').modal('hide');
+    executeGroupStudyAction(id, 'register', note);
 };
 
-// 3. Hàm xử lý API gửi dữ liệu lên Google Sheets
 function executeGroupStudyAction(id, actionType, note) {
     let btn = $(window.currentRegBtnElement);
     let originText = btn.html();
-    
-    // Khóa nút và hiện hiệu ứng xoay
+
     btn.closest('tr').find('button').prop('disabled', true);
     btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...');
 
-    // Gửi data lên máy chủ
-    postToGAS({ 
-        action: "toggleGroupStudyReg", 
-        id: id, 
-        mssv: currentUser.mssv, 
-        type: actionType, 
-        note: note 
+    postToGAS({
+        action: "toggleGroupStudyReg",
+        id: id,
+        mssv: currentUser.mssv,
+        type: actionType,
+        note: note
     }, function(res) {
-        alert(res); 
-        loadGroupStudyList(); 
-        loadThoiGianBieu();   
+        alert(res);
+        loadGroupStudyList(false);
+        loadThoiGianBieu();
     }, function() {
         alert("Lỗi máy chủ! Vui lòng thử lại.");
         btn.html(originText);
-        btn.closest('tr').find('button').prop('disabled', false); 
+        btn.closest('tr').find('button').prop('disabled', false);
     });
 }
 
 window.deleteGroupStudy = function(id) {
-    if (!confirm("Bạn có chắc chắn muốn xóa lịch học nhóm này?")) return;
+    if (!confirm("Bạn có chắc chắn muốn xóa lịch hẹn này?")) return;
     postToGAS({ action: "deleteGroupStudy", id: id, mssv: currentUser.mssv }, function(res) {
-        alert(res); 
-        loadGroupStudyList();
+        alert(res);
+        if ($('#gsId').val().trim() === String(id)) closeGroupStudyForm();
+        loadGroupStudyList(false);
         loadThoiGianBieu();
     });
 };
 
 $(document).ready(function() {
-    // Tải trước dữ liệu Nhóm học tập / Đặt lịch hẹn ngầm ở background
+    // Tự đóng form inline khi đóng modal Đồng bộ học phần
+    $('#systemTkbModal').on('hidden.bs.modal', function() {
+        closeGroupStudyForm();
+    });
+
+    // Tải trước dữ liệu Đặt lịch hẹn ngầm ở background
     setTimeout(function() {
         postToGAS({ action: "getGroupStudy" }, function(res) {
             let data = typeof res === 'string' ? JSON.parse(res) : res;
-            window.groupStudyCache = data;
-        }, function() {}); // Im lặng nếu lỗi để không làm phiền người dùng
-    }, 4000); // Chờ 4 giây sau khi web khởi động xong mới bắt đầu kéo
+            window.groupStudyCache = data || [];
+        }, function() {});
+    }, 4000);
 });
 
-// Chọn màu nhanh & tự động đổi màu cho modal Đặt lịch hẹn (#createGroupStudyModal)
+// Chọn màu nhanh & tự động đổi màu cho form Đặt lịch hẹn inline
 window.pickGsPresetColor = function(hexColor) {
     $('#gsColor').val(hexColor);
     $('.gs-color-btn').css('box-shadow', 'none');
     $(`.gs-color-btn[data-color="${hexColor.toLowerCase()}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
 };
 
-// Tự động đổi màu khi gõ vào Cơ sở/Hình thức, Chủ đề hoặc Phòng/Link Meet
 $(document).on('input', '#gsHinhThuc, #gsMon, #gsPhong', function() {
     let combinedText = ($('#gsHinhThuc').val() || '') + ' ' + ($('#gsMon').val() || '') + ' ' + ($('#gsPhong').val() || '');
     let matchedColor = detectSmartTkbColor(combinedText);
@@ -868,7 +959,6 @@ $(document).on('input', '#gsHinhThuc, #gsMon, #gsPhong', function() {
     }
 });
 
-// Đồng bộ vòng viền khi tự chọn màu thủ công bằng bảng màu #gsColor
 $(document).on('input change', '#gsColor', function() {
     let val = ($(this).val() || '').toLowerCase();
     $('.gs-color-btn').css('box-shadow', 'none');

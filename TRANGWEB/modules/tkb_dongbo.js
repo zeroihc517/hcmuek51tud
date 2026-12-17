@@ -328,45 +328,86 @@ function buildMergedClassesMap(coursesList) {
 }
 // 6. Kiểm tra trạng thái đăng ký của 1 lớp (synced | copied | none)
 function getClassRegistrationState(c, claimedRows = []) {
-    let cleanClassId = String(c.id).trim();
-    if (userRegisteredCourseIds.some(id => String(id).trim() === cleanClassId)) {
+    let cleanClassId = String(c.id || "").trim();
+    let cleanClassIdUpper = cleanClassId.toUpperCase();
+
+    if (userRegisteredCourseIds.some(id => String(id).trim().toUpperCase() === cleanClassIdUpper)) {
         return { isSynced: true, isCopied: false, copiedRowIndices: [] };
     }
 
     let copiedRowIndices = [];
-    c.rawSchedules.forEach(sch => {
-        globalTkbData.forEach(tkb => {
-            if (!tkb.isSystem) {
-                let hasValidClassId = tkb.classId && String(tkb.classId).trim() !== "";
-                if (hasValidClassId) {
-                    if (String(tkb.classId).trim() === cleanClassId) {
-                        if (!copiedRowIndices.includes(tkb.sheetRowIndex) && !claimedRows.includes(tkb.sheetRowIndex)) {
-                            copiedRowIndices.push(tkb.sheetRowIndex);
-                            claimedRows.push(tkb.sheetRowIndex);
-                        }
-                    }
-                } else {
-                    if (getBaseSubjectName(tkb.mon) === getBaseSubjectName(c.mon)) {
-                        let isVle = (c.hinhThuc || '').toUpperCase().includes('VLE');
-                        let matchTime = isVle || (tkb.thu == sch.thu && tkb.tietBd == sch.tietBd && tkb.soTiet == sch.soTiet);
-                        let matchDate = (tkb.ngayBatDau === c.ngayBatDau) && (tkb.ngayKetThuc === c.ngayKetThuc);
+    let hasMatchedById = false;
 
-                        let matchGv = true;
-                        let tkbGv = String(tkb.gv || "").replace(/-/g, '').trim().toLowerCase();
-                        let cGv = String(c.gv || "").replace(/-/g, '').trim().toLowerCase();
-                        if (cGv !== "" && tkbGv !== "" && cGv !== tkbGv) matchGv = false;
+    // Bước 1: Ưu tiên khớp chính xác theo Mã LHP (classId hoặc #MãLớp còn trong hinhThuc)
+    (globalTkbData || []).forEach(tkb => {
+        if (tkb.isSystem) return;
 
-                        if (matchTime && matchDate && matchGv) {
-                            if (!copiedRowIndices.includes(tkb.sheetRowIndex) && !claimedRows.includes(tkb.sheetRowIndex)) {
-                                copiedRowIndices.push(tkb.sheetRowIndex);
-                                claimedRows.push(tkb.sheetRowIndex);
-                            }
-                        }
-                    }
-                }
+        let rawClassId = String(tkb.classId || "").trim();
+        if (rawClassId.includes('Lịch') || rawClassId.toLowerCase().includes('cá nhân')) {
+            rawClassId = "";
+        }
+        if (!rawClassId && tkb.hinhThuc && String(tkb.hinhThuc).includes('#')) {
+            let m = String(tkb.hinhThuc).match(/#([^\s]+)/);
+            if (m) rawClassId = m[1].trim();
+        }
+
+        if (rawClassId && rawClassId.toUpperCase() === cleanClassIdUpper) {
+            hasMatchedById = true;
+            if (!copiedRowIndices.includes(tkb.sheetRowIndex) && !claimedRows.includes(tkb.sheetRowIndex)) {
+                copiedRowIndices.push(tkb.sheetRowIndex);
+                claimedRows.push(tkb.sheetRowIndex);
+            }
+        }
+    });
+
+    // Bước 2: Dự phòng cho các học phần sao chép cũ chưa có #MãLớp
+    if (!hasMatchedById) {
+        let cStart = parseDateString(c.ngayBatDau);
+        let cEnd = parseDateString(c.ngayKetThuc) || cStart;
+        let cBaseName = getBaseSubjectName(c.mon);
+        let isClassVle = (c.hinhThuc || '').toUpperCase().includes('VLE') ||
+                         (c.phongList || []).some(p => String(p || '').toUpperCase().includes('VLE'));
+        let cGv = String(c.gv || "").replace(/-/g, '').trim().toLowerCase();
+
+        (globalTkbData || []).forEach(tkb => {
+            if (tkb.isSystem) return;
+
+            // Bỏ qua nếu dòng TKB này đã gắn rõ mã của 1 lớp khác
+            let rawClassId = String(tkb.classId || "").trim();
+            if (rawClassId && !rawClassId.includes('Lịch') && !rawClassId.toLowerCase().includes('cá nhân')) {
+                return;
+            }
+
+            if (getBaseSubjectName(tkb.mon) !== cBaseName) return;
+
+            let isTkbVle = (tkb.hinhThuc || '').toUpperCase().includes('VLE') ||
+                           (tkb.phong || '').toUpperCase().includes('VLE');
+
+            let matchTime = (isClassVle && isTkbVle) || (c.rawSchedules || []).some(sch =>
+                parseInt(tkb.thu, 10) === parseInt(sch.thu, 10) &&
+                parseInt(tkb.tietBd, 10) === parseInt(sch.tietBd, 10) &&
+                parseInt(tkb.soTiet || 1, 10) === parseInt(sch.soTiet || 1, 10)
+            );
+            if (!matchTime) return;
+
+            let matchDate = true;
+            let tStart = parseDateString(tkb.ngayBatDau);
+            let tEnd = parseDateString(tkb.ngayKetThuc) || tStart;
+            if (tStart && tEnd && cStart && cEnd) {
+                // Khớp theo giao khoảng thời gian để hỗ trợ lớp ngắt nhiều giai đoạn
+                matchDate = (tStart <= cEnd && tEnd >= cStart);
+            }
+            if (!matchDate) return;
+
+            let tkbGv = String(tkb.gv || "").replace(/-/g, '').trim().toLowerCase();
+            if (cGv !== "" && tkbGv !== "" && cGv !== tkbGv) return;
+
+            if (!copiedRowIndices.includes(tkb.sheetRowIndex) && !claimedRows.includes(tkb.sheetRowIndex)) {
+                copiedRowIndices.push(tkb.sheetRowIndex);
+                claimedRows.push(tkb.sheetRowIndex);
             }
         });
-    });
+    }
 
     return {
         isSynced: false,
@@ -374,7 +415,6 @@ function getClassRegistrationState(c, claimedRows = []) {
         copiedRowIndices: copiedRowIndices
     };
 }
-
 // 7. Chuyển đổi qua lại giữa các nút Radio
 window.onChangeSysRegMode = function(mode) {
     currentSysRegMode = mode;
@@ -382,13 +422,16 @@ window.onChangeSysRegMode = function(mode) {
     $('#lblRegModeKH').toggleClass('active', mode === 'theo_ke_hoach');
     $('#lblRegModeNKH').toggleClass('active', mode === 'ngoai_ke_hoach');
     $('#lblRegModeGDQP').toggleClass('active', mode === 'gdqp_an');
+    $('#lblRegModeDLH').toggleClass('active', mode === 'dat_lich_hen');
 
     if (mode === 'theo_ke_hoach') {
         $('#sysRegSectionTitle').text('Đăng ký theo kế hoạch');
     } else if (mode === 'ngoai_ke_hoach') {
         $('#sysRegSectionTitle').text('Đăng ký ngoài kế hoạch');
-    } else {
+    } else if (mode === 'gdqp_an') {
         $('#sysRegSectionTitle').text('Giáo dục Quốc phòng - An ninh (GDQP-AN)');
+    } else if (mode === 'dat_lich_hen') {
+        $('#sysRegSectionTitle').text('Đặt lịch hẹn / Học nhóm');
     }
 
     renderSystemCoursesList();
@@ -407,47 +450,88 @@ function buildSystemFilters() {
     $('#sysHocKyFilter').html(hkHtml);
 }
 
-function openSystemTkbModal() {
+function openSystemTkbModal(initialMode = 'theo_ke_hoach') {
     if (typeof updateTkbDetailedView === 'function') updateTkbDetailedView("Đồng bộ học phần");
 
     $('#sysScreen2').addClass('d-none');
     $('#sysScreen1').removeClass('d-none');
     $('#sysSearchCourseInput').val('');
 
-    currentSysRegMode = 'theo_ke_hoach';
-    $('#regModeKeHoach').prop('checked', true);
-    $('#lblRegModeKH').addClass('active');
-    $('#lblRegModeNKH, #lblRegModeGDQP').removeClass('active');
-    $('#sysRegSectionTitle').text('Đăng ký theo kế hoạch');
+    currentSysRegMode = initialMode || 'theo_ke_hoach';
+    $('input[name="sysRegMode"][value="' + currentSysRegMode + '"]').prop('checked', true);
+    $('#lblRegModeKH').toggleClass('active', currentSysRegMode === 'theo_ke_hoach');
+    $('#lblRegModeNKH').toggleClass('active', currentSysRegMode === 'ngoai_ke_hoach');
+    $('#lblRegModeGDQP').toggleClass('active', currentSysRegMode === 'gdqp_an');
+    $('#lblRegModeDLH').toggleClass('active', currentSysRegMode === 'dat_lich_hen');
+
+    const titleMap = {
+        'theo_ke_hoach': 'Đăng ký theo kế hoạch',
+        'ngoai_ke_hoach': 'Đăng ký ngoài kế hoạch',
+        'gdqp_an': 'Giáo dục Quốc phòng - An ninh (GDQP-AN)',
+        'dat_lich_hen': 'Đặt lịch hẹn / Học nhóm'
+    };
+    $('#sysRegSectionTitle').text(titleMap[currentSysRegMode] || 'Đăng ký theo kế hoạch');
+
+    $('#sysCoursesTableWrap').toggleClass('d-none', currentSysRegMode === 'dat_lich_hen');
+    $('#sysGroupStudyArea').toggleClass('d-none', currentSysRegMode !== 'dat_lich_hen');
 
     $('#systemTkbModal').modal('show');
     $('#systemSubjectsContainer').html('<tr><td colspan="6" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang tải danh sách học phần...</td></tr>');
-    $('#sysRegisteredTableBody').html('<tr><td colspan="10" class="text-center text-muted py-3"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang kiểm tra các học phần đã đồng bộ...</td></tr>');
+    $('#sysRegisteredTableBody').html('<tr><td colspan="9" class="text-center text-muted py-3"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang kiểm tra các học phần đã đồng bộ...</td></tr>');
 
-    $.ajax({
-        url: SCRIPT_URL + "?action=getSystemTKBList&mssv=" + currentUser.mssv,
+    // Tải song song danh sách Đặt lịch hẹn & danh sách sinh viên (phục vụ xem danh sách ĐK)
+    if (typeof loadGroupStudyList === 'function') {
+        if (!window.allUsersDataForSearch || window.allUsersDataForSearch.length === 0) {
+            $.ajax({
+                url: SCRIPT_URL + "?action=getAllUsers",
+                method: "GET",
+                dataType: "json",
+                success: function(users) { window.allUsersDataForSearch = users || []; }
+            });
+        }
+        loadGroupStudyList(true);
+    }
+
+  let reqSystem = $.ajax({
+        url: SCRIPT_URL + "?action=getSystemTKBList&mssv=" + currentUser.mssv + "&_=" + new Date().getTime(),
         method: "GET",
         dataType: "json",
-        success: function(data) {
-            globalSystemCourses = data.allCourses || [];
-            userRegisteredCourseIds = (data.registeredIds || []).map(id => String(id).trim());
+        cache: false
+    });
 
-            buildSystemFilters();
+    let reqUserTkb = $.ajax({
+        url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv + "&_=" + new Date().getTime(),
+        method: "GET",
+        dataType: "json",
+        cache: false
+    });
 
-            let currentMainNH = $('#namHocSelect').val();
-            let currentMainHK = $('#hocKySelect').val();
-            if (currentMainNH) $('#sysNamHocFilter').val(currentMainNH);
-            if (currentMainHK) $('#sysHocKyFilter').val(currentMainHK);
+    $.when(reqSystem, reqUserTkb).done(function(sysRes, tkbRes) {
+        let data = sysRes[0] || {};
+        let tkbRaw = tkbRes[0];
 
-            renderSystemCoursesList();
-        },
-        error: function() {
-            $('#systemSubjectsContainer').html('<tr><td colspan="6"><div class="alert alert-danger m-0 text-center">Lỗi khi tải dữ liệu hệ thống! Vui lòng thử lại sau.</div></td></tr>');
-            $('#sysRegisteredTableBody').html('<tr><td colspan="9" class="text-center text-danger py-3">Không thể tải dữ liệu đã đồng bộ.</td></tr>');
+        if (Array.isArray(tkbRaw) && typeof processTKBData === 'function') {
+            processTKBData(tkbRaw);
+        } else if (typeof sanitizeGlobalTkbData === 'function') {
+            sanitizeGlobalTkbData();
         }
+
+        globalSystemCourses = data.allCourses || [];
+        userRegisteredCourseIds = (data.registeredIds || []).map(id => String(id).trim());
+
+        buildSystemFilters();
+
+        let currentMainNH = $('#namHocSelect').val();
+        let currentMainHK = $('#hocKySelect').val();
+        if (currentMainNH) $('#sysNamHocFilter').val(currentMainNH);
+        if (currentMainHK) $('#sysHocKyFilter').val(currentMainHK);
+
+        renderSystemCoursesList();
+    }).fail(function() {
+        $('#systemSubjectsContainer').html('<tr><td colspan="6"><div class="alert alert-danger m-0 text-center">Lỗi khi tải dữ liệu hệ thống! Vui lòng thử lại sau.</div></td></tr>');
+        $('#sysRegisteredTableBody').html('<tr><td colspan="9" class="text-center text-danger py-3">Không thể tải dữ liệu đã đồng bộ.</td></tr>');
     });
 }
-
 // 8. Render Màn hình 1 (Danh sách học phần giống ảnh 1) + Bảng Đã đồng bộ bên dưới (giống ảnh 3)
 function renderSystemCoursesList() {
     let container = $('#systemSubjectsContainer');
@@ -516,7 +600,23 @@ function renderSystemCoursesList() {
     $('#badgeCountKH').text(setKH.size);
     $('#badgeCountNKH').text(setNKH.size);
     $('#badgeCountGDQP').text(setGDQP.size);
+	// Cập nhật số lượng Đặt lịch hẹn trong học kỳ đang chọn
+    if (typeof updateGroupStudyBadgeCount === 'function') {
+        updateGroupStudyBadgeCount();
+    }
 
+    // Nếu đang ở mục Đặt lịch hẹn -> ẩn bảng học phần, hiện bảng Đặt lịch hẹn
+    if (currentSysRegMode === 'dat_lich_hen') {
+        $('#sysCoursesTableWrap').addClass('d-none');
+        $('#sysGroupStudyArea').removeClass('d-none');
+        if (typeof renderGroupStudyTable === 'function') {
+            renderGroupStudyTable();
+        }
+        return;
+    } else {
+        $('#sysGroupStudyArea').addClass('d-none');
+        $('#sysCoursesTableWrap').removeClass('d-none');
+    }
     let filteredCourses = baseFiltered.filter(c => getCourseRegCategory(c) === currentSysRegMode);
 
     if (filteredCourses.length === 0) {

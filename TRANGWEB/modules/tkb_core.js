@@ -141,7 +141,7 @@ function renderTkbToolBar() {
                             style="background-color: #0f4c81;">
                         <i class="fa-solid fa-plus"></i> Chèn lịch
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="min-width: 230px; border-radius: 12px; z-index: 1050;">
+                   <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="min-width: 245px; border-radius: 12px; z-index: 1050;">
                         <li>
                             <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0f4c81; font-size: 14px;" onclick="openAddTkbModal(false)">
                                 <i class="fa-solid fa-calendar-plus text-primary" style="width: 18px; text-align: center;"></i> Thêm lịch cá nhân
@@ -149,13 +149,7 @@ function renderTkbToolBar() {
                         </li>
                         <li>
                             <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0f4c81; font-size: 14px;" onclick="openSystemTkbModal()">
-                                <i class="fa-solid fa-cloud-arrow-down text-info" style="width: 18px; text-align: center;"></i> Đồng bộ học phần
-                            </button>
-                        </li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li>
-                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #059669; font-size: 14px;" onclick="openGroupStudyListModal()">
-                                <i class="fa-solid fa-users-rectangle text-success" style="width: 18px; text-align: center;"></i> Đặt lịch hẹn
+                                <i class="fa-solid fa-cloud-arrow-down text-info" style="width: 18px; text-align: center;"></i> Đồng bộ Lịch
                             </button>
                         </li>
                     </ul>
@@ -493,7 +487,7 @@ return {
     loaiLich: loaiLichCode, loaiLichText: loaiLichText,
     sheetRowIndex: actualRowIndex, isSystem: isSystemFlag
 };
-   }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE'));
+   }).filter(c => (c.thu >= 2 && c.thu <= 8 && c.tietBd >= 1) || (c.hinhThuc || '').toUpperCase().includes('VLE') || (c.phong || '').toUpperCase().includes('VLE'));
 
         if (typeof sanitizeGlobalTkbData === 'function') sanitizeGlobalTkbData();
     

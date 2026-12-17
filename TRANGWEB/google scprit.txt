@@ -537,7 +537,8 @@ function getTKBUser(mssv) {
               masterData[k][1], masterData[k][2], masterData[k][3],
               masterData[k][4], masterData[k][5], masterData[k][6],
               masterData[k][7], masterData[k][8], masterData[k][9],
-             detectMasterLoaiLichGAS(masterData[k][15], masterData[k][16])
+              masterData[k][10], masterData[k][11], masterData[k][14] || "",
+              detectMasterLoaiLichGAS(masterData[k][15], masterData[k][16]) // Cột N
             ];
             sysRow.push("SYS_" + courseId);
             result.push(sysRow);
