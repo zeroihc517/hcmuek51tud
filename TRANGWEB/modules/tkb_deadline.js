@@ -505,8 +505,8 @@ function toggleDeadlineComplete(sheetRowIndex, event) {
     if ($('#manageDeadlineListModal').is(':visible')) {
         openManageDeadlineListModal();
     }
-    if ($('#manageTkbListModal').is(':visible')) {
-        openManageTkbListModal();
+    if ($('#unifiedTkbModal').is(':visible') && typeof renderUnifiedTkbListTable === 'function') {
+        renderUnifiedTkbListTable();
     }
     
     // --- BỔ SUNG ĐOẠN NÀY ĐỂ ĐỒNG BỘ NGƯỢC LẠI RA TRANG THÔNG BÁO ---

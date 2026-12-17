@@ -3892,37 +3892,6 @@
         </div>
     </div>
 </div>
-<!-- BẢNG TỔNG HỢP LỊCH HỌC -->
-<div class="modal fade" id="manageTkbListModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header text-white" style="background-color: #0f4c81;">
-                <h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-calendar-days me-2"></i>Bảng Tổng hợp Lịch học</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body p-4">
-                <div class="table-responsive">
-                    <table class="table table-bordered align-middle tkb-mgr-table m-0 bg-white">
-                        <thead class="text-center text-white" style="background-color: #0f4c81;">
-                            <tr>
-<th style="width: 10%;">Môn học</th> <!-- Thu hẹp cột môn học -->
-        <th style="width: 8%;">Thứ</th>
-        <th style="width: 10%;">Ghi chú</th> <!-- Tăng cột ghi chú -->
-        <th style="width: 10%;">Cơ sở</th>
-        <th style="width: 10%;">Thời gian</th>
-        <th style="width: 15%;">Ngày học</th>
-        <th style="width: 10%;">Phòng</th>
-        <th style="width: 12%;">Giảng viên</th>
-        <th style="width: 10%;">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tkbManagerListBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 <!-- BẢNG TỔNG HỢP DEADLINE -->
 <div class="modal fade" id="manageDeadlineListModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl">
@@ -3952,195 +3921,231 @@
         </div>
     </div>
 </div>
-
-   <!-- MODAL GỘP: THÊM LỊCH HỌC MỚI & TỰ HỌC -->
+<!-- MODAL GỘP TOÀN MÀN HÌNH: THÊM / SỬA LỊCH CÁ NHÂN & BẢNG TỔNG HỢP LỊCH HỌC -->
 <div class="modal fade" id="unifiedTkbModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-dialog modal-fullscreen">
         <div class="modal-content border-0 shadow">
-            <div class="modal-header text-white" id="uTkbModalHeader" style="background-color: #0f4c81;">
-                <h6 class="modal-title m-0 fw-bold" id="uTkbModalTitle"><i class="fa-solid fa-calendar-plus me-2"></i>Thêm Lịch Học / Xếp giờ Tự học</h6>
+
+            <div class="modal-header text-white" style="background-color: #0d4c73;">
+                <h6 class="modal-title m-0 fw-bold" id="uTkbModalTitle">
+                    <i class="fa-solid fa-calendar-days me-2"></i>Quản lý & Thêm Lịch Học Cá Nhân
+                </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body p-4">
-                <input type="hidden" id="uTkbRowIndex" value="">
-                
-                <div class="col-12 d-none mb-3" id="uTkbOverlapAlert">
-                    <div class="alert alert-danger d-flex align-items-center m-0 py-2 px-3" style="border-radius: 8px; font-size: 14.5px; font-weight: 600;">
-                        <i class="fa-solid fa-triangle-exclamation me-2 fs-5"></i>
-                        <span id="uTkbOverlapMessage"></span>
-                    </div>
-                </div>
 
-                <!-- FORM NHẬP LÝ LỊCH -->
-                <div class="row g-3">
+            <div class="modal-body p-3 p-md-4 bg-white" style="overflow-y: auto;">
+
+                <!-- HÀNG BỘ LỌC CHUNG (GIỐNG HỆT ĐỒNG BỘ HỌC PHẦN) -->
+                <div class="row g-3 mb-3 align-items-center">
                     <div class="col-md-3">
-                        <label class="form-label fw-bold">Mã lớp học phần</label>
-                        <input type="text" id="uTkbMaHP" class="form-control" placeholder="VD: 2511COMP101301">
-                    </div>
-                    <div class="col-md-9">
-                        <label class="form-label fw-bold">Tên học phần / Môn tự học <span class="text-danger">*</span></label>
-                        <input type="text" id="uTkbMon" class="form-control" placeholder="VD: Hình học vi phân / Tự học Giải tích">
-                        <div class="mt-2 d-flex gap-2 flex-wrap">
-                            <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="addPrefixToCourseName('Kiểm tra Giữa học phần')">Kiểm tra Giữa kỳ</button>
-                            <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="addPrefixToCourseName('Kiểm tra Kết thúc học phần')">Kiểm tra Cuối kỳ</button>
-                            <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="addPrefixToCourseName('Kiểm tra Quá trình')">Kiểm tra Quá trình</button>
-                            <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="addPrefixToCourseName('Tự học')">Tự học</button>
+                        <div class="select-floating-box">
+                            <label>Năm học</label>
+                            <select class="form-select" id="uTkbNamHocFilter" onchange="onUTkbSemesterFilterChange()">
+                                <option value="">-- Tất cả năm học --</option>
+                            </select>
                         </div>
                     </div>
-                    
-                   <!-- KHUNG KHAI BÁO THỜI GIAN NHIỀU CA -->
-<div class="col-12 mb-1">
-    <div class="d-flex justify-content-between align-items-center mb-1">
-    <label class="form-label fw-bold text-primary m-0"><i class="fa-solid fa-clock"></i> Khai báo Thời gian (Có thể thêm nhiều ca)</label>
-    <div class="d-flex gap-2">
-        <!-- Nút mới thêm vào -->
-        <button type="button" class="btn btn-sm text-white fw-bold py-1 shadow-sm" style="background-color: #0f4c81;" onclick="autoFillThoiGian()">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Tự điền Giờ
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-success fw-bold py-1 shadow-sm" onclick="addTkbTimeSlot()">
-            <i class="fa-solid fa-plus"></i> Thêm ca học
-        </button>
-    </div>
-</div>
-    <div id="tkbTimeSlotsContainer" class="d-flex flex-column gap-2 p-3 bg-light border rounded">
-        <!-- Hàng nhập ca đầu tiên (Mặc định không xóa được) -->
-        <div class="row g-2 align-items-end tkb-time-slot" id="firstTkbSlot">
-            <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted">Thứ (2-8), 8 là Chủ nhật *</label>
-                <input type="text" id="uTkbThu" class="form-control fw-bold slot-thu" placeholder="VD: 2, 4">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted">Tiết Bắt đầu *</label>
-                <input type="number" id="uTkbTiet" class="form-control fw-bold slot-tiet" min="1" max="15">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted">Số tiết *</label>
-                <input type="number" id="uTkbSoTiet" class="form-control fw-bold slot-sotiet" min="1" max="5" value="3">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold small text-muted">Giờ học</label>
-                <input type="text" id="uTkbThoiGian" class="form-control slot-thoigian" placeholder="07:00-09:30">
-            </div>
-            <div class="col-md-2 text-end">
-                <!-- Cột trống chừa chỗ cho cân bằng giao diện -->
-            </div>
-        </div>
-    </div>
-</div>
                     <div class="col-md-3">
-    <label class="form-label fw-bold">Màu nền</label>
-    <input type="color" id="uTkbColor" class="form-control form-control-color w-100" value="#e0f2fe">
-    <div class="d-flex flex-wrap gap-1 mt-1" id="tkbColorPresets">
-        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#e0f2fe" title="An Dương Vương (ADV)" style="width: 24px; height: 24px; border-radius: 50%; background: #e0f2fe;" onclick="pickTkbPresetColor('#e0f2fe')"></button>
-        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#e6f9ef" title="Lê Văn Sỹ (LVS)" style="width: 24px; height: 24px; border-radius: 50%; background: #e6f9ef;" onclick="pickTkbPresetColor('#e6f9ef')"></button>
-        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#fff3e0" title="Lạc Long Quân (LLQ)" style="width: 24px; height: 24px; border-radius: 50%; background: #fff3e0;" onclick="pickTkbPresetColor('#fff3e0')"></button>
-        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#fff5fb" title="Phân hiệu Long An (PHLA)" style="width: 24px; height: 24px; border-radius: 50%; background: #fff5fb;" onclick="pickTkbPresetColor('#fff5fb')"></button>
-        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#fef9c3" title="NTD Phú Thọ / CV Lê Thị Riêng / Lịch cá nhân" style="width: 24px; height: 24px; border-radius: 50%; background: #fef9c3;" onclick="pickTkbPresetColor('#fef9c3')"></button>
-        <button type="button" class="btn btn-sm p-0 border tkb-color-btn" data-color="#f3e8ff" title="Học / Họp Online" style="width: 24px; height: 24px; border-radius: 50%; background: #f3e8ff;" onclick="pickTkbPresetColor('#f3e8ff')"></button>
-    </div>
-</div>
-
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold">Cơ sở/Hình thức</label>
-                        <input type="text" id="uTkbHinhThuc" class="form-control" placeholder="VD: Lê Văn Sỹ / Học online">
+                        <div class="select-floating-box">
+                            <label>Học kỳ</label>
+                            <select class="form-select" id="uTkbHocKyFilter" onchange="onUTkbSemesterFilterChange()">
+                                <option value="">-- Tất cả học kỳ --</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold">Phòng học</label>
-                        <input type="text" id="uTkbPhong" class="form-control" placeholder="VD: B.112">
+                    <div class="col-md-4">
+                        <div class="select-floating-box">
+                            <label>Tìm kiếm nhanh</label>
+                            <input type="text" class="form-control" id="uTkbSearchInput"
+                                   placeholder="Nhập tên môn, mã lớp, phòng, cơ sở, giảng viên..."
+                                   style="height: 44px; border-radius: 50px; padding-left: 18px;"
+                                   oninput="renderUnifiedTkbListTable()">
+                        </div>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold">Giảng viên</label>
-                        <input type="text" id="uTkbGV" class="form-control" placeholder="Nguyễn Văn A">
-                    </div>
-<div class="col-md-4">
-    <label class="form-label fw-bold text-primary">Phân loại lịch (Cột N) <span class="text-danger">*</span></label>
-    <select id="uTkbLoaiLich" class="form-select fw-bold border-primary-subtle">
-        <option value="Lịch học trong trường" selected>Lịch học trong trường</option>
-        <option value="Lịch cá nhân">Lịch cá nhân</option>
-    </select>
-</div>
-                    <div class="col-md-12">
-                        <label class="form-label fw-bold text-primary">Link địa điểm (URL), đối với các cơ sở "An Dương Vương, Lê Văn Sỹ, Lạc Long Quân, Nhà thi đấu Phú Thọ, Phân hiệu Long An" không cần chèn link</label>
-                        <input type="text" id="uTkbLink" class="form-control" placeholder="https://...">
+                    <div class="col-md-2 text-end" style="padding-top: 6px;">
+                        <button type="button" class="btn btn-sm fw-bold d-inline-flex align-items-center justify-content-center gap-2 w-100"
+                                style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #94a3b8; border-radius: 50px; height: 44px; font-size: 14px; white-space: nowrap;"
+                                onclick="refreshUnifiedTkbHubData()">
+                            <i class="fa-solid fa-clock-rotate-left" style="color: #2563eb; font-size: 15px;"></i> Làm mới
+                        </button>
                     </div>
                 </div>
 
-                <hr class="my-4">
-                
-                <!-- CHẾ ĐỘ CHỌN THỜI GIAN -->
-                <div id="uTkbTimeModeSelection" class="mb-3">
-                    <label class="form-label fw-bold text-primary"><i class="fa-solid fa-clock me-1"></i> Phạm vi thời gian áp dụng:</label>
-                    <div class="d-flex gap-4 p-2 bg-light border rounded">
-<div class="form-check">
-    <!-- Đã thêm checked vào đây -->
-    <input class="form-check-input" type="radio" name="uTkbTimeMode" id="modeWeek" value="week" checked onchange="toggleTkbTimeMode()">
-    <label class="form-check-label fw-bold" for="modeWeek" style="cursor: pointer;">Chọn nhiều Tuần (Theo Học kỳ)</label>
-</div>
-                        <div class="form-check">
-    <input class="form-check-input" type="radio" name="uTkbTimeMode" id="modeDate" value="date" onchange="toggleTkbTimeMode()">
-    <label class="form-check-label fw-bold" for="modeDate" style="cursor: pointer;">Theo Ngày bắt đầu / Kết thúc</label>
-</div>
-
+                <!-- THANH LỌC PHÂN LOẠI + NÚT MỞ FORM THÊM LỊCH -->
+                <div class="sys-reg-mode-bar mb-3 justify-content-between">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <label class="sys-reg-radio-item active" id="lblUTkbFilterAll">
+                            <input type="radio" name="uTkbListTypeFilter" value="all" checked onchange="onChangeUTkbListFilter(this.value)">
+                            <span class="sys-radio-dot"></span>
+                            <span class="sys-radio-text">Tất cả lịch</span>
+                            <span class="badge rounded-pill bg-primary ms-1" id="badgeUTkbAll">0</span>
+                        </label>
+                        <label class="sys-reg-radio-item" id="lblUTkbFilterTruong">
+                            <input type="radio" name="uTkbListTypeFilter" value="truong" onchange="onChangeUTkbListFilter(this.value)">
+                            <span class="sys-radio-dot"></span>
+                            <span class="sys-radio-text">Lịch học trong trường</span>
+                            <span class="badge rounded-pill bg-secondary ms-1" id="badgeUTkbTruong">0</span>
+                        </label>
+                        <label class="sys-reg-radio-item" id="lblUTkbFilterCaNhan">
+                            <input type="radio" name="uTkbListTypeFilter" value="canhan" onchange="onChangeUTkbListFilter(this.value)">
+                            <span class="sys-radio-dot"></span>
+                            <span class="sys-radio-text">Lịch cá nhân</span>
+                            <span class="badge rounded-pill bg-success ms-1" id="badgeUTkbCaNhan">0</span>
+                        </label>
                     </div>
+
+                    <button type="button" class="btn-portal-navy" id="btnToggleUTkbForm" onclick="toggleUnifiedTkbForm()">
+                        <i class="fa-solid fa-plus"></i> Thêm lịch mới
+                    </button>
                 </div>
 
-                <!-- VÙNG 1: THEO NGÀY -->
-                <div class="row g-3" id="uTkbDateArea">
-                    <div class="col-md-4"><label class="form-label fw-bold">Ngày bắt đầu</label><input type="text" id="uTkbNgayBD" class="form-control" placeholder="DD/MM/YYYY"></div>
-                    <div class="col-md-4"><label class="form-label fw-bold">Ngày kết thúc</label><input type="text" id="uTkbNgayKT" class="form-control" placeholder="DD/MM/YYYY"></div>
-                    <div class="col-md-4"><label class="form-label fw-bold text-danger">Ngày ngoại lệ (Nghỉ)</label><input type="text" id="uTkbNgoaiLe" class="form-control" placeholder="VD: 15/04/2026, 01/05/2026"></div>
-                </div>
+                <!-- KHUNG FORM THÊM / SỬA LỊCH (MỖI BUỔI CHỌN TUẦN RIÊNG BIỆT) -->
+                <div id="uTkbInlineFormCard" class="d-none portal-fieldset gs-portal-form mb-4">
+                    <div class="portal-fieldset-legend" id="uTkbFormLegend">Thêm lịch học mới</div>
 
-                <!-- VÙNG 2: THEO TUẦN -->
-                <div id="uTkbWeekArea" class="d-none">
-                    <div class="d-flex align-items-center mb-2 justify-content-between">
-                        <label class="form-label fw-bold text-danger m-0"><i class="fa-solid fa-calendar-week me-1"></i> Tick chọn các tuần áp dụng:</label>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 fw-bold" onclick="toggleAllUTkbWeeks()">Chọn / Bỏ chọn tất cả</button>
-                    </div>
-                    <div id="uTkbWeeksContainer" class="d-flex flex-wrap gap-2 p-3 bg-light border rounded border-secondary-subtle">
-                        <!-- Checkbox Tuần học sẽ render vào đây -->
-                    </div>
-                </div>
-
-                <!-- KHU VỰC THÊM VÀO DANH SÁCH CHỜ -->
-                <div id="uTkbPendingSection">
-                    <div class="mt-4 text-end">
-                        <button type="button" id="btnAddPendingUTkb" class="btn text-white fw-bold px-4" style="background-color: #8b5cf6;" onclick="addPendingUTkb()">
-                            <i class="fa-solid fa-plus me-1"></i> Thêm vào danh sách chờ lưu
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div class="portal-note-bar m-0" style="font-size: 13.5px;">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span id="uTkbFormHintText">Bạn có thể thêm nhiều buổi học cho cùng 1 lịch và chọn <b>tuần / ngày diễn ra riêng</b> cho từng buổi.</span>
+                        </div>
+                        <button type="button" class="btn-portal-pill" onclick="closeUnifiedTkbForm()">
+                            <i class="fa-solid fa-xmark text-danger"></i> Thu gọn khung
                         </button>
                     </div>
 
-                    <hr class="my-4">
-                    <h6 class="fw-bold mb-3" style="color: #0f4c81;"><i class="fa-solid fa-list-check me-1"></i> Danh sách các lịch chờ lưu lên hệ thống</h6>
-                    <div class="table-responsive border rounded shadow-sm">
-                        <table class="table table-hover align-middle text-center m-0 bg-white">
-                            <thead style="background-color: #0f4c81; color: white;">
+                    <!-- CẢNH BÁO TRÙNG LỊCH / HỆ THỐNG -->
+                    <div class="d-none mb-3" id="uTkbOverlapAlert">
+                        <div class="alert alert-danger d-flex align-items-center m-0 py-2 px-3" style="border-radius: 8px; font-size: 14px; font-weight: 600;">
+                            <i class="fa-solid fa-triangle-exclamation me-2 fs-5"></i>
+                            <span id="uTkbOverlapMessage"></span>
+                        </div>
+                    </div>
+
+                   <!-- PHẦN 1: THÔNG TIN CHUNG CỦA LỊCH -->
+                    <div class="gs-portal-box mb-3">
+                        <div class="gs-portal-subbar">
+                            <span><i class="fa-solid fa-circle-info me-2"></i>1. Thông tin chung của lịch</span>
+                        </div>
+                        <div class="gs-portal-body">
+                            <div class="row g-3">
+                                <div class="col-md-2">
+                                    <label class="gs-portal-label">Mã lớp học phần</label>
+                                    <input type="text" id="uTkbMaHP" class="form-control" placeholder="VD: 2611MATH141701">
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="gs-portal-label">Tên học phần / Môn tự học <span class="text-danger">*</span></label>
+                                    <input type="text" id="uTkbMon" class="form-control fw-semibold" placeholder="VD: Hình học vi phân / Tự học Giải tích">
+                                    <div class="mt-2 d-flex gap-1 flex-wrap" id="uTkbQuickBtns">
+                                        <button type="button" class="btn btn-sm btn-outline-danger fw-bold py-0 px-2" style="font-size: 12px;" onclick="addPrefixToCourseName('Kiểm tra Giữa học phần')">KT Giữa kỳ</button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger fw-bold py-0 px-2" style="font-size: 12px;" onclick="addPrefixToCourseName('Kiểm tra Kết thúc học phần')">KT Cuối kỳ</button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger fw-bold py-0 px-2" style="font-size: 12px;" onclick="addPrefixToCourseName('Kiểm tra Quá trình')">KT Quá trình</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary fw-bold py-0 px-2" style="font-size: 12px;" onclick="addPrefixToCourseName('Tự học')">Tự học</button>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="gs-portal-label">Giảng viên</label>
+                                    <input type="text" id="uTkbGV" class="form-control" placeholder="Nguyễn Văn A">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="gs-portal-label">Phân loại lịch (Cột N)</label>
+                                    <select id="uTkbLoaiLich" class="form-select fw-bold border-primary-subtle">
+                                        <option value="Lịch cá nhân">Lịch cá nhân</option>
+                                        <option value="Lịch học trong trường">Lịch học trong trường</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PHẦN 2: DANH SÁCH CÁC BUỔI HỌC (MỖI BUỔI CHỌN TUẦN / NGÀY RIÊNG) -->
+                    <div class="gs-portal-box mb-3">
+                        <div class="gs-portal-subbar">
+                            <span><i class="fa-regular fa-clock me-2"></i>2. Chi tiết các buổi học (Mỗi buổi có thể diễn ra ở các tuần khác nhau)</span>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn-portal-subact" onclick="autoFillThoiGian()">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Tự điền giờ tất cả
+                                </button>
+                                <button type="button" class="btn-portal-subact" onclick="addTkbSessionCard()">
+                                    <i class="fa-solid fa-plus"></i> Thêm buổi học
+                                </button>
+                            </div>
+                        </div>
+                        <div class="gs-portal-body">
+                            <div id="tkbSessionsContainer" class="d-flex flex-column gap-3"></div>
+
+                            <!-- THÔNG BÁO CÁC BUỔI ĐÃ ĐÁNH DẤU XÓA KHI ĐANG SỬA -->
+                            <div id="uTkbDeletedNotice" class="d-none mt-3 p-2 px-3 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                                 style="background: #fff1f2; border: 1px dashed #fda4af; color: #be123c; font-size: 13.5px;">
+                                <span>
+                                    <i class="fa-solid fa-trash-can me-1"></i>
+                                    Đã đánh dấu xóa <b id="uTkbDeletedCount">0</b> buổi khỏi lịch này (sẽ xóa khỏi TKB khi bấm <b>Lưu thay đổi</b>).
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-danger fw-bold py-0 px-2" onclick="undoDeletedTkbSessions()">
+                                    <i class="fa-solid fa-rotate-left me-1"></i>Hoàn tác xóa
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHÂN FORM HÀNH ĐỘNG -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                        <div class="fw-bold small text-secondary" id="uTkbSessionCountText">Tổng: 1 buổi học</div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn-portal-green" onclick="saveUnifiedTkbForm()" id="btnSaveUnifiedTkb">
+                                <i class="fa-solid fa-floppy-disk"></i> Lưu lịch lên TKB
+                            </button>
+                            <button type="button" class="btn-portal-back" onclick="closeUnifiedTkbForm()">
+                                <i class="fa-solid fa-xmark"></i> Hủy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHUNG FIELDSET BÊN DƯỚI: DANH SÁCH NHỮNG LỊCH ĐÃ THÊM (GIỐNG ĐỒNG BỘ HỌC PHẦN) -->
+                <div class="portal-fieldset mt-3" id="uTkbRegisteredSection">
+                    <div class="portal-fieldset-legend">
+                        Danh sách các lịch đã thêm : <span id="uTkbListSummaryText">0 lịch, 0 buổi học</span>
+                    </div>
+
+                    <!-- Thanh chú thích màu cảnh báo -->
+                    <div class="portal-note-bar mb-2">
+                        <span class="fw-bold me-2">Ghi chú:</span>
+                        <span class="me-3 d-inline-flex align-items-center gap-1 fw-bold">
+                            <span class="portal-color-box" style="background-color: #ffff00;"></span> Trùng lịch
+                        </span>
+                        <span class="d-inline-flex align-items-center gap-1 fw-bold">
+                            <span class="portal-color-box" style="background-color: #ff0000;"></span> Khác cơ sở cùng buổi
+                        </span>
+                    </div>
+
+                    <div class="table-responsive portal-table-wrap">
+                        <table class="table table-bordered align-middle m-0 portal-reg-table">
+                            <thead>
                                 <tr>
-                                    <th>Tên môn</th>
-                                    <th>Thứ & Tiết</th>
-                                    <th>Phạm vi thời gian</th>
-                                    <th>Cơ sở / Phòng</th>
-                                    <th style="width: 150px;">Thao tác</th>
+                                    <th style="width: 4%;">STT</th>
+                                    <th style="width: 19%;">Môn học / Nội dung</th>
+                                    <th style="width: 14%;">Ghi chú & Phân loại</th>
+                                    <th style="width: 35%;">Lịch các buổi học</th>
+                                    <th style="width: 11%;">Giảng viên</th>
+                                    <th style="width: 7%;">Thời gian</th>
+                                    <th style="width: 10%; min-width: 150px;">Thao tác</th>
                                 </tr>
                             </thead>
-                            <tbody id="uTkbPendingTableBody">
-                                <tr><td colspan="5" class="text-muted py-4">Chưa có môn nào được thêm.</td></tr>
+                            <tbody id="uTkbRegisteredTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        Chưa có lịch học nào trong học kỳ này.
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
 
             </div>
-            <div class="modal-footer border-0 bg-light d-flex justify-content-between">
-                <button type="button" class="btn btn-light border fw-bold" data-bs-dismiss="modal">Hủy đóng</button>
-                <button type="button" class="btn text-white fw-bold px-4 shadow-sm" style="background-color: #10b981;" onclick="saveUnifiedTkb()" id="btnSaveUnifiedTkb">
-                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu tất cả lên TKB
-                </button>
-            </div>
         </div>
     </div>
 </div>
-
 <div class="modal fade" id="deadlinePersonalModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">

@@ -135,26 +135,9 @@ function renderTkbToolBar() {
 
             <div class="d-flex gap-2 flex-wrap align-items-center">
                 <!-- NÚT DROPDOWN CHÈN LỊCH -->
-                <div class="dropdown">
-                    <button class="btn btn-sm text-white fw-bold dropdown-toggle d-inline-flex align-items-center gap-1 shadow-sm" 
-                            type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                            style="background-color: #0f4c81;">
-                        <i class="fa-solid fa-plus"></i> Chèn lịch
-                    </button>
-                   <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="min-width: 245px; border-radius: 12px; z-index: 1050;">
-                        <li>
-                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0f4c81; font-size: 14px;" onclick="openAddTkbModal(false)">
-                                <i class="fa-solid fa-calendar-plus text-primary" style="width: 18px; text-align: center;"></i> Thêm lịch cá nhân
-                            </button>
-                        </li>
-                        <li>
-                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0f4c81; font-size: 14px;" onclick="openSystemTkbModal()">
-                                <i class="fa-solid fa-cloud-arrow-down text-info" style="width: 18px; text-align: center;"></i> Đồng bộ Lịch
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-
+                <button class="btn btn-sm text-white fw-bold shadow-sm" style="background-color: #0f4c81;" onclick="openSystemTkbModal()">
+                    <i class="fa-solid fa-cloud-arrow-down text-info me-1"></i> Đồng bộ Lịch
+                </button>
                 <button class="btn btn-sm text-white fw-bold" style="background-color: #0f4c81;" onclick="openManageTkbListModal()"><i class="fa-solid fa-calendar-days text-info"></i> Lịch học</button>
                 <button class="btn btn-sm text-white fw-bold" style="background-color: #dc2626;" onclick="openManageDeadlineListModal()"><i class="fa-solid fa-thumbtack text-warning"></i> Deadline</button>
 
@@ -207,7 +190,7 @@ function getNoteFromSubject(c) {
     let monLower = (c.mon || "").toLowerCase(); let phongLower = (c.phong || "").toLowerCase(); let hinhThucLower = (c.hinhThuc || "").toLowerCase();
     let dateMatch = (c.mon || "").match(/\d{1,2}\/\d{1,2}/);
     let dateStr = dateMatch ? ` <br><small class="text-muted">(${dateMatch[0]})</small>` : '';
-    if (monLower.includes('tự học') || phongLower.includes('tự học') || hinhThucLower.includes('tự học')) return `<span class="fw-bold" style="color: #9333ea;">Tự học${dateStr}</span>`;
+   if (monLower.includes('tự học') || phongLower.includes('tự học') || hinhThucLower.includes('tự học')) return `<span class="fw-bold" style="color: #16a34a;">Tự học${dateStr}</span>`;
 	
     if (monLower.includes('kiểm tra kết thúc học phần')) return `<span class="fw-bold" style="color: #dc2626;">Kiểm tra Kết thúc học phần${dateStr}</span>`;
     if (monLower.includes('kiểm tra giữa học phần')) return `<span class="fw-bold" style="color: #dc2626;">Kiểm tra Giữa học phần${dateStr}</span>`;
@@ -223,223 +206,14 @@ function getNoteFromSubject(c) {
 // HÀM 1: MỞ BẢNG TỔNG HỢP TKB (Sắp xếp theo Ngày thực tế diễn ra sớm nhất)
 // ----------------------------------------------------
 function openManageTkbListModal() {
-	sanitizeGlobalTkbData();
-   if (typeof updateTkbDetailedView === 'function') updateTkbDetailedView("Tổng hợp Lịch học");
-    let selectedNH = $('#namHocSelect').val(); let selectedHK = $('#hocKySelect').val();
-    let filteredTkbData = globalTkbData; let titleSuffix = '';
-    let startMonTime = null; let endSunTime = null;
-    const getTimeFast = (dateStr) => { let d = parseDateString(dateStr); return d ? d.getTime() : null; };
-
-    // LẤY DANH SÁCH CHECKLIST DEADLINE
-    let completedList = getCompletedDeadlines();
-
-    if (selectedNH && selectedHK) {
-        let config = globalConfigHK.find(item => item[0] === selectedNH && item[1] === selectedHK);
-        if (config) {
-            let sDate = parseDateString(config[2]); let numAcademicWeeks = parseInt(config[3]); let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim())).filter(w => !isNaN(w));
-            if (sDate && numAcademicWeeks) {
-                let startMon = getMondayOfDate(sDate); startMonTime = startMon.getTime();
-                let acadWk = 1; let calWk = 1;
-                while (acadWk <= numAcademicWeeks && calWk <= 52) { if (!breakWeeks.includes(calWk)) { acadWk++; } calWk++; }
-                let endSun = new Date(startMon); endSun.setDate(endSun.getDate() + ((calWk - 1) * 7) - 1); endSun.setHours(23, 59, 59, 999); endSunTime = endSun.getTime();
-                filteredTkbData = globalTkbData.filter(c => {
-                    let cStartTime = getTimeFast(c.ngayBatDau); let cEndTime = getTimeFast(c.ngayKetThuc);
-                    if (!cStartTime && !cEndTime) return true; 
-                    if (cStartTime && cEndTime) return cStartTime <= endSunTime && cEndTime >= startMonTime;
-                    if (cStartTime) return cStartTime <= endSunTime;
-                    if (cEndTime) return cEndTime >= startMonTime;
-                    return true;
-                });
-                titleSuffix = ` - ${selectedHK} (${selectedNH})`;
-            }
-        }
+    if (typeof openUnifiedTkbHub === 'function') {
+        openUnifiedTkbHub('list');
     }
-
-    let filteredTkbSubjectNames = new Set(filteredTkbData.map(c => getBaseSubjectName(c.mon)));
-
-    let pseudoDeadlines = [];
-    if (globalDeadlineData && globalDeadlineData.length > 0) {
-        let vleDeadlines = globalDeadlineData.filter(d => {
-            let searchStr = ((d.tag || "") + " " + (d.title || "")).toLowerCase();
-            if (!(searchStr.includes('vle') || searchStr.includes('tiểu luận'))) return false;
-            
-            if (!filteredTkbSubjectNames.has(getBaseSubjectName(d.title))) return false;
-
-            if (startMonTime && endSunTime) {
-                let dStartTime = getTimeFast(d.dateStart); let dEndTime = getTimeFast(d.dateEnd);
-                if (!dStartTime && !dEndTime) return true;
-                if (dStartTime && dEndTime) return dStartTime <= endSunTime && dEndTime >= startMonTime;
-                if (dStartTime) return dStartTime <= endSunTime;
-                if (dEndTime) return dEndTime >= startMonTime;
-                return true;
-            } 
-            return true;
-        });
-        
-        pseudoDeadlines = vleDeadlines.map(d => ({ 
-            isDeadline: true, 
-            mon: d.title, 
-            hinhThuc: d.tag || "VLE", 
-            ngayBatDau: d.dateStart, 
-            ngayKetThuc: d.dateEnd, 
-            sheetRowIndex: d.sheetRowIndex, 
-            thu: 99, 
-            tietBd: 99, 
-            soTiet: "-", 
-            thoiGian: d.duration || "-", 
-            phong: "-", 
-            gv: "-" 
-        }));
-    }
-
-    let combinedData = [...filteredTkbData, ...pseudoDeadlines];
-    
-    // THÊM NÚT "THÊM LỊCH MỚI" TRÊN TIÊU ĐỀ
-    $('#manageTkbListModal .modal-title').html(`
-        <span class="me-3"><i class="fa-solid fa-calendar-days me-2"></i>Bảng Tổng hợp Lịch học${titleSuffix}</span>
-        <button class="btn btn-sm btn-light text-primary fw-bold" onclick="$('#manageTkbListModal').modal('hide'); setTimeout(() => openAddTkbModal(false), 400);"><i class="fa-solid fa-plus"></i> Thêm lịch mới</button>
-    `);
-
-    let tkbHtml = '';
-    if (combinedData.length === 0) {
-        let emptyMsg = (selectedNH && selectedHK) ? `Không có môn học/sự kiện nào trong ${selectedHK} năm học ${selectedNH}!` : "Chưa có môn học/sự kiện nào được tạo!";
-        tkbHtml += `<tr><td colspan="9" class="text-center text-muted py-4 bg-white">${emptyMsg}</td></tr>`;
-    } else {
-        let groupedByMon = {};
-        combinedData.forEach(c => {
-            let groupKey = getBaseSubjectName(c.mon);
-            if (!groupedByMon[groupKey]) { groupedByMon[groupKey] = []; }
-            groupedByMon[groupKey].push(c);
-        });
-
-        let groupOrder = [];
-        for (let key in groupedByMon) {
-            let items = groupedByMon[key];
-            let minTime = Number.MAX_SAFE_INTEGER;
-            items.forEach(c => {
-                let t = getTimeFast(c.ngayBatDau) || Number.MAX_SAFE_INTEGER;
-                if (t < minTime) minTime = t;
-            });
-            groupOrder.push({ key: key, minTime: minTime });
-        }
-
-        groupOrder.sort((a, b) => a.minTime - b.minTime);
-
-        let groupIndex = 0;
-        // Trong vòng lặp render các nhóm môn học (groupOrder):
-for (let g of groupOrder) {
-    let key = g.key;
-    let items = groupedByMon[key];
-    let rowCount = items.length;
-    let groupBgColor = (groupIndex % 2 === 0) ? "#dcfce7" : "#e0f2fe";
-    groupIndex++;
-
-    // Tự động tìm Mã lớp HP (classId) của môn học này trong nhóm (nếu có)
-    let foundClassId = items.find(item => item.classId && String(item.classId).trim() !== "")?.classId;
-    let baseNameDisplay = foundClassId ? `${foundClassId} - ${key}` : key;
-
-    items.sort((a, b) => {
-        let tA = getTimeFast(a.ngayBatDau) || 0;
-        let tB = getTimeFast(b.ngayBatDau) || 0;
-        if (tA !== tB) return tA - tB;
-        if (a.isDeadline !== b.isDeadline) return a.isDeadline ? 1 : -1;
-        if (a.thu !== b.thu) return a.thu - b.thu;
-        return a.tietBd - b.tietBd;
-    });
-
-    items.forEach((c, index) => {
-        let dateDisplay = '-';
-        if (c.ngayBatDau && c.ngayKetThuc) { 
-            dateDisplay = (c.ngayBatDau === c.ngayKetThuc) ? c.ngayBatDau : `Từ ${c.ngayBatDau}<br>đến ${c.ngayKetThuc}`; 
-        } else if (c.ngayBatDau) { dateDisplay = c.ngayBatDau; } 
-        else if (c.ngayKetThuc) { dateDisplay = c.ngayKetThuc; }
-
-        let thuText = "";
-        if (parseInt(c.thu) === 8) thuText = "Chủ nhật";
-        else if (parseInt(c.thu) === 99) thuText = "-";
-        else thuText = "Thứ " + c.thu;
-
-        let rowBg = c.isDeadline ? "background-color: #fff5f6;" : `background-color: ${groupBgColor};`;
-        let thoiGianHienThi = c.thoiGian || '-';
-        if ((c.hinhThuc || "").toLowerCase().includes("vle")) {
-            thoiGianHienThi = "";
-        }
-
-        let rawHinhThuc = c.hinhThuc || ""; 
-        let extLink = checkAndExtractUrl(rawHinhThuc);
-        let coSoDisplay = extLink ? rawHinhThuc.replace(extLink, '').trim() : rawHinhThuc.trim();
-        
-        if (coSoDisplay.toLowerCase().includes("tự học") || coSoDisplay === "") { 
-            coSoDisplay = extLink ? "Truy cập" : "-"; 
-        }
-
-        let coSoHtml = extLink 
-            ? `<a href="${extLink}" target="_blank" class="fw-bold text-decoration-underline" style="color: #0284c7;" title="Mở liên kết">${coSoDisplay} <i class="fa-solid fa-up-right-from-square ms-1" style="font-size: 11px;"></i></a>`
-            : `<span class="fw-bold">${coSoDisplay}</span>`;
-
-        tkbHtml += `<tr style="${rowBg}">`;
-        
-        // Ô Môn học hiển thị: Mã lớp HP - Tên môn (VD: MATH1234 - HÌNH HỌC VI PHÂN)
-        if (index === 0) {
-            tkbHtml += `<td rowspan="${rowCount}" class="text-start align-middle fw-bold text-primary" style="font-size: 14.5px; background-color: ${groupBgColor}; border-left: 3px solid var(--primary-color) !important;">${baseNameDisplay}</td>`;
-        }
-        
-        if (c.isDeadline) {
-            let isDone = completedList.includes(getDlKey(c));
-            let doneBtnHtml = `<button class="btn btn-sm ${isDone ? 'btn-success' : 'btn-outline-secondary'} fw-bold" onclick="toggleDeadlineComplete('${getDlKey(c)}', event)"><i class="fa-solid ${isDone ? 'fa-check-double' : 'fa-square'}"></i> ${isDone ? 'Đã xong' : 'Chưa làm'}</button>`;
-
-            tkbHtml += `
-                <td class="text-center align-middle fw-bold text-dark">-</td>
-                <td class="text-center align-middle"><span class="badge bg-danger">DEADLINE</span></td>
-                <td class="text-center align-middle">${coSoHtml}</td>
-                <td class="text-center fw-bold text-danger align-middle">${thoiGianHienThi}</td>
-                <td class="text-center align-middle" style="font-size: 13.5px;">${dateDisplay}</td>
-                <td class="text-center align-middle">${doneBtnHtml}</td>
-                <td class="align-middle">-</td>
-                <td class="text-center align-middle">
-                    <button class="btn btn-sm btn-warning font-weight-bold py-1 px-2 me-1 mb-1" onclick="closeAndOpenEditDeadline('${c.sheetRowIndex}')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                    <button class="btn btn-sm btn-danger font-weight-bold py-1 px-2 me-1 mb-1" onclick="deletePersonalDeadline('${c.sheetRowIndex}')"><i class="fa-solid fa-trash"></i> Xóa</button>
-                </td>
-            </tr>`;
-        } else {
-            let noteBadge = getNoteFromSubject(c);
-let loaiBadge = c.loaiLich === 'canhan'
-    ? `<br><span class="badge bg-success-subtle text-success border border-success-subtle mt-1" style="font-size: 11px;">Cá nhân</span>`
-    : `<br><span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1" style="font-size: 11px;">Trong trường</span>`;
-noteBadge += loaiBadge;
-
-            let phongDisplayHtml = c.phong || '-';
-            if ((c.hinhThuc || '').toUpperCase().includes('VLE')) {
-                let isDone = completedList.includes(getDlKey(c));
-                phongDisplayHtml = `<button class="btn btn-sm ${isDone ? 'btn-success' : 'btn-outline-secondary'} fw-bold" onclick="toggleDeadlineComplete('${getDlKey(c)}', event)"><i class="fa-solid ${isDone ? 'fa-check-double' : 'fa-square'}"></i> ${isDone ? 'Đã xong' : 'Chưa làm'}</button>`;
-            }
-
-            tkbHtml += `
-                <td class="text-center align-middle fw-bold text-dark">${thuText}</td>
-                <td class="text-center align-middle">${noteBadge}</td>
-                <td class="text-center align-middle">${coSoHtml}</td>
-                <td class="text-center fw-bold text-danger align-middle">${thoiGianHienThi}</td>
-                <td class="text-center align-middle" style="font-size: 13.5px;">${dateDisplay}</td>
-                <td class="text-center align-middle">${phongDisplayHtml}</td>
-                <td class="align-middle">${c.gv || '-'}</td>
-                <td class="text-center align-middle">
-                    <button class="btn btn-sm btn-warning font-weight-bold py-1 px-2 me-1 mb-1" onclick="closeAndOpenEditTkb('${c.sheetRowIndex}')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                    <button class="btn btn-sm btn-danger font-weight-bold py-1 px-2 me-1 mb-1" onclick="promptDeletePersonalTkb('${c.sheetRowIndex}')"><i class="fa-solid fa-trash"></i> Xóa</button>
-                </td>
-            </tr>`;
-        }
-    });
-}
-    }
-    $('#tkbManagerListBody').html(tkbHtml);
-    $('#manageTkbListModal').modal('show');
 }
 
-function closeAndOpenEditTkb(sheetRowIndex) { 
-    $('#manageTkbListModal').modal('hide'); 
-    setTimeout(() => { openEditTkbModal(sheetRowIndex); }, 400); 
+function closeAndOpenEditTkb(sheetRowIndex) {
+    openEditTkbModal(sheetRowIndex);
 }
-
 function checkAndExtractUrl(text) { 
     let urlRegex = /(https?:\/\/[^\s]+)/g; let match = text.match(urlRegex); return match ? match[0] : null; 
 }
@@ -999,4 +773,44 @@ function normalizeCampusName(rawHinhThuc) {
     if (upper.includes("PHÚ THỌ") || upper.includes("PHU THO")) return "NTD Phú Thọ";
 
     return clean;
+}
+
+// Kiểm tra 2 buổi học cùng Thứ có thực sự trùng ngày học nào không (đã trừ ngày ngoại lệ của cả 2)
+function hasActualScheduleDateOverlap(a, b) {
+    let thuA = parseInt(a.thu, 10);
+    let thuB = parseInt(b.thu, 10);
+    if (isNaN(thuA) || isNaN(thuB) || thuA !== thuB) return false;
+    if (thuA < 2 || thuA > 8) return false;
+
+    let aStart = parseDateString(a.ngayBatDau);
+    let aEnd = parseDateString(a.ngayKetThuc) || aStart;
+    let bStart = parseDateString(b.ngayBatDau);
+    let bEnd = parseDateString(b.ngayKetThuc) || bStart;
+
+    if (!aStart || !aEnd || !bStart || !bEnd) return true;
+
+    let startMs = Math.max(aStart.getTime(), bStart.getTime());
+    let endMs = Math.min(aEnd.getTime(), bEnd.getTime());
+    if (startMs > endMs) return false;
+
+    let aExc = new Set(String(a.ngayNgoaiLe || '').split(',').map(s => s.trim()).filter(Boolean));
+    let bExc = new Set(String(b.ngayNgoaiLe || '').split(',').map(s => s.trim()).filter(Boolean));
+
+    let targetDay = (thuA === 8) ? 0 : (thuA - 1);
+    let cur = new Date(startMs);
+    cur.setHours(0, 0, 0, 0);
+    let endDate = new Date(endMs);
+    endDate.setHours(0, 0, 0, 0);
+
+    let offset = (targetDay - cur.getDay() + 7) % 7;
+    cur.setDate(cur.getDate() + offset);
+
+    while (cur <= endDate) {
+        let dStr = formatDateDDMMYYYY(cur);
+        if (!aExc.has(dStr) && !bExc.has(dStr)) {
+            return true;
+        }
+        cur.setDate(cur.getDate() + 7);
+    }
+    return false;
 }

@@ -6126,3 +6126,305 @@ body.dark-mode .btn-portal-subact {
     color: #38bdf8;
     border-color: #334155;
 }
+/* =========================================================
+   THẺ TỪNG BUỔI HỌC & CHIP CHỌN TUẦN TRONG THÊM/SỬA LỊCH CÁ NHÂN
+   ========================================================= */
+.utkb-session-card {
+    border: 1.5px solid #cbd5e1;
+    border-left: 4px solid #0d4c73;
+    border-radius: 10px;
+    background: #ffffff;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.utkb-session-card.is-highlighted {
+    border-color: #ea580c;
+    border-left-color: #ea580c;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+}
+
+.utkb-session-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.utkb-session-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 14px;
+    color: #0d4c73;
+}
+
+.utkb-session-body {
+    padding: 12px 14px;
+}
+
+.utkb-slot-scope-box {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+}
+
+.utkb-week-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.utkb-week-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+    margin: 0;
+}
+
+.utkb-week-chip input {
+    display: none;
+}
+
+.utkb-week-chip small {
+    font-weight: 500;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.utkb-week-chip:hover {
+    border-color: #0d4c73;
+    background: #eff6ff;
+}
+
+.utkb-week-chip.is-checked {
+    background: #0d4c73;
+    border-color: #0d4c73;
+    color: #ffffff;
+}
+
+.utkb-week-chip.is-checked small {
+    color: #bae6fd;
+}
+
+.utkb-week-chip.is-break {
+    border-color: #fca5a5;
+    color: #dc2626;
+    background: #fff5f5;
+}
+
+.utkb-week-chip.is-break.is-checked {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+.utkb-week-chip.is-break.is-checked small {
+    color: #fecaca;
+}
+
+.utkb-scope-pills {
+    display: inline-flex;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 999px;
+    gap: 2px;
+}
+
+.utkb-scope-pill {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.utkb-scope-pill.active {
+    background: #0d4c73;
+    color: #ffffff;
+}
+
+/* Dark Mode */
+body.dark-mode .utkb-session-card {
+    background: #131c30;
+    border-color: #334155;
+    border-left-color: #38bdf8;
+}
+body.dark-mode .utkb-session-header {
+    background: #0f172a;
+    border-bottom-color: #1e293b;
+}
+body.dark-mode .utkb-session-title {
+    color: #38bdf8;
+}
+body.dark-mode .utkb-slot-scope-box {
+    background: #0b0f19;
+    border-color: #334155;
+}
+body.dark-mode .utkb-week-chip {
+    background: #131c30;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+body.dark-mode .utkb-week-chip.is-checked {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+body.dark-mode .utkb-scope-pills {
+    background: #1e293b;
+}
+body.dark-mode .utkb-scope-pill {
+    color: #cbd5e1;
+}
+/* =========================================================
+   NÚT TRẠNG THÁI DEADLINE / VLE DẠNG PILL & NHÃN KIỂM TRA / TỰ HỌC
+   ========================================================= */
+.dl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+    line-height: 1.3;
+}
+
+.dl-status-pill.is-done {
+    background-color: #ecfdf5;
+    color: #059669;
+    border: 1.5px solid #6ee7b7;
+}
+.dl-status-pill.is-done:hover {
+    background-color: #d1fae5;
+    border-color: #10b981;
+}
+
+.dl-status-pill.is-pending {
+    background-color: #ffffff;
+    color: #64748b;
+    border: 1.5px solid #cbd5e1;
+}
+.dl-status-pill.is-pending:hover {
+    background-color: #f0fdf4;
+    color: #15803d;
+    border-color: #86efac;
+}
+
+/* Thẻ buổi học Kiểm tra (viền đỏ) & Tự học (viền xanh lá) */
+.portal-sched-item.is-exam {
+    background-color: #fff5f5;
+    border-color: #fecaca;
+    border-left-color: #dc2626 !important;
+}
+.portal-sched-item.is-exam .portal-sched-time {
+    color: #b91c1c;
+}
+
+.portal-sched-item.is-selfstudy {
+    background-color: #f0fdf4;
+    border-color: #bbf7d0;
+    border-left-color: #16a34a !important;
+}
+.portal-sched-item.is-selfstudy .portal-sched-time {
+    color: #15803d;
+}
+
+/* Nhãn nhỏ gắn ngay trên dòng buổi học đặc biệt */
+.utkb-type-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.utkb-type-tag.is-exam {
+    background-color: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #fca5a5;
+}
+.utkb-type-tag.is-selfstudy {
+    background-color: #dcfce7;
+    color: #16a34a;
+    border: 1px solid #86efac;
+}
+.utkb-type-tag.is-makeup {
+    background-color: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fcd34d;
+}
+
+/* Dark Mode */
+body.dark-mode .dl-status-pill.is-done {
+    background-color: #064e3b;
+    color: #6ee7b7;
+    border-color: #10b981;
+}
+body.dark-mode .dl-status-pill.is-pending {
+    background-color: #1e293b;
+    color: #cbd5e1;
+    border-color: #475569;
+}
+body.dark-mode .portal-sched-item.is-exam {
+    background-color: #2c1215 !important;
+    border-color: #7f1d1d !important;
+    border-left-color: #ef4444 !important;
+}
+body.dark-mode .portal-sched-item.is-selfstudy {
+    background-color: #06281e !important;
+    border-color: #14532d !important;
+    border-left-color: #22c55e !important;
+}
+/* Đường phân tách đậm giữa các môn học & tô màu cảnh báo theo từng hàng con */
+.portal-reg-table tbody tr.utkb-group-last-row td,
+.portal-reg-table tbody td.utkb-merged-cell {
+    border-bottom: 2px solid #94a3b8 !important;
+}
+
+.portal-reg-table tbody td.utkb-cell-conflict {
+    background-color: #fef08a !important;
+}
+
+.portal-reg-table tbody td.utkb-cell-campus {
+    background-color: #fee2e2 !important;
+}
+
+body.dark-mode .portal-reg-table tbody tr.utkb-group-last-row td,
+body.dark-mode .portal-reg-table tbody td.utkb-merged-cell {
+    border-bottom-color: #475569 !important;
+}
+
+body.dark-mode .portal-reg-table tbody td.utkb-cell-conflict {
+    background-color: #713f12 !important;
+}
+
+body.dark-mode .portal-reg-table tbody td.utkb-cell-campus {
+    background-color: #7f1d1d !important;
+}
