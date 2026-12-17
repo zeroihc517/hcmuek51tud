@@ -1,6 +1,6 @@
 // =========================================================================
 // TRANGWEB/modules/tkb_datlich.js — ĐẶT LỊCH HẸN & LỊCH HỌC NHÓM
-// (GIAO DIỆN 2 MÀN HÌNH GOM NHÓM CHỦ ĐỀ GIỐNG ĐỒNG BỘ HỌC PHẦN)
+// (MỖI BUỔI CHỌN TUẦN / NGÀY, ĐỊA ĐIỂM, LINK & MÀU RIÊNG GIỐNG THÊM LỊCH CÁ NHÂN)
 // =========================================================================
 
 window.groupStudyCache = [];
@@ -8,6 +8,17 @@ window.isLoadingGroupStudy = false;
 window.groupedGsTopics = {};
 window.currentGsTopicKey = "";
 window.currentGsTopicDisplayName = "";
+
+const GS_TIME_MAP = {
+    1:  { start: "06:30", end: "07:20" }, 2:  { start: "07:20", end: "08:10" },
+    3:  { start: "08:10", end: "09:00" }, 4:  { start: "09:10", end: "10:00" },
+    5:  { start: "10:00", end: "10:50" }, 6:  { start: "10:50", end: "11:40" },
+    7:  { start: "12:30", end: "13:20" }, 8:  { start: "13:20", end: "14:10" },
+    9:  { start: "14:10", end: "15:00" }, 10: { start: "15:10", end: "16:00" },
+    11: { start: "16:00", end: "16:50" }, 12: { start: "16:50", end: "17:40" },
+    13: { start: "17:40", end: "18:30" }, 14: { start: "18:30", end: "19:20" },
+    15: { start: "19:20", end: "20:10" }, 16: { start: "20:20", end: "21:10" }
+};
 
 function normalizeGsTopicKey(mon) {
     return String(mon || "").trim().replace(/\s+/g, " ").toLowerCase() || "khac";
@@ -17,7 +28,11 @@ function escapeGsAttr(str) {
     return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 }
 
-// Giữ alias phòng trường hợp chỗ khác gọi -> mở thẳng tab Đặt lịch hẹn
+function sanitizeGsPipe(str, isUrl = false) {
+    let val = String(str || "").trim();
+    return isUrl ? val.replace(/\|/g, "%7C") : val.replace(/\|/g, " - ");
+}
+
 window.openGroupStudyListModal = function() {
     if (!currentUser) { alert("Vui lòng đăng nhập để xem lịch hẹn!"); return; }
     if (typeof openSystemTkbModal === 'function') {
@@ -25,13 +40,11 @@ window.openGroupStudyListModal = function() {
     }
 };
 
-// Đóng khung form Thêm / Sửa lịch hẹn inline
 window.closeGroupStudyForm = function() {
-    $('#gsInlineFormCard').addClass('d-none');
+    $('#gsInlineFormCard').addClass('d-none').removeClass('is-editing');
     $('#gsId').val('');
 };
 
-// Đưa tab Đặt lịch hẹn về lại Màn hình 1
 window.resetGsScreenState = function() {
     window.currentGsTopicKey = "";
     window.currentGsTopicDisplayName = "";
@@ -47,195 +60,178 @@ window.backToGsScreen1 = function() {
     renderGroupStudyTable();
 };
 
-// Tính mốc thời gian bắt đầu / kết thúc của Năm học & Học kỳ
-function getGsSemesterBounds(selectedNH, selectedHK) {
-    if (typeof globalConfigHK === 'undefined' || !globalConfigHK.length) return null;
+// =========================================================================
+// 1. TÍNH MỐC TUẦN HỌC KỲ & PARSE NHIỀU BUỔI (TƯƠNG THÍCH DỮ LIỆU CŨ + MỚI)
+// =========================================================================
+function getGsSemesterWeeks(selectedNH, selectedHK) {
+    let config = (globalConfigHK || []).find(item => item[0] === selectedNH && item[1] === selectedHK);
+    if (!config) return null;
 
-    const calcSingleConfig = (config) => {
-        let sDate = parseDateString(config[2]);
-        let numAcademicWeeks = parseInt(config[3], 10);
-        let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
-        if (!sDate || !numAcademicWeeks) return null;
+    let sDate = parseDateString(config[2]);
+    let numAcademicWeeks = parseInt(config[3], 10);
+    let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
+    if (!sDate || !numAcademicWeeks) return null;
 
-        let startMon = getMondayOfDate(sDate);
-        startMon.setHours(0, 0, 0, 0);
+    let startMon = getMondayOfDate(sDate);
+    startMon.setHours(0, 0, 0, 0);
 
-        let acadWk = 1, calWk = 1;
-        while (acadWk <= numAcademicWeeks && calWk <= 52) {
-            if (!breakWeeks.includes(calWk)) acadWk++;
-            calWk++;
-        }
-        let endSun = new Date(startMon);
-        endSun.setDate(endSun.getDate() + ((calWk - 1) * 7) - 1);
-        endSun.setHours(23, 59, 59, 999);
+    let weeks = [];
+    let acadWk = 1, calWk = 1;
+    let fmtShort = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-        return { startTime: startMon.getTime(), endTime: endSun.getTime(), config: config };
-    };
+    while (acadWk <= numAcademicWeeks && calWk <= 52) {
+        let m = new Date(startMon);
+        m.setDate(m.getDate() + ((calWk - 1) * 7));
+        m.setHours(0, 0, 0, 0);
 
-    if (selectedNH && selectedHK) {
-        let conf = globalConfigHK.find(item => item[0] === selectedNH && item[1] === selectedHK);
-        return conf ? calcSingleConfig(conf) : null;
+        let s = new Date(m);
+        s.setDate(s.getDate() + 6);
+        s.setHours(23, 59, 59, 999);
+
+        let isBreak = breakWeeks.includes(calWk);
+        weeks.push({
+            mondayMs: m.getTime(),
+            sundayMs: s.getTime(),
+            isBreak: isBreak,
+            acadWk: isBreak ? null : acadWk,
+            calWk: calWk,
+            shortLabel: isBreak ? `Tuần Nghỉ` : `Tuần ${acadWk}`,
+            fullLabel: isBreak ? `Tuần Nghỉ Lễ` : `Tuần ${acadWk}`,
+            dateRangeShort: `${fmtShort(m)}-${fmtShort(s)}`
+        });
+
+        if (!isBreak) acadWk++;
+        calWk++;
     }
 
+    let startTime = weeks.length > 0 ? weeks[0].mondayMs : startMon.getTime();
+    let endTime = weeks.length > 0 ? weeks[weeks.length - 1].sundayMs : startMon.getTime();
+    return { weeks, startTime, endTime, config };
+}
+
+function getGsSemesterBounds(selectedNH, selectedHK) {
+    if (selectedNH && selectedHK) {
+        let info = getGsSemesterWeeks(selectedNH, selectedHK);
+        return info ? { startTime: info.startTime, endTime: info.endTime, config: info.config } : null;
+    }
     if (selectedNH && !selectedHK) {
-        let confs = globalConfigHK.filter(item => item[0] === selectedNH);
+        let confs = (globalConfigHK || []).filter(item => item[0] === selectedNH);
         let minStart = Infinity, maxEnd = -Infinity;
         confs.forEach(c => {
-            let b = calcSingleConfig(c);
-            if (b) {
-                if (b.startTime < minStart) minStart = b.startTime;
-                if (b.endTime > maxEnd) maxEnd = b.endTime;
+            let info = getGsSemesterWeeks(c[0], c[1]);
+            if (info) {
+                if (info.startTime < minStart) minStart = info.startTime;
+                if (info.endTime > maxEnd) maxEnd = info.endTime;
             }
         });
         return (minStart !== Infinity && maxEnd !== -Infinity) ? { startTime: minStart, endTime: maxEnd, config: null } : null;
     }
-
     return null;
 }
 
-// Tính ghi chú "Tuần mấy -> Tuần mấy" và khoảng ngày diễn ra
-function getGroupStudyWeekRangeInfo(item, selectedNH, selectedHK) {
-    let sDate = parseDateString(item.ngayBatDau);
-    let eDate = parseDateString(item.ngayKetThuc) || sDate;
-
-    let dateText = "";
-    if (item.ngayBatDau && item.ngayKetThuc && item.ngayBatDau !== item.ngayKetThuc) {
-        dateText = `${item.ngayBatDau} → ${item.ngayKetThuc}`;
-    } else if (item.ngayBatDau) {
-        dateText = item.ngayBatDau;
-    } else if (item.ngayKetThuc) {
-        dateText = item.ngayKetThuc;
-    }
-
-    let weekText = "";
-    if (sDate && eDate && typeof globalConfigHK !== 'undefined' && globalConfigHK.length > 0) {
-        let config = null;
-        if (selectedNH && selectedHK) {
-            config = globalConfigHK.find(c => c[0] === selectedNH && c[1] === selectedHK);
+// Tách toàn bộ các buổi của 1 lịch hẹn (mỗi buổi có tuần/ngày, cơ sở, phòng, link, màu riêng)
+function parseGroupStudySlots(item) {
+    const pickVal = (rawStr, idx, fallback = "") => {
+        let arr = String(rawStr || "").split('|');
+        if (arr.length > 1) {
+            return (arr[idx] !== undefined ? arr[idx] : fallback).trim();
         }
-        if (!config) {
-            config = globalConfigHK.find(c => {
-                let b = getGsSemesterBounds(c[0], c[1]);
-                return b && sDate.getTime() <= b.endTime && eDate.getTime() >= b.startTime;
-            });
-        }
-
-        if (config) {
-            let confStart = parseDateString(config[2]);
-            let numAcademicWeeks = parseInt(config[3], 10);
-            let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
-
-            if (confStart && numAcademicWeeks) {
-                let startMon = getMondayOfDate(confStart);
-                let acadWk = 1, calWk = 1;
-                let matchedWeeks = [];
-                let matchedBreak = false;
-
-                let slots = parseGroupStudySlots(item);
-                let thuList = slots.length > 0 ? [...new Set(slots.map(s => s.thu))] : [];
-                let exceptions = String(item.ngayNgoaiLe || "").split(',').map(d => d.trim()).filter(Boolean);
-
-                while (acadWk <= numAcademicWeeks && calWk <= 52) {
-                    let m = new Date(startMon);
-                    m.setDate(m.getDate() + ((calWk - 1) * 7));
-                    m.setHours(0, 0, 0, 0);
-                    let s = new Date(m);
-                    s.setDate(s.getDate() + 6);
-                    s.setHours(23, 59, 59, 999);
-
-                    let occursInWeek = false;
-                    if (thuList.length > 0) {
-                        occursInWeek = thuList.some(thu => {
-                            let d = new Date(m);
-                            d.setDate(d.getDate() + (thu - 2));
-                            return d >= sDate && d <= eDate && !exceptions.includes(formatDateDDMMYYYY(d));
-                        });
-                    } else {
-                        occursInWeek = (sDate <= s && eDate >= m);
-                    }
-
-                    if (breakWeeks.includes(calWk)) {
-                        if (occursInWeek) matchedBreak = true;
-                    } else {
-                        if (occursInWeek) matchedWeeks.push(acadWk);
-                        acadWk++;
-                    }
-                    calWk++;
-                }
-
-                if (matchedWeeks.length === 1) {
-                    weekText = `Tuần ${matchedWeeks[0]}`;
-                } else if (matchedWeeks.length > 1) {
-                    let firstW = matchedWeeks[0];
-                    let lastW = matchedWeeks[matchedWeeks.length - 1];
-                    let isContiguous = (lastW - firstW + 1) === matchedWeeks.length;
-                    if (isContiguous) {
-                        weekText = `Tuần ${firstW} → Tuần ${lastW}`;
-                    } else if (matchedWeeks.length <= 5) {
-                        weekText = `Tuần ${matchedWeeks.join(', ')}`;
-                    } else {
-                        weekText = `Tuần ${firstW} → Tuần ${lastW} (${matchedWeeks.length} tuần)`;
-                    }
-                } else if (matchedBreak) {
-                    weekText = "Tuần Nghỉ Lễ";
-                }
-            }
-        }
-    }
-
-    return {
-        weekText: weekText,
-        dateText: dateText,
-        exceptionText: String(item.ngayNgoaiLe || "").trim()
+        return (arr[0] !== undefined && arr[0].trim() !== "") ? arr[0].trim() : fallback;
     };
+
+    let thuArr = String(item.thu || "").split('|');
+    let slots = [];
+
+    for (let i = 0; i < thuArr.length; i++) {
+        let thu = parseInt(thuArr[i].trim(), 10);
+        if (isNaN(thu) || thu < 2 || thu > 8) continue;
+
+        let tietBd = parseInt(pickVal(item.tietBd, i, "1"), 10) || 1;
+        let soTiet = parseInt(pickVal(item.soTiet, i, "1"), 10) || 1;
+        let thoiGian = pickVal(item.thoiGian, i, "");
+        let hinhThuc = pickVal(item.hinhThuc, i, "");
+        let phong = pickVal(item.phong, i, "");
+        let link = pickVal(item.link, i, "");
+        let color = pickVal(item.color, i, "#fef9c3") || "#fef9c3";
+        let ngayBatDau = pickVal(item.ngayBatDau, i, "");
+        let ngayKetThuc = pickVal(item.ngayKetThuc, i, "") || ngayBatDau;
+        let ngayNgoaiLe = pickVal(item.ngayNgoaiLe, i, "");
+
+        slots.push({
+            thu, tietBd, soTiet, thoiGian,
+            hinhThuc, phong, link, color,
+            ngayBatDau, ngayKetThuc, ngayNgoaiLe
+        });
+    }
+    return slots;
 }
 
-// Dựng danh sách checkbox tuần theo Năm học & Học kỳ
-function buildGsWeeksCheckboxes(selectedNH, selectedHK, defaultCheckedNormal = true, idPrefix = 'gs_wk') {
-    let config = (globalConfigHK || []).find(item => item[0] === selectedNH && item[1] === selectedHK);
-    if (!config) {
-        $('#gsWeeksContainer').html('<div class="text-danger small w-100 fw-bold"><i class="fa-solid fa-triangle-exclamation"></i> Vui lòng chọn Năm học và Học kỳ cụ thể trước khi chọn theo tuần (hoặc chuyển sang nhập Ngày bắt đầu / Kết thúc).</div>');
-        $('#gsModeWeek').prop('disabled', true);
-        return null;
-    }
+// Tính nhãn "Tuần X → Tuần Y" cho 1 buổi hẹn cụ thể
+function getGsSlotWeekBadge(slot, selectedNH, selectedHK) {
+    let sDate = parseDateString(slot.ngayBatDau);
+    let eDate = parseDateString(slot.ngayKetThuc) || sDate;
+    if (!sDate || !eDate) return "";
 
-    $('#gsModeWeek').prop('disabled', false);
-    let sDate = parseDateString(config[2]);
-    let numAcademicWeeks = parseInt(config[3], 10);
-    let breakWeeks = (config[4] || "").split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
-    let weekHtml = '';
-
-    if (sDate && numAcademicWeeks) {
-        let startMon = getMondayOfDate(sDate);
-        let acadWk = 1, calWk = 1;
-        let format = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-        while (acadWk <= numAcademicWeeks && calWk <= 52) {
-            let m = new Date(startMon); m.setDate(m.getDate() + ((calWk - 1) * 7));
-            let s = new Date(m); s.setDate(s.getDate() + 6);
-            if (breakWeeks.includes(calWk)) {
-                weekHtml += `<div class="form-check border bg-light p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 240px; border-color: #fca5a5 !important;">
-                    <input class="form-check-input ms-1 gs-week-cb is-break" type="checkbox" value="${m.getTime()}" id="${idPrefix}_break_${calWk}" style="cursor: pointer; border-color: #ef4444;">
-                    <label class="form-check-label ms-2 fw-bold text-danger w-100" for="${idPrefix}_break_${calWk}" style="font-size: 13.5px; cursor: pointer;">
-                        Tuần Nghỉ Lễ <br><small class="text-danger fw-normal">(${format(m)} - ${format(s)})</small>
-                    </label>
-                </div>`;
-            } else {
-                weekHtml += `<div class="form-check border bg-white p-2 rounded shadow-sm d-flex align-items-center" style="width: calc(33.33% - 8px); min-width: 240px;">
-                    <input class="form-check-input ms-1 gs-week-cb is-normal border-secondary" type="checkbox" value="${m.getTime()}" id="${idPrefix}_${acadWk}" ${defaultCheckedNormal ? 'checked' : ''} style="cursor: pointer;">
-                    <label class="form-check-label ms-2 fw-bold text-dark w-100" for="${idPrefix}_${acadWk}" style="font-size: 13.5px; cursor: pointer;">
-                        Tuần ${acadWk} <br><small class="text-muted fw-normal">(${format(m)} - ${format(s)})</small>
-                    </label>
-                </div>`;
-                acadWk++;
+    let info = (selectedNH && selectedHK) ? getGsSemesterWeeks(selectedNH, selectedHK) : null;
+    if (!info && Array.isArray(globalConfigHK)) {
+        for (let conf of globalConfigHK) {
+            let testInfo = getGsSemesterWeeks(conf[0], conf[1]);
+            if (testInfo && sDate.getTime() <= testInfo.endTime && eDate.getTime() >= testInfo.startTime) {
+                info = testInfo;
+                break;
             }
-            calWk++;
         }
     }
-    $('#gsWeeksContainer').html(weekHtml);
-    return config;
+    if (!info) return "";
+
+    let exceptions = String(slot.ngayNgoaiLe || "").split(',').map(d => d.trim()).filter(Boolean);
+    let matchedWeeks = [];
+    let matchedBreak = false;
+
+    info.weeks.forEach(w => {
+        let d = new Date(w.mondayMs);
+        d.setDate(d.getDate() + (slot.thu - 2));
+        d.setHours(0, 0, 0, 0);
+        if (d >= sDate && d <= eDate && !exceptions.includes(formatDateDDMMYYYY(d))) {
+            if (w.isBreak) matchedBreak = true;
+            else matchedWeeks.push(w.acadWk);
+        }
+    });
+
+    if (matchedWeeks.length === 1) return `Tuần ${matchedWeeks[0]}`;
+    if (matchedWeeks.length > 1) {
+        let firstW = matchedWeeks[0], lastW = matchedWeeks[matchedWeeks.length - 1];
+        if ((lastW - firstW + 1) === matchedWeeks.length) return `Tuần ${firstW} → Tuần ${lastW}`;
+        if (matchedWeeks.length <= 5) return `Tuần ${matchedWeeks.join(', ')}`;
+        return `Tuần ${firstW} → Tuần ${lastW} (${matchedWeeks.length}t)`;
+    }
+    return matchedBreak ? "Tuần Nghỉ Lễ" : "";
 }
 
-// Lọc danh sách Đặt lịch hẹn theo bộ lọc của #systemTkbModal
+// Tính khoảng ngày tổng thể (sớm nhất → muộn nhất) của 1 lịch hẹn nhiều buổi
+function getGsOverallDateBounds(item) {
+    let slots = parseGroupStudySlots(item);
+    let minD = null, maxD = null, minStr = "", maxStr = "";
+
+    const consider = (bdStr, ktStr) => {
+        let sD = parseDateString(bdStr);
+        let eD = parseDateString(ktStr) || sD;
+        if (sD && (!minD || sD < minD)) { minD = sD; minStr = bdStr; }
+        if (eD && (!maxD || eD > maxD)) { maxD = eD; maxStr = ktStr || bdStr; }
+    };
+
+    if (slots.length > 0) {
+        slots.forEach(s => consider(s.ngayBatDau, s.ngayKetThuc));
+    } else {
+        consider(item.ngayBatDau, item.ngayKetThuc);
+    }
+
+    return { minD, maxD, minStr, maxStr };
+}
+
+// =========================================================================
+// 2. LỌC & TẢI DANH SÁCH ĐẶT LỊCH HẸN
+// =========================================================================
 window.getFilteredGroupStudyList = function() {
     let selectedNH = $('#sysNamHocFilter').val() || "";
     let selectedHK = $('#sysHocKyFilter').val() || "";
@@ -244,19 +240,32 @@ window.getFilteredGroupStudyList = function() {
     let bounds = getGsSemesterBounds(selectedNH, selectedHK);
 
     return (window.groupStudyCache || []).filter(item => {
+        let slots = parseGroupStudySlots(item);
+
         if (bounds) {
-            let sDate = parseDateString(item.ngayBatDau);
-            let eDate = parseDateString(item.ngayKetThuc);
-            let sTime = sDate ? sDate.getTime() : 0;
-            let eTime = eDate ? eDate.getTime() : sTime;
-            if (sDate || eDate) {
-                if (!(sTime <= bounds.endTime && eTime >= bounds.startTime)) return false;
-            }
+            let hasAnyDatedSlot = false;
+            let matchesAnySlot = false;
+
+            slots.forEach(s => {
+                let sD = parseDateString(s.ngayBatDau);
+                let eD = parseDateString(s.ngayKetThuc) || sD;
+                if (sD || eD) {
+                    hasAnyDatedSlot = true;
+                    let sT = sD ? sD.getTime() : 0;
+                    let eT = eD ? eD.getTime() : sT;
+                    if (sT <= bounds.endTime && eT >= bounds.startTime) {
+                        matchesAnySlot = true;
+                    }
+                }
+            });
+
+            if (hasAnyDatedSlot && !matchesAnySlot) return false;
         }
 
         if (keyword !== "") {
+            let slotTexts = slots.map(s => `${s.phong} ${s.hinhThuc}`).join(' ');
             let haystack = [
-                item.mon, item.note, item.creatorName, item.phong, item.hinhThuc, item.gv
+                item.mon, item.note, item.creatorName, item.gv, slotTexts
             ].join(' ').toLowerCase();
             if (!haystack.includes(keyword)) return false;
         }
@@ -265,7 +274,6 @@ window.getFilteredGroupStudyList = function() {
     });
 };
 
-// Đếm số lượng chủ đề (nhóm nội dung) để hiện trên badge Radio
 window.updateGroupStudyBadgeCount = function() {
     let list = getFilteredGroupStudyList();
     let topicSet = new Set(list.map(item => normalizeGsTopicKey(item.mon)));
@@ -306,97 +314,466 @@ window.loadGroupStudyList = function(silentIfOtherTab = false) {
     });
 };
 
-function toggleGsTimeMode() {
-    let isWeek = $('#gsModeWeek').is(':checked');
-    $('#lblGsModeWeek').toggleClass('active', isWeek);
-    $('#lblGsModeDate').toggleClass('active', !isWeek);
-
-    if (isWeek) {
-        $('#gsDateArea').addClass('d-none');
-        $('#gsWeekArea').removeClass('d-none');
-    } else {
-        updateDateInputsFromWeeks('gs');
-        $('#gsDateArea').removeClass('d-none');
-        $('#gsWeekArea').addClass('d-none');
+// =========================================================================
+// 3. QUẢN LÝ THẺ TỪNG BUỔI HẸN TRONG FORM (CHUẨN GIỐNG THÊM LỊCH CÁ NHÂN)
+// =========================================================================
+function buildGsSlotWeekChipsHtml(slotId, selectedNH, selectedHK, defaultCheckedNormal = true) {
+    let info = getGsSemesterWeeks(selectedNH, selectedHK);
+    if (!info || info.weeks.length === 0) {
+        return {
+            hasConfig: false,
+            html: `<div class="text-danger small fw-semibold"><i class="fa-solid fa-triangle-exclamation me-1"></i>Vui lòng chọn <b>Năm học</b> và <b>Học kỳ</b> ở thanh phía trên để hiện danh sách tuần (hoặc chuyển sang nhập <b>Theo Ngày BĐ / KT</b>).</div>`
+        };
     }
+
+    let html = info.weeks.map(w => {
+        let checked = !w.isBreak && defaultCheckedNormal;
+        return `
+        <label class="utkb-week-chip ${w.isBreak ? 'is-break' : 'is-normal'} ${checked ? 'is-checked' : ''}" title="${w.fullLabel} (${w.dateRangeShort})">
+            <input type="checkbox" class="gs-slot-week-cb ${w.isBreak ? 'is-break' : 'is-normal'}"
+                   value="${w.mondayMs}"
+                   ${checked ? 'checked' : ''}
+                   onchange="onToggleGsSlotWeekChip(this, '${slotId}')">
+            <span>${w.shortLabel}</span>
+            <small>${w.dateRangeShort}</small>
+        </label>`;
+    }).join('');
+
+    return { hasConfig: true, html: `<div class="utkb-week-grid">${html}</div>`, info };
 }
 
-function toggleAllGsWeeks() {
-    let normalWeeks = $('.gs-week-cb.is-normal');
-    let allChecked = normalWeeks.filter(':checked').length === normalWeeks.length;
-    normalWeeks.prop('checked', !allChecked);
-}
-
-// Tách chuỗi nhiều buổi (ngăn cách bằng "|") thành mảng object
-function parseGroupStudySlots(item) {
-    let thuArr = String(item.thu || "").split('|');
-    let tietArr = String(item.tietBd || "").split('|');
-    let soTietArr = String(item.soTiet || "").split('|');
-    let gioArr = String(item.thoiGian || "").split('|');
-    let slots = [];
-
-    for (let i = 0; i < thuArr.length; i++) {
-        let thu = parseInt(thuArr[i].trim(), 10);
-        if (isNaN(thu) || thu < 2 || thu > 8) continue;
-        let tietBd = parseInt((tietArr[i] !== undefined ? tietArr[i] : tietArr[0] || "1").trim(), 10) || 1;
-        let soTiet = parseInt((soTietArr[i] !== undefined ? soTietArr[i] : soTietArr[0] || "1").trim(), 10) || 1;
-        let thoiGian = (gioArr[i] !== undefined ? gioArr[i] : gioArr[0] || "").trim();
-        slots.push({ thu, tietBd, soTiet, thoiGian });
-    }
-    return slots;
-}
-
-// Thêm 1 dòng buổi hẹn mới
-window.addGsTimeSlot = function(slotData = null) {
-    let slotId = 'gs_slot_' + Math.random().toString(36).substr(2, 9);
-    let thuVal = slotData ? slotData.thu : '';
-    let tietVal = slotData ? slotData.tietBd : '';
-    let soTietVal = slotData ? slotData.soTiet : 3;
-    let gioVal = slotData ? (slotData.thoiGian || '') : '';
-
-    let html = `
-    <div class="row g-2 align-items-end gs-time-slot mt-2 border-top pt-2" id="${slotId}">
-        <div class="col-md-3">
-            <input type="text" class="form-control fw-bold gs-slot-thu" placeholder="VD: 2, 4" value="${thuVal}">
-        </div>
-        <div class="col-md-2">
-            <input type="number" class="form-control fw-bold gs-slot-tiet" min="1" max="16" placeholder="Tiết BĐ" value="${tietVal}">
-        </div>
-        <div class="col-md-2">
-            <input type="number" class="form-control fw-bold gs-slot-sotiet" min="1" max="6" value="${soTietVal}" placeholder="Số tiết">
-        </div>
-        <div class="col-md-3">
-            <input type="text" class="form-control gs-slot-thoigian" placeholder="Giờ học" value="${gioVal}">
-        </div>
-        <div class="col-md-2 text-end">
-            <button type="button" class="btn-portal-pill btn-cancel w-100" onclick="$('#${slotId}').remove()">
-                <i class="fa-solid fa-xmark text-danger"></i> Xóa buổi
-            </button>
-        </div>
-    </div>`;
-    $('#gsTimeSlotsContainer').append(html);
+window.pickGsSlotPresetColor = function(slotId, hexColor) {
+    let card = $('#' + slotId);
+    if (!card.length) return;
+    card.find('.gs-slot-color').val(hexColor).attr('data-custom', '1');
+    card.find('.gs-slot-color-btn').css('box-shadow', 'none');
+    card.find(`.gs-slot-color-btn[data-color="${hexColor.toLowerCase()}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
 };
 
-// Tự động điền giờ cho tất cả các buổi hẹn
-window.autoFillGsThoiGian = function() {
-    const timeMapping = {
-        1:  { start: "06:30", end: "07:20" }, 2:  { start: "07:20", end: "08:10" },
-        3:  { start: "08:10", end: "09:00" }, 4:  { start: "09:10", end: "10:00" },
-        5:  { start: "10:00", end: "10:50" }, 6:  { start: "10:50", end: "11:40" },
-        7:  { start: "12:30", end: "13:20" }, 8:  { start: "13:20", end: "14:10" },
-        9:  { start: "14:10", end: "15:00" }, 10: { start: "15:10", end: "16:00" },
-        11: { start: "16:00", end: "16:50" }, 12: { start: "16:50", end: "17:40" },
-        13: { start: "17:40", end: "18:30" }, 14: { start: "18:30", end: "19:20" },
-        15: { start: "19:20", end: "20:10" }, 16: { start: "20:20", end: "21:10" }
+window.addGsSessionCard = function(data = null, isFromEdit = false) {
+    let slotId = 'gs_slot_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+    let thuVal = data && data.thu !== undefined ? data.thu : '';
+    let tietVal = data && data.tietBd !== undefined ? data.tietBd : '';
+    let soTietVal = data && data.soTiet !== undefined ? data.soTiet : 3;
+    let gioVal = data && data.thoiGian !== undefined ? data.thoiGian : '';
+    let htVal = data && data.hinhThuc !== undefined ? data.hinhThuc : '';
+    let phongVal = data && data.phong !== undefined ? data.phong : '';
+    let linkVal = data && data.link !== undefined ? data.link : '';
+    let colorVal = (data && data.color ? data.color : '#fef9c3').toLowerCase();
+
+    let selectedNH = $('#sysNamHocFilter').val() || $('#namHocSelect').val();
+    let selectedHK = $('#sysHocKyFilter').val() || $('#hocKySelect').val();
+
+    let chipRes = buildGsSlotWeekChipsHtml(slotId, selectedNH, selectedHK, !isFromEdit);
+    let initialMode = chipRes.hasConfig ? 'week' : 'date';
+
+    const presetColors = [
+        { hex: '#e0f2fe', title: 'An Dương Vương (ADV)' },
+        { hex: '#e6f9ef', title: 'Lê Văn Sỹ (LVS)' },
+        { hex: '#fff3e0', title: 'Lạc Long Quân (LLQ)' },
+        { hex: '#fff5fb', title: 'Phân hiệu Long An (PHLA)' },
+        { hex: '#fef9c3', title: 'NTD Phú Thọ / CV Lê Thị Riêng / Lịch cá nhân' },
+        { hex: '#f3e8ff', title: 'Học / Họp Online' }
+    ];
+    let presetBtnsHtml = presetColors.map(p => {
+        let ring = colorVal === p.hex ? 'box-shadow: 0 0 0 2px #0f4c81;' : '';
+        return `<button type="button" class="btn btn-sm p-0 border gs-slot-color-btn" data-color="${p.hex}" title="${p.title}" style="width: 20px; height: 20px; border-radius: 50%; background: ${p.hex}; ${ring}" onclick="pickGsSlotPresetColor('${slotId}', '${p.hex}')"></button>`;
+    }).join('');
+
+    let html = `
+    <div class="utkb-session-card gs-session-card" id="${slotId}">
+        <div class="utkb-session-header">
+            <div class="utkb-session-title">
+                <i class="fa-regular fa-calendar-check"></i>
+                <span class="gs-session-index-label">Buổi #1</span>
+                <span class="badge bg-white text-secondary border gs-slot-summary-badge" style="font-size: 11.5px; font-weight: 600;">Chưa chọn tuần</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                <button type="button" class="btn-portal-pill" style="padding: 2px 10px; font-size: 12px;" onclick="duplicateGsSessionCard('${slotId}')" title="Nhân bản buổi hẹn này">
+                    <i class="fa-regular fa-copy text-primary"></i> Nhân bản
+                </button>
+                <button type="button" class="btn-portal-pill btn-cancel" style="padding: 2px 10px; font-size: 12px;" onclick="removeGsSessionCard('${slotId}')" title="Xóa buổi hẹn này">
+                    <i class="fa-solid fa-trash text-danger"></i> Xóa buổi
+                </button>
+            </div>
+        </div>
+
+        <div class="utkb-session-body">
+            <!-- HÀNG 1: THỨ, TIẾT, GIỜ, CƠ SỞ, PHÒNG -->
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="gs-portal-label">Thứ (2-8, 8=CN) <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control form-control-sm fw-bold gs-slot-thu" placeholder="VD: 2, 4" value="${thuVal}" oninput="updateGsSlotWeekSummary('${slotId}')">
+                </div>
+                <div class="col-6 col-md-1">
+                    <label class="gs-portal-label">Tiết BĐ <span class="text-danger">*</span></label>
+                    <input type="number" class="form-control form-control-sm fw-bold gs-slot-tiet" min="1" max="16" value="${tietVal}">
+                </div>
+                <div class="col-6 col-md-1">
+                    <label class="gs-portal-label">Số tiết <span class="text-danger">*</span></label>
+                    <input type="number" class="form-control form-control-sm fw-bold gs-slot-sotiet" min="1" max="6" value="${soTietVal}">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="gs-portal-label">Giờ học</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control gs-slot-thoigian" placeholder="VD: 14:10-16:50" value="${escapeGsAttr(gioVal)}">
+                        <button type="button" class="btn btn-outline-primary" onclick="autoFillGsSlotTime('${slotId}')" title="Tự điền giờ theo tiết">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="gs-portal-label">Cơ sở / Hình thức</label>
+                    <input type="text" class="form-control form-control-sm gs-slot-hinhthuc" placeholder="VD: ADV, LVS, Họp online..." value="${escapeGsAttr(htVal)}">
+                </div>
+                <div class="col-md-2">
+                    <label class="gs-portal-label">Phòng / Nền tảng</label>
+                    <input type="text" class="form-control form-control-sm gs-slot-phong" placeholder="VD: B.112 / MS TEAMS" value="${escapeGsAttr(phongVal)}">
+                </div>
+            </div>
+
+            <!-- HÀNG 2: LINK RIÊNG CỦA BUỔI NÀY + MÀU NỀN RIÊNG -->
+            <div class="row g-2 align-items-end mt-1">
+                <div class="col-md-8">
+                    <label class="gs-portal-label">Link buổi hẹn / Địa điểm (URL) <small class="fw-normal text-muted">(Ẩn khỏi bảng danh sách, chỉ hiện trên TKB sau khi ĐK)</small></label>
+                    <input type="text" class="form-control form-control-sm gs-slot-link" placeholder="https://meet.google.com/... hoặc link MS Teams / Zoom riêng cho buổi này" value="${escapeGsAttr(linkVal)}">
+                </div>
+                <div class="col-md-4">
+                    <label class="gs-portal-label">Màu nền TKB của buổi này</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="color" class="form-control form-control-color form-control-sm p-1 gs-slot-color" data-custom="${isFromEdit ? '1' : '0'}" style="width: 42px; height: 31px; flex-shrink: 0;" value="${colorVal}">
+                        <div class="d-flex flex-wrap gap-1">${presetBtnsHtml}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HÀNG 3: PHẠM VI TUẦN / NGÀY RIÊNG CHO BUỔI NÀY -->
+            <div class="utkb-slot-scope-box">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div class="utkb-scope-pills">
+                        <button type="button" class="utkb-scope-pill ${initialMode === 'week' ? 'active' : ''}" data-mode="week" onclick="setGsSlotTimeMode('${slotId}', 'week')">
+                            <i class="fa-solid fa-calendar-week me-1"></i>Chọn theo Tuần
+                        </button>
+                        <button type="button" class="utkb-scope-pill ${initialMode === 'date' ? 'active' : ''}" data-mode="date" onclick="setGsSlotTimeMode('${slotId}', 'date')">
+                            <i class="fa-regular fa-calendar-days me-1"></i>Theo Ngày BĐ / KT
+                        </button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 gs-slot-week-quick-btns ${initialMode === 'week' ? '' : 'd-none'}">
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" style="font-size: 11.5px; border-radius: 50px;" onclick="selectGsSlotWeeksQuick('${slotId}', 'all')">Tất cả</button>
+                        <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-bold" style="font-size: 11.5px; border-radius: 50px;" onclick="selectGsSlotWeeksQuick('${slotId}', 'current')">Tuần đang xem</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" style="font-size: 11.5px; border-radius: 50px;" onclick="selectGsSlotWeeksQuick('${slotId}', 'none')">Bỏ chọn hết</button>
+                    </div>
+                </div>
+
+                <!-- VÙNG CHỌN TUẦN CỦA RIÊNG BUỔI NÀY -->
+                <div class="gs-slot-week-area ${initialMode === 'week' ? '' : 'd-none'}">
+                    <div class="gs-slot-weeks-container">${chipRes.html}</div>
+                </div>
+
+                <!-- VÙNG NHẬP NGÀY CỦA RIÊNG BUỔI NÀY -->
+                <div class="gs-slot-date-area row g-2 ${initialMode === 'date' ? '' : 'd-none'}">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold mb-1 text-muted">Ngày bắt đầu (DD/MM/YYYY)</label>
+                        <input type="text" class="form-control form-control-sm gs-slot-ngaybd" placeholder="VD: 07/09/2026" value="${escapeGsAttr(data ? data.ngayBatDau : '')}" oninput="updateGsSlotWeekSummary('${slotId}')">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold mb-1 text-muted">Ngày kết thúc (DD/MM/YYYY)</label>
+                        <input type="text" class="form-control form-control-sm gs-slot-ngaykt" placeholder="VD: 15/12/2026" value="${escapeGsAttr(data ? data.ngayKetThuc : '')}" oninput="updateGsSlotWeekSummary('${slotId}')">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold mb-1 text-danger">Ngày ngoại lệ / Nghỉ</label>
+                        <input type="text" class="form-control form-control-sm gs-slot-ngoaile" placeholder="VD: 15/10/2026" value="${escapeGsAttr(data ? data.ngayNgoaiLe : '')}" oninput="updateGsSlotWeekSummary('${slotId}')">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    $('#gsSessionsContainer').append(html);
+
+    if (isFromEdit && data && (data.ngayBatDau || data.ngayKetThuc)) {
+        syncGsWeekChipsFromDates(slotId, data.thu, data.ngayBatDau, data.ngayKetThuc, data.ngayNgoaiLe);
+    }
+
+    updateGsSlotWeekSummary(slotId);
+    renumberGsSessionCards();
+};
+
+function syncGsWeekChipsFromDates(slotId, thuRaw, ngayBD, ngayKT, ngayNgoaiLe) {
+    let card = $('#' + slotId);
+    let sDate = parseDateString(ngayBD);
+    let eDate = parseDateString(ngayKT) || sDate;
+    let cbs = card.find('.gs-slot-week-cb');
+
+    if (!sDate || !eDate || cbs.length === 0) {
+        setGsSlotTimeMode(slotId, 'date', false);
+        return;
+    }
+
+    let thuArr = String(thuRaw || '').split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
+    if (thuArr.length === 0) thuArr = [2];
+    let exceptions = String(ngayNgoaiLe || '').split(',').map(d => d.trim()).filter(Boolean);
+
+    let matchedCount = 0;
+    cbs.each(function() {
+        let weekMs = parseInt($(this).val(), 10);
+        let isMatch = thuArr.some(thu => {
+            let d = new Date(weekMs);
+            d.setDate(d.getDate() + (thu - 2));
+            d.setHours(0, 0, 0, 0);
+            return d >= sDate && d <= eDate && !exceptions.includes(formatDateDDMMYYYY(d));
+        });
+        $(this).prop('checked', isMatch);
+        $(this).closest('.utkb-week-chip').toggleClass('is-checked', isMatch);
+        if (isMatch) matchedCount++;
+    });
+
+    setGsSlotTimeMode(slotId, matchedCount > 0 ? 'week' : 'date', false);
+}
+
+function calcDatesFromGsSlotWeeks(card, thuList) {
+    let checkedMs = [];
+    card.find('.gs-slot-week-cb:checked').each(function() {
+        checkedMs.push(parseInt($(this).val(), 10));
+    });
+    if (checkedMs.length === 0) return null;
+
+    checkedMs.sort((a, b) => a - b);
+    let daysToUse = (thuList && thuList.length > 0) ? thuList : [2];
+
+    let selectedDates = [];
+    checkedMs.forEach(wMs => {
+        daysToUse.forEach(thu => {
+            let d = new Date(wMs);
+            d.setDate(d.getDate() + (thu - 2));
+            d.setHours(0, 0, 0, 0);
+            selectedDates.push(d);
+        });
+    });
+
+    selectedDates.sort((a, b) => a.getTime() - b.getTime());
+    let firstD = selectedDates[0];
+    let lastD = selectedDates[selectedDates.length - 1];
+    let selectedStrs = new Set(selectedDates.map(d => formatDateDDMMYYYY(d)));
+
+    let exceptions = [];
+    let curWeek = new Date(checkedMs[0]);
+    let lastWeek = new Date(checkedMs[checkedMs.length - 1]);
+    while (curWeek <= lastWeek) {
+        daysToUse.forEach(thu => {
+            let d = new Date(curWeek);
+            d.setDate(d.getDate() + (thu - 2));
+            d.setHours(0, 0, 0, 0);
+            let dStr = formatDateDDMMYYYY(d);
+            if (d >= firstD && d <= lastD && !selectedStrs.has(dStr) && !exceptions.includes(dStr)) {
+                exceptions.push(dStr);
+            }
+        });
+        curWeek.setDate(curWeek.getDate() + 7);
+    }
+
+    return {
+        ngayBatDau: formatDateDDMMYYYY(firstD),
+        ngayKetThuc: formatDateDDMMYYYY(lastD),
+        ngayNgoaiLe: exceptions.join(', '),
+        weekCount: checkedMs.length
     };
+}
+
+window.setGsSlotTimeMode = function(slotId, mode, syncValues = true) {
+    let card = $('#' + slotId);
+    if (!card.length) return;
+
+    let currentMode = card.find('.utkb-scope-pill.active').attr('data-mode') || 'week';
+    if (syncValues && mode === 'date' && currentMode === 'week') {
+        let thuArr = String(card.find('.gs-slot-thu').val() || '').split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
+        let calc = calcDatesFromGsSlotWeeks(card, thuArr);
+        if (calc) {
+            card.find('.gs-slot-ngaybd').val(calc.ngayBatDau);
+            card.find('.gs-slot-ngaykt').val(calc.ngayKetThuc);
+            card.find('.gs-slot-ngoaile').val(calc.ngayNgoaiLe);
+        }
+    } else if (syncValues && mode === 'week' && currentMode === 'date') {
+        let bd = card.find('.gs-slot-ngaybd').val().trim();
+        let kt = card.find('.gs-slot-ngaykt').val().trim();
+        if (bd || kt) {
+            syncGsWeekChipsFromDates(slotId, card.find('.gs-slot-thu').val(), bd, kt, card.find('.gs-slot-ngoaile').val());
+            updateGsSlotWeekSummary(slotId);
+            return;
+        }
+    }
+
+    card.find('.utkb-scope-pill').removeClass('active');
+    card.find(`.utkb-scope-pill[data-mode="${mode}"]`).addClass('active');
+
+    if (mode === 'week') {
+        card.find('.gs-slot-week-area, .gs-slot-week-quick-btns').removeClass('d-none');
+        card.find('.gs-slot-date-area').addClass('d-none');
+    } else {
+        card.find('.gs-slot-week-area, .gs-slot-week-quick-btns').addClass('d-none');
+        card.find('.gs-slot-date-area').removeClass('d-none');
+    }
+    updateGsSlotWeekSummary(slotId);
+};
+
+window.onToggleGsSlotWeekChip = function(cbEl, slotId) {
+    $(cbEl).closest('.utkb-week-chip').toggleClass('is-checked', $(cbEl).is(':checked'));
+    updateGsSlotWeekSummary(slotId);
+};
+
+window.selectGsSlotWeeksQuick = function(slotId, quickMode) {
+    let card = $('#' + slotId);
+    if (quickMode === 'all') {
+        card.find('.gs-slot-week-cb.is-normal').prop('checked', true).closest('.utkb-week-chip').addClass('is-checked');
+        card.find('.gs-slot-week-cb.is-break').prop('checked', false).closest('.utkb-week-chip').removeClass('is-checked');
+    } else if (quickMode === 'none') {
+        card.find('.gs-slot-week-cb').prop('checked', false).closest('.utkb-week-chip').removeClass('is-checked');
+    } else if (quickMode === 'current') {
+        let curWeekMs = $('#weekSelect').val() || (typeof currentSelectedMonday !== 'undefined' ? String(currentSelectedMonday.getTime()) : '');
+        card.find('.gs-slot-week-cb').prop('checked', false).closest('.utkb-week-chip').removeClass('is-checked');
+        if (curWeekMs) {
+            card.find(`.gs-slot-week-cb[value="${curWeekMs}"]`).prop('checked', true).closest('.utkb-week-chip').addClass('is-checked');
+        }
+    }
+    updateGsSlotWeekSummary(slotId);
+};
+
+window.updateGsSlotWeekSummary = function(slotId) {
+    let card = $('#' + slotId);
+    if (!card.length) return;
+    let mode = card.find('.utkb-scope-pill.active').attr('data-mode') || 'week';
+    let badge = card.find('.gs-slot-summary-badge');
+
+    if (mode === 'week') {
+        let thuArr = String(card.find('.gs-slot-thu').val() || '').split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
+        let calc = calcDatesFromGsSlotWeeks(card, thuArr);
+        if (!calc) {
+            badge.text('Chưa chọn tuần').removeClass('text-primary').addClass('text-danger');
+        } else {
+            let txt = calc.ngayBatDau === calc.ngayKetThuc
+                ? `${calc.weekCount} tuần (${calc.ngayBatDau})`
+                : `${calc.weekCount} tuần (${calc.ngayBatDau} → ${calc.ngayKetThuc})`;
+            badge.text(txt).removeClass('text-danger').addClass('text-primary');
+        }
+    } else {
+        let bd = card.find('.gs-slot-ngaybd').val().trim();
+        let kt = card.find('.gs-slot-ngaykt').val().trim();
+        if (!bd && !kt) {
+            badge.text('Chưa nhập ngày').removeClass('text-primary').addClass('text-danger');
+        } else {
+            let txt = (bd && kt && bd !== kt) ? `${bd} → ${kt}` : (bd || kt);
+            badge.text(`Theo ngày: ${txt}`).removeClass('text-danger').addClass('text-primary');
+        }
+    }
+};
+
+function refreshAllGsSessionWeekGrids() {
+    let selectedNH = $('#sysNamHocFilter').val();
+    let selectedHK = $('#sysHocKyFilter').val();
+    let isEdit = ($('#gsId').val() || '').trim() !== '';
+
+    $('#gsSessionsContainer .gs-session-card').each(function() {
+        let card = $(this);
+        let slotId = card.attr('id');
+        let mode = card.find('.utkb-scope-pill.active').attr('data-mode') || 'week';
+
+        let savedBD = card.find('.gs-slot-ngaybd').val().trim();
+        let savedKT = card.find('.gs-slot-ngaykt').val().trim();
+        let savedNL = card.find('.gs-slot-ngoaile').val().trim();
+        if (mode === 'week') {
+            let thuArr = String(card.find('.gs-slot-thu').val() || '').split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
+            let calc = calcDatesFromGsSlotWeeks(card, thuArr);
+            if (calc) {
+                savedBD = calc.ngayBatDau;
+                savedKT = calc.ngayKetThuc;
+                savedNL = calc.ngayNgoaiLe;
+            }
+        }
+
+        let chipRes = buildGsSlotWeekChipsHtml(slotId, selectedNH, selectedHK, !isEdit && !savedBD);
+        card.find('.gs-slot-weeks-container').html(chipRes.html);
+
+        if (savedBD || savedKT) {
+            syncGsWeekChipsFromDates(slotId, card.find('.gs-slot-thu').val(), savedBD, savedKT, savedNL);
+        } else {
+            setGsSlotTimeMode(slotId, chipRes.hasConfig ? 'week' : 'date', false);
+        }
+        updateGsSlotWeekSummary(slotId);
+    });
+}
+
+window.duplicateGsSessionCard = function(slotId) {
+    let card = $('#' + slotId);
+    if (!card.length) return;
+    let mode = card.find('.utkb-scope-pill.active').attr('data-mode') || 'week';
+    let thuRaw = card.find('.gs-slot-thu').val().trim();
+    let thuArr = thuRaw.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
+
+    let bd = card.find('.gs-slot-ngaybd').val().trim();
+    let kt = card.find('.gs-slot-ngaykt').val().trim();
+    let nl = card.find('.gs-slot-ngoaile').val().trim();
+    if (mode === 'week') {
+        let calc = calcDatesFromGsSlotWeeks(card, thuArr);
+        if (calc) { bd = calc.ngayBatDau; kt = calc.ngayKetThuc; nl = calc.ngayNgoaiLe; }
+    }
+
+    addGsSessionCard({
+        thu: thuRaw,
+        tietBd: card.find('.gs-slot-tiet').val(),
+        soTiet: card.find('.gs-slot-sotiet').val(),
+        thoiGian: card.find('.gs-slot-thoigian').val().trim(),
+        hinhThuc: card.find('.gs-slot-hinhthuc').val().trim(),
+        phong: card.find('.gs-slot-phong').val().trim(),
+        link: card.find('.gs-slot-link').val().trim(),
+        color: card.find('.gs-slot-color').val(),
+        ngayBatDau: bd,
+        ngayKetThuc: kt,
+        ngayNgoaiLe: nl
+    }, true);
+};
+
+window.removeGsSessionCard = function(slotId) {
+    let cards = $('#gsSessionsContainer .gs-session-card');
+    if (cards.length <= 1) {
+        alert("Lịch hẹn cần có ít nhất 1 buổi hẹn!");
+        return;
+    }
+    $('#' + slotId).remove();
+    renumberGsSessionCards();
+};
+
+function renumberGsSessionCards() {
+    let cards = $('#gsSessionsContainer .gs-session-card');
+    cards.each(function(idx) {
+        $(this).find('.gs-session-index-label').text(`Buổi #${idx + 1}`);
+    });
+    $('#gsSessionCountText').text(`Tổng: ${cards.length} buổi hẹn`);
+}
+
+window.autoFillGsSlotTime = function(slotId) {
+    let card = $('#' + slotId);
+    let tietBd = parseInt(card.find('.gs-slot-tiet').val(), 10);
+    let soTiet = parseInt(card.find('.gs-slot-sotiet').val(), 10);
+    if (!isNaN(tietBd) && !isNaN(soTiet) && tietBd >= 1 && soTiet >= 1) {
+        let tietKt = tietBd + soTiet - 1;
+        if (GS_TIME_MAP[tietBd] && GS_TIME_MAP[tietKt]) {
+            card.find('.gs-slot-thoigian').val(`${GS_TIME_MAP[tietBd].start}-${GS_TIME_MAP[tietKt].end}`);
+            return true;
+        }
+    }
+    alert("Vui lòng nhập 'Tiết BĐ' và 'Số tiết' hợp lệ trước khi tự điền giờ!");
+    return false;
+};
+
+window.autoFillGsThoiGian = function() {
     let filledCount = 0;
-    $('.gs-time-slot').each(function() {
+    $('#gsSessionsContainer .gs-session-card').each(function() {
         let tietBd = parseInt($(this).find('.gs-slot-tiet').val(), 10);
         let soTiet = parseInt($(this).find('.gs-slot-sotiet').val(), 10);
         if (!isNaN(tietBd) && !isNaN(soTiet) && tietBd >= 1 && soTiet >= 1) {
             let tietKt = tietBd + soTiet - 1;
-            if (timeMapping[tietBd] && timeMapping[tietKt]) {
-                $(this).find('.gs-slot-thoigian').val(`${timeMapping[tietBd].start}-${timeMapping[tietKt].end}`);
+            if (GS_TIME_MAP[tietBd] && GS_TIME_MAP[tietKt]) {
+                $(this).find('.gs-slot-thoigian').val(`${GS_TIME_MAP[tietBd].start}-${GS_TIME_MAP[tietKt].end}`);
                 filledCount++;
             }
         }
@@ -405,7 +782,9 @@ window.autoFillGsThoiGian = function() {
     else alert("Vui lòng nhập 'Tiết BĐ' và 'Số tiết' trước khi tự điền giờ!");
 };
 
-// RENDER MÀN HÌNH 1 (GOM NHÓM THEO NỘI DUNG) & TỰ ĐỒNG BỘ MÀN HÌNH 2 NẾU ĐANG MỞ
+// =========================================================================
+// 4. RENDER MÀN HÌNH 1 (GOM CHỦ ĐỀ) & MÀN HÌNH 2 (CHI TIẾT TỪNG BUỔI)
+// =========================================================================
 function renderGroupStudyTable() {
     let tbody = $('#sysGroupStudyListBody');
     if (window.isLoadingGroupStudy) {
@@ -422,7 +801,6 @@ function renderGroupStudyTable() {
 
     let filteredData = getFilteredGroupStudyList();
 
-    // Gom nhóm tất cả các lịch hẹn cùng nội dung/chủ đề
     window.groupedGsTopics = {};
     filteredData.forEach(item => {
         let key = normalizeGsTopicKey(item.mon);
@@ -493,7 +871,6 @@ function renderGroupStudyTable() {
 
     tbody.html(html);
 
-    // Nếu người dùng đang đứng trong Màn hình 2 của 1 chủ đề -> cập nhật luôn Màn hình 2
     if (window.currentGsTopicKey) {
         if (window.groupedGsTopics[window.currentGsTopicKey]) {
             renderGsTopicDetailRows(window.currentGsTopicKey);
@@ -503,7 +880,6 @@ function renderGroupStudyTable() {
     }
 }
 
-// MỞ MÀN HÌNH 2: CHI TIẾT CÁC LỊCH HẸN CỦA 1 CHỦ ĐỀ
 window.openGsTopicDetail = function(topicKey) {
     let group = window.groupedGsTopics[topicKey];
     if (!group) return;
@@ -522,7 +898,6 @@ window.openGsTopicDetail = function(topicKey) {
     $('#systemTkbModal .modal-body').animate({ scrollTop: 0 }, 180);
 };
 
-// VẼ CÁC DÒNG CHI TIẾT BÊN TRONG MÀN HÌNH 2
 function renderGsTopicDetailRows(topicKey) {
     let group = window.groupedGsTopics[topicKey];
     if (!group) return;
@@ -539,11 +914,10 @@ function renderGsTopicDetailRows(topicKey) {
     };
     const stripUrl = (str) => String(str || '').replace(/https?:\/\/[^\s]+/gi, '').trim();
 
-    // Sắp xếp theo ngày bắt đầu mới nhất lên trên
     let sortedItems = [...group.items].sort((a, b) => {
-        let dA = parseDateString(a.ngayBatDau);
-        let dB = parseDateString(b.ngayBatDau);
-        return (dB ? dB.getTime() : 0) - (dA ? dA.getTime() : 0);
+        let bA = getGsOverallDateBounds(a);
+        let bB = getGsOverallDateBounds(b);
+        return (bB.minD ? bB.minD.getTime() : 0) - (bA.minD ? bA.minD.getTime() : 0);
     });
 
     let html = '';
@@ -573,16 +947,29 @@ function renderGsTopicDetailRows(topicKey) {
                 </div>`;
         }
 
-        // Lọc ẩn hoàn toàn URL khỏi cột Địa điểm
+        // Hiển thị từng buổi với địa điểm (ẩn URL), tuần & ngày nghỉ riêng của chính buổi đó
         let slots = parseGroupStudySlots(item);
-        let rawLocStr = [item.phong, item.hinhThuc, item.link].join(' ');
-        let isOnline = rawLocStr.toLowerCase().match(/online|meet|zoom|teams/);
-        let locParts = [stripUrl(item.phong), stripUrl(item.hinhThuc)].filter(Boolean).join(' - ');
-
         let slotsHtml = slots.map(s => {
             let thuStr = thuNameMap[s.thu] || ("Thứ " + s.thu);
             let tietStr = `Tiết ${s.tietBd}-${s.tietBd + s.soTiet - 1}`;
             let gioStr = s.thoiGian ? ` (${s.thoiGian})` : '';
+
+            let rawLocStr = [s.phong, s.hinhThuc, s.link].join(' ');
+            let isOnline = rawLocStr.toLowerCase().match(/online|meet|zoom|teams/);
+            let locParts = [stripUrl(s.phong), stripUrl(s.hinhThuc)].filter(Boolean).join(' - ');
+
+            let weekBadge = getGsSlotWeekBadge(s, selectedNH, selectedHK);
+            let dateRangeTxt = (s.ngayBatDau && s.ngayKetThuc && s.ngayBatDau !== s.ngayKetThuc)
+                ? `${s.ngayBatDau} → ${s.ngayKetThuc}`
+                : (s.ngayBatDau || s.ngayKetThuc || '');
+            let badgeDisplay = weekBadge
+                ? `${weekBadge}${dateRangeTxt ? ' (' + dateRangeTxt + ')' : ''}`
+                : dateRangeTxt;
+
+            let excHtml = (s.ngayNgoaiLe && s.ngayNgoaiLe.trim() !== '')
+                ? `<div class="w-100 text-danger fw-semibold" style="font-size: 12px;"><i class="fa-regular fa-calendar-xmark me-1"></i>Nghỉ: ${s.ngayNgoaiLe}</div>`
+                : '';
+
             return `
                 <div class="portal-sched-item ${isOnline ? 'is-online' : ''}">
                     <div class="portal-sched-main">
@@ -591,6 +978,8 @@ function renderGsTopicDetailRows(topicKey) {
                         </span>
                         ${locParts ? `<span class="portal-sched-loc">| ${locParts}</span>` : ''}
                     </div>
+                    ${badgeDisplay ? `<span class="portal-sched-date"><i class="fa-regular fa-calendar"></i>${badgeDisplay}</span>` : ''}
+                    ${excHtml}
                 </div>`;
         }).join('');
 
@@ -599,16 +988,16 @@ function renderGsTopicDetailRows(topicKey) {
             ? `<div class="mt-1 small text-muted"><i class="fa-solid fa-chalkboard-user me-1"></i>GV/HD: <b>${gvClean}</b></div>`
             : '';
 
-        // Tuần mấy -> Tuần mấy & Ngày diễn ra
-        let timeInfo = getGroupStudyWeekRangeInfo(item, selectedNH, selectedHK);
-        let weekBadgeHtml = timeInfo.weekText
-            ? `<div class="mb-1"><span class="portal-sched-date"><i class="fa-solid fa-calendar-week"></i>${timeInfo.weekText}</span></div>`
-            : '';
-        let dateLineHtml = timeInfo.dateText
-            ? `<div class="small fw-semibold text-dark">${timeInfo.dateText}</div>`
-            : '<div class="small text-muted">-</div>';
-        let excLineHtml = timeInfo.exceptionText
-            ? `<div class="small text-danger fw-bold mt-1">Nghỉ: ${timeInfo.exceptionText}</div>`
+        // Cột Thời gian tổng quan (Từ ngày sớm nhất → Muộn nhất)
+        let overall = getGsOverallDateBounds(item);
+        let overallDateHtml = '<div class="small text-muted">-</div>';
+        if (overall.minStr && overall.maxStr) {
+            overallDateHtml = overall.minStr === overall.maxStr
+                ? `<div class="small fw-semibold text-dark">${overall.minStr}</div>`
+                : `<div class="small fw-semibold text-dark">${overall.minStr}<br><small class="text-muted">đến</small><br>${overall.maxStr}</div>`;
+        }
+        let slotCountBadge = slots.length > 1
+            ? `<div class="mb-1"><span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 11px;">${slots.length} buổi hẹn</span></div>`
             : '';
 
         let shortCreatorName = getNaturalShortName(item.creatorName);
@@ -657,9 +1046,8 @@ function renderGsTopicDetailRows(topicKey) {
                 ${extraLocHtml}
             </td>
             <td class="text-center">
-                ${weekBadgeHtml}
-                ${dateLineHtml}
-                ${excLineHtml}
+                ${slotCountBadge}
+                ${overallDateHtml}
             </td>
             <td class="text-start">${noteColHtml}</td>
             <td class="text-center"><span class="badge bg-light text-dark border">${shortCreatorName}</span></td>
@@ -674,70 +1062,9 @@ function renderGsTopicDetailRows(topicKey) {
     tbody.html(html);
 }
 
-window.updateDateInputsFromWeeks = function(type) {
-    let prefix = type === 'tkb' ? 'uTkb' : 'gs';
-    let cbClass = type === 'tkb' ? '.utkb-week-cb' : '.gs-week-cb';
-
-    let thuSet = new Set();
-    if (type === 'gs') {
-        $('.gs-slot-thu').each(function() {
-            String($(this).val() || '').split(',').forEach(x => {
-                let t = parseInt(x.trim(), 10);
-                if (!isNaN(t) && t >= 2 && t <= 8) thuSet.add(t);
-            });
-        });
-    } else {
-        let thuRaw = $(`#${prefix}Thu`).val().toString().trim();
-        let thuVal = parseInt(thuRaw.split(',')[0], 10) || 2;
-        thuSet.add(thuVal);
-    }
-    if (thuSet.size === 0) thuSet.add(2);
-    let thuList = Array.from(thuSet);
-
-    let checkedWeekMs = [];
-    $(cbClass + ':checked').each(function() {
-        checkedWeekMs.push(parseInt($(this).val(), 10));
-    });
-    if (checkedWeekMs.length === 0) return;
-
-    checkedWeekMs.sort((a, b) => a - b);
-    let selectedDates = [];
-    checkedWeekMs.forEach(weekStartMs => {
-        thuList.forEach(thuVal => {
-            let d = new Date(weekStartMs);
-            d.setDate(d.getDate() + (thuVal - 2));
-            selectedDates.push(d);
-        });
-    });
-
-    selectedDates.sort((a, b) => a.getTime() - b.getTime());
-    let ngayBd = formatDateDDMMYYYY(selectedDates[0]);
-    let ngayKt = formatDateDDMMYYYY(selectedDates[selectedDates.length - 1]);
-
-    let existingExceptions = $(`#${prefix}NgoaiLe`).val().split(',').map(d => d.trim()).filter(Boolean);
-    let ngayNgoaiLeArr = [...existingExceptions];
-    let selectedDateStrs = selectedDates.map(d => formatDateDDMMYYYY(d));
-
-    let curWeek = new Date(checkedWeekMs[0]);
-    let lastWeek = new Date(checkedWeekMs[checkedWeekMs.length - 1]);
-    while (curWeek <= lastWeek) {
-        thuList.forEach(thuVal => {
-            let d = new Date(curWeek);
-            d.setDate(d.getDate() + (thuVal - 2));
-            let dStr = formatDateDDMMYYYY(d);
-            if (d >= selectedDates[0] && d <= selectedDates[selectedDates.length - 1] && !selectedDateStrs.includes(dStr)) {
-                if (!ngayNgoaiLeArr.includes(dStr)) ngayNgoaiLeArr.push(dStr);
-            }
-        });
-        curWeek.setDate(curWeek.getDate() + 7);
-    }
-
-    $(`#${prefix}NgayBD`).val(ngayBd);
-    $(`#${prefix}NgayKT`).val(ngayKt);
-    $(`#${prefix}NgoaiLe`).val(ngayNgoaiLeArr.join(', '));
-};
-
-// Mở form Thêm lịch hẹn mới (hỗ trợ điền sẵn chủ đề khi bấm từ Màn hình 2)
+// =========================================================================
+// 5. MỞ FORM THÊM / SỬA & LƯU LỊCH HẸN NHIỀU BUỔI
+// =========================================================================
 window.openCreateGroupStudyModal = function(presetTopicName = "") {
     if (!$('#gsInlineFormCard').hasClass('d-none') && $('#gsId').val().trim() === '' && !presetTopicName) {
         closeGroupStudyForm();
@@ -745,107 +1072,44 @@ window.openCreateGroupStudyModal = function(presetTopicName = "") {
     }
 
     $('#gsId').val('');
-    $('#gsTimeSlotsContainer .gs-time-slot:not(#firstGsSlot)').remove();
-    $('#gsMon, #gsThu, #gsTietBd, #gsThoiGian, #gsHinhThuc, #gsPhong, #gsNgayBD, #gsNgayKT, #gsNgoaiLe, #gsNote, #gsLink, #gsGV').val('');
+    $('#gsMon, #gsGV, #gsNote').val('');
     if (presetTopicName) {
         $('#gsMon').val(presetTopicName);
     }
-    $('#gsSoTiet').val(3);
     $('#gsSlot').val(5);
-    pickGsPresetColor('#fef9c3');
 
     $('#gsFormTitle').text(presetTopicName ? `Thêm lịch hẹn mới cho: ${presetTopicName}` : 'Thêm lịch hẹn mới');
-    $('#gsInlineFormCard').removeClass('is-editing');
+    $('#gsInlineFormCard').removeClass('is-editing').removeClass('d-none');
     $('#btnSaveGroupStudy').removeClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu lịch hẹn');
 
-    let selectedNH = $('#sysNamHocFilter').val() || $('#namHocSelect').val();
-    let selectedHK = $('#sysHocKyFilter').val() || $('#hocKySelect').val();
-    let config = buildGsWeeksCheckboxes(selectedNH, selectedHK, true, 'gs_wk');
+    $('#gsSessionsContainer').empty();
+    addGsSessionCard({ color: '#fef9c3' }, false);
 
-    if (config) {
-        $('#gsModeWeek').prop('checked', true);
-    } else {
-        $('#gsModeDate').prop('checked', true);
-    }
-    toggleGsTimeMode();
-
-    $('#gsInlineFormCard').removeClass('d-none');
     $('#systemTkbModal .modal-body').animate({ scrollTop: 80 }, 200);
-    if (presetTopicName) $('#gsThu').focus();
-    else $('#gsMon').focus();
+    if (!presetTopicName) $('#gsMon').focus();
 };
 
-// Mở form Chỉnh sửa lịch hẹn ngay bên trong tab Đặt lịch hẹn
 window.editGroupStudy = function(id) {
     let item = window.groupStudyCache.find(x => x.id === id);
     if (!item) return;
 
     $('#gsId').val(item.id);
-    $('#gsMon').val(item.mon);
-    $('#gsSlot').val(item.maxSlot);
-    pickGsPresetColor(item.color || '#fef9c3');
-    $('#gsHinhThuc').val(item.hinhThuc);
-    $('#gsPhong').val(item.phong);
-    $('#gsNgayBD').val(item.ngayBatDau);
-    $('#gsNgayKT').val(item.ngayKetThuc);
-    $('#gsNgoaiLe').val(item.ngayNgoaiLe || '');
-    $('#gsNote').val(item.note);
-    $('#gsLink').val(item.link || '');
+    $('#gsMon').val(item.mon || '');
+    $('#gsSlot').val(item.maxSlot || 5);
     $('#gsGV').val(item.gv || '');
-
-    $('#gsTimeSlotsContainer .gs-time-slot:not(#firstGsSlot)').remove();
-    let slots = parseGroupStudySlots(item);
-    if (slots.length > 0) {
-        $('#gsThu').val(slots[0].thu);
-        $('#gsTietBd').val(slots[0].tietBd);
-        $('#gsSoTiet').val(slots[0].soTiet);
-        $('#gsThoiGian').val(slots[0].thoiGian);
-        for (let i = 1; i < slots.length; i++) {
-            addGsTimeSlot(slots[i]);
-        }
-    } else {
-        $('#gsThu, #gsTietBd, #gsThoiGian').val('');
-        $('#gsSoTiet').val(3);
-    }
-
-    let selectedNH = $('#sysNamHocFilter').val() || $('#namHocSelect').val();
-    let selectedHK = $('#sysHocKyFilter').val() || $('#hocKySelect').val();
-    let config = buildGsWeeksCheckboxes(selectedNH, selectedHK, false, 'edit_gs_wk');
-
-    let sDate = parseDateString(item.ngayBatDau);
-    let eDate = parseDateString(item.ngayKetThuc);
-    let hasCheckedWeek = false;
-    let thuList = slots.length > 0 ? [...new Set(slots.map(s => s.thu))] : [2];
-
-    if (config && sDate && eDate) {
-        $('#gsModeWeek').prop('checked', true);
-        toggleGsTimeMode();
-        let exceptions = (item.ngayNgoaiLe || "").split(',').map(d => d.trim());
-
-        $('.gs-week-cb').each(function() {
-            let weekStartMs = parseInt($(this).val(), 10);
-            let matchedAnyDay = thuList.some(thu => {
-                let classDate = new Date(weekStartMs);
-                classDate.setDate(classDate.getDate() + (thu - 2));
-                let formattedDate = formatDateDDMMYYYY(classDate);
-                return classDate >= sDate && classDate <= eDate && !exceptions.includes(formattedDate);
-            });
-            $(this).prop('checked', matchedAnyDay);
-            if (matchedAnyDay) hasCheckedWeek = true;
-        });
-
-        if (!hasCheckedWeek) {
-            $('#gsModeDate').prop('checked', true);
-            toggleGsTimeMode();
-        }
-    } else {
-        $('#gsModeDate').prop('checked', true);
-        toggleGsTimeMode();
-    }
+    $('#gsNote').val(item.note || '');
 
     $('#gsFormTitle').text('Chỉnh sửa lịch hẹn');
     $('#gsInlineFormCard').addClass('is-editing').removeClass('d-none');
     $('#btnSaveGroupStudy').addClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi');
+
+    $('#gsSessionsContainer').empty();
+    let slots = parseGroupStudySlots(item);
+    if (slots.length > 0) {
+        slots.forEach(s => addGsSessionCard(s, true));
+    } else {
+        addGsSessionCard({ color: '#fef9c3' }, false);
+    }
 
     $('#systemTkbModal .modal-body').animate({ scrollTop: 80 }, 220);
 };
@@ -860,88 +1124,88 @@ window.saveGroupStudy = function() {
         return;
     }
 
-    let collectedSlots = [];
-    let isValidSlots = true;
-
-    $('.gs-time-slot').each(function() {
-        let thuRaw = String($(this).find('.gs-slot-thu').val() || '').trim();
-        if (!thuRaw) return;
-
-        let thuArr = thuRaw.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
-        if (thuArr.length === 0) {
-            alert("Thứ học không hợp lệ (Phải từ 2 đến 8, 8 là Chủ nhật)!");
-            isValidSlots = false;
-            return false;
-        }
-
-        let tietBd = parseInt($(this).find('.gs-slot-tiet').val(), 10);
-        let soTiet = parseInt($(this).find('.gs-slot-sotiet').val(), 10);
-        let thoiGian = String($(this).find('.gs-slot-thoigian').val() || '').trim();
-
-        if (isNaN(tietBd) || isNaN(soTiet) || tietBd < 1 || soTiet < 1) {
-            alert("Vui lòng nhập đầy đủ Tiết bắt đầu và Số tiết cho từng buổi hẹn!");
-            isValidSlots = false;
-            return false;
-        }
-
-        thuArr.forEach(thu => {
-            collectedSlots.push({ thu, tietBd, soTiet, thoiGian });
-        });
-    });
-
-    if (!isValidSlots) return;
-    if (collectedSlots.length === 0) {
-        alert("Vui lòng khai báo ít nhất 1 buổi hẹn (Thứ, Tiết BĐ, Số tiết)!");
+    let cards = $('#gsSessionsContainer .gs-session-card');
+    if (cards.length === 0) {
+        alert("Vui lòng thêm ít nhất 1 buổi hẹn!");
         return;
     }
 
-    let ngayBdRaw = "", ngayKtRaw = "", ngayNgoaiLe = "";
-    let isWeekMode = $('#gsModeWeek').is(':checked');
-    let uniqueThus = [...new Set(collectedSlots.map(s => s.thu))];
+    let collectedSlots = [];
+    let isValid = true;
 
-    if (isWeekMode) {
-        let checkedWeekMs = [];
-        $('.gs-week-cb:checked').each(function() {
-            checkedWeekMs.push(parseInt($(this).val(), 10));
-        });
-        if (checkedWeekMs.length === 0) { alert("Vui lòng tick chọn ít nhất 1 tuần!"); return; }
+    cards.each(function(idx) {
+        let card = $(this);
+        let thuRaw = String(card.find('.gs-slot-thu').val() || '').trim();
+        let thuArr = thuRaw.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
 
-        checkedWeekMs.sort((a, b) => a - b);
-        let selectedDates = [];
-        checkedWeekMs.forEach(weekStartMs => {
-            uniqueThus.forEach(thu => {
-                let d = new Date(weekStartMs);
-                d.setDate(d.getDate() + (thu - 2));
-                selectedDates.push(d);
-            });
-        });
-
-        selectedDates.sort((a, b) => a.getTime() - b.getTime());
-        ngayBdRaw = formatDateDDMMYYYY(selectedDates[0]);
-        ngayKtRaw = formatDateDDMMYYYY(selectedDates[selectedDates.length - 1]);
-
-        let existingExceptions = $('#gsNgoaiLe').val().split(',').map(d => d.trim()).filter(Boolean);
-        let ngayNgoaiLeArr = [...existingExceptions];
-        let selectedDateStrs = selectedDates.map(d => formatDateDDMMYYYY(d));
-
-        let curWeek = new Date(checkedWeekMs[0]);
-        let lastWeek = new Date(checkedWeekMs[checkedWeekMs.length - 1]);
-        while (curWeek <= lastWeek) {
-            uniqueThus.forEach(thu => {
-                let d = new Date(curWeek);
-                d.setDate(d.getDate() + (thu - 2));
-                let dStr = formatDateDDMMYYYY(d);
-                if (d >= selectedDates[0] && d <= selectedDates[selectedDates.length - 1] && !selectedDateStrs.includes(dStr)) {
-                    if (!ngayNgoaiLeArr.includes(dStr)) ngayNgoaiLeArr.push(dStr);
-                }
-            });
-            curWeek.setDate(curWeek.getDate() + 7);
+        if (thuArr.length === 0) {
+            alert(`Buổi #${idx + 1}: Thứ học không hợp lệ (Phải nhập từ 2 đến 8, 8 là Chủ nhật)!`);
+            isValid = false;
+            return false;
         }
-        ngayNgoaiLe = ngayNgoaiLeArr.join(', ');
-    } else {
-        ngayBdRaw = $('#gsNgayBD').val().trim();
-        ngayKtRaw = $('#gsNgayKT').val().trim();
-        ngayNgoaiLe = $('#gsNgoaiLe').val().trim();
+
+        let tietBd = parseInt(card.find('.gs-slot-tiet').val(), 10);
+        let soTiet = parseInt(card.find('.gs-slot-sotiet').val(), 10);
+        if (isNaN(tietBd) || isNaN(soTiet) || tietBd < 1 || soTiet < 1) {
+            alert(`Buổi #${idx + 1}: Vui lòng nhập đầy đủ Tiết bắt đầu và Số tiết!`);
+            isValid = false;
+            return false;
+        }
+
+        let thoiGian = sanitizeGsPipe(card.find('.gs-slot-thoigian').val());
+        let hinhThuc = sanitizeGsPipe(card.find('.gs-slot-hinhthuc').val());
+        let phong = sanitizeGsPipe(card.find('.gs-slot-phong').val());
+        let link = sanitizeGsPipe(card.find('.gs-slot-link').val(), true);
+        let color = card.find('.gs-slot-color').val() || '#fef9c3';
+        let mode = card.find('.utkb-scope-pill.active').attr('data-mode') || 'week';
+
+        thuArr.forEach(thuVal => {
+            let ngayBD = '', ngayKT = '', ngayNgoaiLe = '';
+            if (mode === 'week') {
+                let calc = calcDatesFromGsSlotWeeks(card, [thuVal]);
+                if (!calc) {
+                    alert(`Buổi #${idx + 1}: Vui lòng tick chọn ít nhất 1 tuần (hoặc chuyển sang nhập Theo Ngày)!`);
+                    isValid = false;
+                    return false;
+                }
+                ngayBD = calc.ngayBatDau;
+                ngayKT = calc.ngayKetThuc;
+                ngayNgoaiLe = calc.ngayNgoaiLe;
+            } else {
+                ngayBD = sanitizeGsPipe(card.find('.gs-slot-ngaybd').val());
+                ngayKT = sanitizeGsPipe(card.find('.gs-slot-ngaykt').val());
+                ngayNgoaiLe = sanitizeGsPipe(card.find('.gs-slot-ngoaile').val());
+                if (!ngayBD && !ngayKT) {
+                    alert(`Buổi #${idx + 1}: Vui lòng nhập Ngày bắt đầu / Ngày kết thúc!`);
+                    isValid = false;
+                    return false;
+                }
+                if (ngayBD && !ngayKT) ngayKT = ngayBD;
+                if (!ngayBD && ngayKT) ngayBD = ngayKT;
+            }
+
+            collectedSlots.push({
+                thu: thuVal,
+                tietBd: tietBd,
+                soTiet: soTiet,
+                thoiGian: thoiGian,
+                hinhThuc: hinhThuc,
+                phong: phong,
+                link: link,
+                color: color,
+                ngayBatDau: ngayBD,
+                ngayKetThuc: ngayKT,
+                ngayNgoaiLe: ngayNgoaiLe
+            });
+        });
+
+        if (!isValid) return false;
+    });
+
+    if (!isValid) return;
+    if (collectedSlots.length === 0) {
+        alert("Vui lòng khai báo ít nhất 1 buổi hẹn hợp lệ!");
+        return;
     }
 
     let actionType = id ? "editGroupStudy" : "addGroupStudy";
@@ -955,15 +1219,15 @@ window.saveGroupStudy = function() {
         tietBd: collectedSlots.map(s => s.tietBd).join('|'),
         soTiet: collectedSlots.map(s => s.soTiet).join('|'),
         thoiGian: collectedSlots.map(s => s.thoiGian).join('|'),
-        hinhThuc: $('#gsHinhThuc').val().trim(),
-        phong: $('#gsPhong').val().trim(),
-        color: $('#gsColor').val() || '#fef9c3',
-        ngayBatDau: ngayBdRaw,
-        ngayKetThuc: ngayKtRaw,
-        ngayNgoaiLe: ngayNgoaiLe,
+        hinhThuc: collectedSlots.map(s => s.hinhThuc).join('|'),
+        phong: collectedSlots.map(s => s.phong).join('|'),
+        color: collectedSlots.map(s => s.color).join('|'),
+        ngayBatDau: collectedSlots.map(s => s.ngayBatDau).join('|'),
+        ngayKetThuc: collectedSlots.map(s => s.ngayKetThuc).join('|'),
+        ngayNgoaiLe: collectedSlots.map(s => s.ngayNgoaiLe).join('|'),
+        link: collectedSlots.map(s => s.link).join('|'),
         slot: slot,
         note: $('#gsNote').val().trim(),
-        link: $('#gsLink').val().trim(),
         gv: $('#gsGV').val().trim()
     };
 
@@ -974,7 +1238,6 @@ window.saveGroupStudy = function() {
     postToGAS(payload, function(res) {
         alert(res);
         btn.html(originText).prop('disabled', false);
-        // Nếu đang ở Màn hình 2 và vừa sửa tên chủ đề -> chuyển thẳng sang khóa chủ đề mới
         if (window.currentGsTopicKey) {
             window.currentGsTopicKey = normalizeGsTopicKey(mon);
             window.currentGsTopicDisplayName = mon;
@@ -989,6 +1252,9 @@ window.saveGroupStudy = function() {
     });
 };
 
+// =========================================================================
+// 6. ĐĂNG KÝ / HỦY ĐĂNG KÝ & XÓA LỊCH HẸN
+// =========================================================================
 window.toggleGroupStudyReg = function(id, actionType, btnElement) {
     window.currentRegBtnElement = btnElement;
 
@@ -998,15 +1264,24 @@ window.toggleGroupStudyReg = function(id, actionType, btnElement) {
             let slots = parseGroupStudySlots(item);
             let allOverlaps = [];
             slots.forEach(s => {
-                let list = checkClassOverlap({
-                    thu: s.thu,
-                    tietBd: s.tietBd,
-                    soTiet: s.soTiet,
-                    hinhThuc: item.hinhThuc || '',
-                    ngayBatDau: item.ngayBatDau,
-                    ngayKetThuc: item.ngayKetThuc
-                }, item.mon);
-                list.forEach(x => { if (!allOverlaps.includes(x)) allOverlaps.push(x); });
+                // Kiểm tra trùng lịch có trừ ngày ngoại lệ nếu có hàm chuẩn
+                let newEndTiet = parseInt(s.tietBd, 10) + parseInt(s.soTiet || 1, 10) - 1;
+                (globalTkbData || []).forEach(ex => {
+                    if ((ex.hinhThuc || '').toUpperCase().includes('VLE') || parseInt(ex.thu, 10) === 99) return;
+                    if (parseInt(ex.thu, 10) !== parseInt(s.thu, 10)) return;
+
+                    let exEndTiet = parseInt(ex.tietBd, 10) + parseInt(ex.soTiet || 1, 10) - 1;
+                    if (Math.max(parseInt(s.tietBd, 10), parseInt(ex.tietBd, 10)) > Math.min(newEndTiet, exEndTiet)) return;
+
+                    let overlapDates = typeof hasActualScheduleDateOverlap === 'function'
+                        ? hasActualScheduleDateOverlap(s, ex)
+                        : true;
+                    if (!overlapDates) return;
+
+                    let thuText = s.thu === 8 ? "Chủ nhật" : "Thứ " + s.thu;
+                    let label = `<strong>${ex.mon}</strong> (${thuText}, Tiết ${ex.tietBd}-${exEndTiet})`;
+                    if (!allOverlaps.includes(label)) allOverlaps.push(label);
+                });
             });
 
             if (allOverlaps.length > 0) {
@@ -1075,38 +1350,46 @@ window.deleteGroupStudy = function(id) {
     });
 };
 
+// =========================================================================
+// 7. TỰ ĐỔI MÀU THÔNG MINH THEO TỪNG BUỔI & CẬP NHẬT LƯỚI TUẦN KHI ĐỔI HỌC KỲ
+// =========================================================================
+$(document).on('input', '#gsSessionsContainer .gs-slot-hinhthuc, #gsSessionsContainer .gs-slot-phong, #gsSessionsContainer .gs-slot-link', function() {
+    let card = $(this).closest('.gs-session-card');
+    let text = (card.find('.gs-slot-hinhthuc').val() || '') + ' ' +
+               (card.find('.gs-slot-phong').val() || '') + ' ' +
+               (card.find('.gs-slot-link').val() || '');
+    let matched = detectSmartTkbColor(text);
+    if (matched) {
+        let hex = matched.toLowerCase();
+        card.find('.gs-slot-color').val(hex).attr('data-custom', '1');
+        card.find('.gs-slot-color-btn').css('box-shadow', 'none');
+        card.find(`.gs-slot-color-btn[data-color="${hex}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
+    }
+});
+
+$(document).on('input change', '#gsSessionsContainer .gs-slot-color', function() {
+    let val = ($(this).val() || '').toLowerCase();
+    $(this).attr('data-custom', '1');
+    let card = $(this).closest('.gs-session-card');
+    card.find('.gs-slot-color-btn').css('box-shadow', 'none');
+    card.find(`.gs-slot-color-btn[data-color="${val}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
+});
+
+$(document).on('change', '#sysNamHocFilter, #sysHocKyFilter', function() {
+    if (!$('#gsInlineFormCard').hasClass('d-none')) {
+        refreshAllGsSessionWeekGrids();
+    }
+});
+
 $(document).ready(function() {
-    // Tự reset về Màn hình 1 và đóng form khi đóng modal Đồng bộ học phần
     $('#systemTkbModal').on('hidden.bs.modal', function() {
         resetGsScreenState();
     });
 
-    // Tải trước dữ liệu Đặt lịch hẹn ngầm ở background
     setTimeout(function() {
         postToGAS({ action: "getGroupStudy" }, function(res) {
             let data = typeof res === 'string' ? JSON.parse(res) : res;
             window.groupStudyCache = data || [];
         }, function() {});
     }, 4000);
-});
-
-// Chọn màu nhanh & tự động đổi màu cho form Đặt lịch hẹn inline
-window.pickGsPresetColor = function(hexColor) {
-    $('#gsColor').val(hexColor);
-    $('.gs-color-btn').css('box-shadow', 'none');
-    $(`.gs-color-btn[data-color="${hexColor.toLowerCase()}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
-};
-
-$(document).on('input', '#gsHinhThuc, #gsMon, #gsPhong', function() {
-    let combinedText = ($('#gsHinhThuc').val() || '') + ' ' + ($('#gsMon').val() || '') + ' ' + ($('#gsPhong').val() || '');
-    let matchedColor = detectSmartTkbColor(combinedText);
-    if (matchedColor) {
-        pickGsPresetColor(matchedColor);
-    }
-});
-
-$(document).on('input change', '#gsColor', function() {
-    let val = ($(this).val() || '').toLowerCase();
-    $('.gs-color-btn').css('box-shadow', 'none');
-    $(`.gs-color-btn[data-color="${val}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
 });

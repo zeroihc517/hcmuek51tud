@@ -4366,7 +4366,7 @@
                                 </button>
                             </div>
 
-                            <!-- KHUNG FORM THÊM / SỬA LỊCH HẸN CHUẨN CỔNG ĐỒNG BỘ (ẨN MẶC ĐỊNH) -->
+                           <!-- KHUNG FORM THÊM / SỬA LỊCH HẸN CHUẨN CỔNG ĐỒNG BỘ (MỖI BUỔI TUẦN/LINK/ĐỊA ĐIỂM RIÊNG) -->
                             <div id="gsInlineFormCard" class="d-none portal-fieldset gs-portal-form mb-4">
                                 <div class="portal-fieldset-legend" id="gsFormTitle">Thêm lịch hẹn mới</div>
 
@@ -4375,21 +4375,21 @@
                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                                     <div class="portal-note-bar m-0" style="font-size: 13.5px;">
                                         <i class="fa-solid fa-shield-halved"></i>
-                                        <span>Lịch sẽ tự đồng bộ vào TKB khi sinh viên đăng ký. Đường link địa điểm/Meet được ẩn khỏi bảng danh sách và chỉ hiện trên TKB sau khi đăng ký.</span>
+                                        <span>Mỗi buổi hẹn có thể chọn <b>tuần / ngày, địa điểm, link và màu riêng</b>. Đường link được ẩn khỏi bảng danh sách và chỉ hiện trên TKB sau khi đăng ký.</span>
                                     </div>
                                     <button type="button" class="btn-portal-pill" onclick="closeGroupStudyForm()" title="Thu gọn khung">
-                                        <i class="fa-solid fa-xmark text-danger"></i> Đóng khung
+                                        <i class="fa-solid fa-xmark text-danger"></i> Thu gọn khung
                                     </button>
                                 </div>
 
-                                <!-- PHẦN 1: THÔNG TIN CHUNG & ĐỊA ĐIỂM -->
+                                <!-- PHẦN 1: THÔNG TIN CHUNG CỦA LỊCH HẸN -->
                                 <div class="gs-portal-box mb-3">
                                     <div class="gs-portal-subbar">
-                                        <span><i class="fa-solid fa-circle-info me-2"></i>1. Thông tin chung & Địa điểm</span>
+                                        <span><i class="fa-solid fa-circle-info me-2"></i>1. Thông tin chung của lịch hẹn</span>
                                     </div>
                                     <div class="gs-portal-body">
                                         <div class="row g-3">
-                                            <div class="col-md-6">
+                                            <div class="col-md-5">
                                                 <label class="gs-portal-label">Chủ đề / Môn học nhóm <span class="text-danger">*</span></label>
                                                 <input type="text" id="gsMon" class="form-control fw-semibold" placeholder="VD: Ôn thi Giải tích 2, Họp nhóm đồ án...">
                                             </div>
@@ -4397,140 +4397,47 @@
                                                 <label class="gs-portal-label">Giới hạn slot <span class="text-danger">*</span></label>
                                                 <input type="number" id="gsSlot" class="form-control fw-bold text-center text-danger" value="5" min="2" max="50">
                                             </div>
-                                            <div class="col-md-4">
-                                                <label class="gs-portal-label">Cơ sở / Hình thức</label>
-                                                <input type="text" id="gsHinhThuc" class="form-control" placeholder="VD: Lê Văn Sỹ / Họp online">
-                                            </div>
-
-                                            <div class="col-md-3">
-                                                <label class="gs-portal-label">Phòng / Nền tảng</label>
-                                                <input type="text" id="gsPhong" class="form-control" placeholder="VD: B.112 hoặc MS TEAMS">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="gs-portal-label">Link địa điểm / Meet (nếu có)</label>
-                                                <input type="text" id="gsLink" class="form-control" placeholder="https://...">
-                                            </div>
-                                            <div class="col-md-3">
+                                            <div class="col-md-5">
                                                 <label class="gs-portal-label">GV / Nhóm hướng dẫn</label>
                                                 <input type="text" id="gsGV" class="form-control" placeholder="VD: Nguyễn Văn A">
                                             </div>
-                                            <div class="col-md-2">
-                                                <label class="gs-portal-label">Màu nền TKB</label>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <input type="color" id="gsColor" class="form-control form-control-color p-1" style="width: 44px; height: 36px; flex-shrink: 0;" value="#fef9c3">
-                                                    <div class="d-flex flex-wrap gap-1" id="gsColorPresets">
-                                                        <button type="button" class="btn btn-sm p-0 border gs-color-btn" data-color="#e0f2fe" title="An Dương Vương (ADV)" style="width: 20px; height: 20px; border-radius: 50%; background: #e0f2fe;" onclick="pickGsPresetColor('#e0f2fe')"></button>
-                                                        <button type="button" class="btn btn-sm p-0 border gs-color-btn" data-color="#e6f9ef" title="Lê Văn Sỹ (LVS)" style="width: 20px; height: 20px; border-radius: 50%; background: #e6f9ef;" onclick="pickGsPresetColor('#e6f9ef')"></button>
-                                                        <button type="button" class="btn btn-sm p-0 border gs-color-btn" data-color="#fff3e0" title="Lạc Long Quân (LLQ)" style="width: 20px; height: 20px; border-radius: 50%; background: #fff3e0;" onclick="pickGsPresetColor('#fff3e0')"></button>
-                                                        <button type="button" class="btn btn-sm p-0 border gs-color-btn" data-color="#fff5fb" title="Phân hiệu Long An (PHLA)" style="width: 20px; height: 20px; border-radius: 50%; background: #fff5fb;" onclick="pickGsPresetColor('#fff5fb')"></button>
-                                                        <button type="button" class="btn btn-sm p-0 border gs-color-btn" data-color="#fef9c3" title="NTD Phú Thọ / CV Lê Thị Riêng / Lịch cá nhân" style="width: 20px; height: 20px; border-radius: 50%; background: #fef9c3;" onclick="pickGsPresetColor('#fef9c3')"></button>
-                                                        <button type="button" class="btn btn-sm p-0 border gs-color-btn" data-color="#f3e8ff" title="Học / Họp Online" style="width: 20px; height: 20px; border-radius: 50%; background: #f3e8ff;" onclick="pickGsPresetColor('#f3e8ff')"></button>
-                                                    </div>
-                                                </div>
+                                            <div class="col-12">
+                                                <label class="gs-portal-label">Ghi chú thêm</label>
+                                                <textarea id="gsNote" class="form-control" rows="2" placeholder="Nội dung cần chuẩn bị trước..."></textarea>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- PHẦN 2: LỊCH CÁC BUỔI TRONG TUẦN -->
+                                <!-- PHẦN 2: CHI TIẾT CÁC BUỔI HẸN (MỖI BUỔI CHỌN TUẦN / LINK / ĐỊA ĐIỂM RIÊNG) -->
                                 <div class="gs-portal-box mb-3">
                                     <div class="gs-portal-subbar">
-                                        <span><i class="fa-regular fa-clock me-2"></i>2. Lịch các buổi trong tuần (Có thể thêm nhiều thứ / buổi)</span>
+                                        <span><i class="fa-regular fa-clock me-2"></i>2. Chi tiết các buổi hẹn (Mỗi buổi có thể diễn ra ở tuần, địa điểm, link khác nhau)</span>
                                         <div class="d-flex gap-2 flex-wrap">
                                             <button type="button" class="btn-portal-subact" onclick="autoFillGsThoiGian()">
-                                                <i class="fa-solid fa-wand-magic-sparkles"></i> Tự điền giờ
+                                                <i class="fa-solid fa-wand-magic-sparkles"></i> Tự điền giờ tất cả
                                             </button>
-                                            <button type="button" class="btn-portal-subact" onclick="addGsTimeSlot()">
+                                            <button type="button" class="btn-portal-subact" onclick="addGsSessionCard()">
                                                 <i class="fa-solid fa-plus"></i> Thêm buổi hẹn
                                             </button>
                                         </div>
                                     </div>
                                     <div class="gs-portal-body">
-                                        <div id="gsTimeSlotsContainer" class="d-flex flex-column gap-2">
-                                            <div class="row g-2 align-items-end gs-time-slot" id="firstGsSlot">
-                                                <div class="col-md-3">
-                                                    <label class="gs-portal-label">Thứ (2-8, 8 là CN) <span class="text-danger">*</span></label>
-                                                    <input type="text" id="gsThu" class="form-control fw-bold gs-slot-thu" placeholder="VD: 2, 4">
-                                                </div>
-                                                <div class="col-md-2">
-                                                    <label class="gs-portal-label">Tiết BĐ <span class="text-danger">*</span></label>
-                                                    <input type="number" id="gsTietBd" class="form-control fw-bold gs-slot-tiet" min="1" max="16">
-                                                </div>
-                                                <div class="col-md-2">
-                                                    <label class="gs-portal-label">Số tiết <span class="text-danger">*</span></label>
-                                                    <input type="number" id="gsSoTiet" class="form-control fw-bold gs-slot-sotiet" min="1" max="6" value="3">
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <label class="gs-portal-label">Giờ học</label>
-                                                    <input type="text" id="gsThoiGian" class="form-control gs-slot-thoigian" placeholder="VD: 14:00-16:30">
-                                                </div>
-                                                <div class="col-md-2"></div>
-                                            </div>
-                                        </div>
+                                        <div id="gsSessionsContainer" class="d-flex flex-column gap-3"></div>
                                     </div>
                                 </div>
 
-                                <!-- PHẦN 3: PHẠM VI THỜI GIAN & GHI CHÚ -->
-                                <div class="gs-portal-box mb-3">
-                                    <div class="gs-portal-subbar">
-                                        <span><i class="fa-regular fa-calendar-days me-2"></i>3. Phạm vi thời gian & Ghi chú</span>
+                                <!-- NÚT HÀNH ĐỘNG CHÂN FORM -->
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                                    <div class="fw-bold small text-secondary" id="gsSessionCountText">Tổng: 1 buổi hẹn</div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="btn-portal-navy" onclick="saveGroupStudy()" id="btnSaveGroupStudy">
+                                            <i class="fa-solid fa-floppy-disk"></i> Lưu lịch hẹn
+                                        </button>
+                                        <button type="button" class="btn-portal-back" onclick="closeGroupStudyForm()">
+                                            <i class="fa-solid fa-xmark"></i> Hủy
+                                        </button>
                                     </div>
-                                    <div class="gs-portal-body">
-                                        <div id="gsTimeModeSelection" class="sys-reg-mode-bar mb-3 py-2 px-3">
-                                            <label class="sys-reg-radio-item active" id="lblGsModeWeek">
-                                                <input type="radio" name="gsTimeMode" id="gsModeWeek" value="week" checked onchange="toggleGsTimeMode()">
-                                                <span class="sys-radio-dot"></span>
-                                                <span class="sys-radio-text">Chọn theo Tuần (Học kỳ)</span>
-                                            </label>
-                                            <label class="sys-reg-radio-item" id="lblGsModeDate">
-                                                <input type="radio" name="gsTimeMode" id="gsModeDate" value="date" onchange="toggleGsTimeMode()">
-                                                <span class="sys-radio-dot"></span>
-                                                <span class="sys-radio-text">Theo Ngày bắt đầu / Kết thúc</span>
-                                            </label>
-                                        </div>
-
-                                        <!-- VÙNG 1: THEO NGÀY -->
-                                        <div class="row g-3 mb-3" id="gsDateArea">
-                                            <div class="col-md-4">
-                                                <label class="gs-portal-label">Ngày bắt đầu</label>
-                                                <input type="text" id="gsNgayBD" class="form-control" placeholder="DD/MM/YYYY">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="gs-portal-label">Ngày kết thúc</label>
-                                                <input type="text" id="gsNgayKT" class="form-control" placeholder="DD/MM/YYYY">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="gs-portal-label text-danger">Ngày ngoại lệ (nghỉ)</label>
-                                                <input type="text" id="gsNgoaiLe" class="form-control" placeholder="VD: 15/04/2026">
-                                            </div>
-                                        </div>
-
-                                        <!-- VÙNG 2: THEO TUẦN -->
-                                        <div id="gsWeekArea" class="d-none mb-3">
-                                            <div class="d-flex align-items-center mb-2 justify-content-between flex-wrap gap-2">
-                                                <label class="gs-portal-label m-0">Tick chọn các tuần áp dụng:</label>
-                                                <button type="button" class="btn-portal-pill" onclick="toggleAllGsWeeks()">
-                                                    <i class="fa-solid fa-check-double text-primary"></i> Chọn / Bỏ chọn tất cả
-                                                </button>
-                                            </div>
-                                            <div id="gsWeeksContainer" class="d-flex flex-wrap gap-2 p-2.5 bg-light border rounded"></div>
-                                        </div>
-
-                                        <div>
-                                            <label class="gs-portal-label">Ghi chú thêm</label>
-                                            <textarea id="gsNote" class="form-control" rows="2" placeholder="Nội dung cần chuẩn bị trước..."></textarea>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- NÚT HÀNH ĐỘNG GÓC PHẢI DƯỚI GIỐNG MÀN HÌNH CHỌN LỚP -->
-                                <div class="d-flex justify-content-end align-items-center gap-2 mt-3">
-                                    <button type="button" class="btn-portal-navy" onclick="saveGroupStudy()" id="btnSaveGroupStudy">
-                                        <i class="fa-solid fa-floppy-disk"></i> Lưu lịch hẹn
-                                    </button>
-                                    <button type="button" class="btn-portal-back" onclick="closeGroupStudyForm()">
-                                        <i class="fa-solid fa-arrow-left"></i> Hủy
-                                    </button>
                                 </div>
                             </div>
 
