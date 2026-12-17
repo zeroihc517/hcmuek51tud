@@ -1239,7 +1239,14 @@ window.renderUnifiedTkbListTable = function() {
     let bounds = getUTkbBounds(selectedNH, selectedHK);
     const getTimeFast = (dateStr) => { let d = parseDateString(dateStr); return d ? d.getTime() : null; };
 
-    // Kiểm tra trùng ngày thực tế (có trừ ngày ngoại lệ của cả 2 buổi)
+    // Khóa định danh riêng cho từng buổi học (tránh trùng key với các buổi hệ thống cùng mã lớp)
+    const getSessionConflictKey = (c) =>
+        `${c.sheetRowIndex}_${c.thu}_${c.tietBd}_${c.soTiet}_${c.ngayBatDau || ''}_${c.ngayKetThuc || ''}`;
+
+    const isPureVleSession = (c) =>
+        parseInt(c.thu, 10) === 99 ||
+        ((c.hinhThuc || '').toUpperCase().includes('VLE') && (!c.thu || !c.tietBd || parseInt(c.tietBd, 10) === 99));
+
     const checkActualDateOverlap = (a, b) => {
         if (typeof hasActualScheduleDateOverlap === 'function') {
             return hasActualScheduleDateOverlap(a, b);
@@ -1324,35 +1331,42 @@ window.renderUnifiedTkbListTable = function() {
 
     window.uTkbGroupedMap = allGroupsMap;
 
-    // 3. Kiểm tra trùng lịch & khác cơ sở chính xác tới TỪNG BUỔI HỌC (đã trừ ngày ngoại lệ)
+    // 3. Kiểm tra trùng lịch & khác cơ sở chính xác cho TỪNG BUỔI (có lưu tên môn bị cấn)
     let allGroupsArr = Object.values(allGroupsMap);
-    let timeConflictRowSet = new Set();
-    let campusConflictRowSet = new Set();
+    let timeConflictMap = {};
+    let campusConflictMap = {};
+
+    const pushConflict = (mapObj, key, label) => {
+        if (!mapObj[key]) mapObj[key] = new Set();
+        mapObj[key].add(label);
+    };
 
     for (let i = 0; i < allGroupsArr.length; i++) {
         for (let j = i + 1; j < allGroupsArr.length; j++) {
             let itemsA = allGroupsArr[i].items;
             let itemsB = allGroupsArr[j].items;
             for (let a of itemsA) {
-                if ((a.hinhThuc || '').toUpperCase().includes('VLE') || parseInt(a.thu, 10) === 99) continue;
+                if (isPureVleSession(a)) continue;
                 for (let b of itemsB) {
-                    if ((b.hinhThuc || '').toUpperCase().includes('VLE') || parseInt(b.thu, 10) === 99) continue;
+                    if (isPureVleSession(b)) continue;
                     if (!checkActualDateOverlap(a, b)) continue;
 
+                    let keyA = getSessionConflictKey(a);
+                    let keyB = getSessionConflictKey(b);
                     let aEndT = parseInt(a.tietBd, 10) + parseInt(a.soTiet || 1, 10) - 1;
                     let bEndT = parseInt(b.tietBd, 10) + parseInt(b.soTiet || 1, 10) - 1;
 
                     if (Math.max(parseInt(a.tietBd, 10), parseInt(b.tietBd, 10)) <= Math.min(aEndT, bEndT)) {
-                        timeConflictRowSet.add(String(a.sheetRowIndex));
-                        timeConflictRowSet.add(String(b.sheetRowIndex));
+                        pushConflict(timeConflictMap, keyA, allGroupsArr[j].displayMon || b.mon);
+                        pushConflict(timeConflictMap, keyB, allGroupsArr[i].displayMon || a.mon);
                     } else {
                         let sA = getSessionByTiet(a.tietBd);
                         let sB = getSessionByTiet(b.tietBd);
                         let cA = normalizeCampusName(a.hinhThuc);
                         let cB = normalizeCampusName(b.hinhThuc);
                         if (sA && sA === sB && cA && cB && cA !== cB) {
-                            campusConflictRowSet.add(String(a.sheetRowIndex));
-                            campusConflictRowSet.add(String(b.sheetRowIndex));
+                            pushConflict(campusConflictMap, keyA, `${allGroupsArr[j].displayMon || b.mon} (${cB})`);
+                            pushConflict(campusConflictMap, keyB, `${allGroupsArr[i].displayMon || a.mon} (${cA})`);
                         }
                     }
                 }
@@ -1400,7 +1414,64 @@ window.renderUnifiedTkbListTable = function() {
         5: "Thứ Năm", 6: "Thứ Sáu", 7: "Thứ Bảy", 8: "Chủ Nhật"
     };
     let completedList = typeof getCompletedDeadlines === 'function' ? getCompletedDeadlines() : [];
+// Lọc chỉ giữ lại những ngày ngoại lệ mà khung giờ đó của môn học TRỐNG THỰC SỰ
+    // (Ẩn ngày ngoại lệ nếu ngày đó đã có buổi khác cùng môn như Kiểm tra / Tự học / Chính khóa / Học bù thay thế)
+    const getTrueEmptyExceptionDates = (currentItem) => {
+        let rawExc = String(currentItem.ngayNgoaiLe || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (rawExc.length === 0) return [];
+        if (isPureVleSession(currentItem)) return rawExc;
 
+        let curBaseMon = getBaseSubjectName(currentItem.mon);
+        let curTietBd = parseInt(currentItem.tietBd, 10);
+        let curTietKt = curTietBd + parseInt(currentItem.soTiet || 1, 10) - 1;
+
+        return rawExc.filter(dStr => {
+            let dObj = parseDateString(dStr);
+            if (!dObj) return true;
+            dObj.setHours(0, 0, 0, 0);
+            let normDateStr = formatDateDDMMYYYY(dObj);
+            let dThu = dObj.getDay() === 0 ? 8 : (dObj.getDay() + 1);
+
+            let isReplacedByOther = semesterFiltered.some(other => {
+                if (other === currentItem) return false;
+                if (isPureVleSession(other)) return false;
+                if (getBaseSubjectName(other.mon) !== curBaseMon) return false;
+
+                let oThu = parseInt(other.thu, 10);
+                if (oThu !== dThu) return false;
+
+                // Phải cùng khung tiết (tránh trường hợp buổi tối che mất buổi chiều bị nghỉ thật)
+                let oTietBd = parseInt(other.tietBd, 10);
+                let oTietKt = oTietBd + parseInt(other.soTiet || 1, 10) - 1;
+                if (!isNaN(curTietBd) && !isNaN(oTietBd)) {
+                    if (Math.max(curTietBd, oTietBd) > Math.min(curTietKt, oTietKt)) return false;
+                }
+
+                let oStart = parseDateString(other.ngayBatDau);
+                let oEnd = parseDateString(other.ngayKetThuc) || oStart;
+                if (oStart && oEnd) {
+                    oStart.setHours(0, 0, 0, 0);
+                    oEnd.setHours(0, 0, 0, 0);
+                    if (dObj < oStart || dObj > oEnd) return false;
+                }
+
+                let oExcSet = new Set(
+                    String(other.ngayNgoaiLe || '')
+                        .split(',')
+                        .map(x => {
+                            let p = parseDateString(x.trim());
+                            return p ? formatDateDDMMYYYY(p) : x.trim();
+                        })
+                        .filter(Boolean)
+                );
+                if (oExcSet.has(normDateStr)) return false;
+
+                return true;
+            });
+
+            return !isReplacedByOther;
+        });
+    };
     let html = '';
     visibleGroups.forEach((g, idx) => {
         let displayItems = g.items.filter(c => {
@@ -1409,41 +1480,21 @@ window.renderUnifiedTkbListTable = function() {
             return true;
         });
 
+        // Sắp xếp từng buổi trong môn: Chính khóa -> VLE -> Học bù -> Tự học -> Kiểm tra -> ngày/thứ/tiết
+        const getItemSortOrder = (c) => {
+            let sType = detectUTkbSessionType(c);
+            if (!sType.value && isPureVleSession(c)) return 1;
+            return sType.order;
+        };
+
         displayItems.sort((a, b) => {
+            let oA = getItemSortOrder(a), oB = getItemSortOrder(b);
+            if (oA !== oB) return oA - oB;
             let tA = getTimeFast(a.ngayBatDau) || 0;
             let tB = getTimeFast(b.ngayBatDau) || 0;
             if (tA !== tB) return tA - tB;
             if (a.thu !== b.thu) return a.thu - b.thu;
             return a.tietBd - b.tietBd;
-        });
-
-        // Tách thành nhiều hàng con theo từng loại (Ghi chú + Phân loại)
-        let subGroupMap = {};
-        displayItems.forEach(c => {
-            let isVle = (c.hinhThuc || '').toUpperCase().includes('VLE') || parseInt(c.thu, 10) === 99;
-            let sType = detectUTkbSessionType(c);
-            let subTypeInfo = (!sType.value && isVle)
-                ? { value: 'VLE', label: 'VLE', color: '#d97706', cssClass: 'is-vle', order: 1 }
-                : sType;
-            let loaiCode = c.loaiLich === 'canhan' ? 'canhan' : 'truong';
-            let subKey = `${subTypeInfo.label}||${loaiCode}`;
-
-            if (!subGroupMap[subKey]) {
-                subGroupMap[subKey] = {
-                    typeInfo: subTypeInfo,
-                    loaiLich: loaiCode,
-                    items: []
-                };
-            }
-            subGroupMap[subKey].items.push(c);
-        });
-
-        let subGroups = Object.values(subGroupMap).sort((a, b) => {
-            if (a.typeInfo.order !== b.typeInfo.order) return a.typeInfo.order - b.typeInfo.order;
-            let tA = getTimeFast(a.items[0].ngayBatDau) || 0;
-            let tB = getTimeFast(b.items[0].ngayBatDau) || 0;
-            if (tA !== tB) return tA - tB;
-            return a.loaiLich === 'truong' ? -1 : 1;
         });
 
         // Khoảng ngày chung của cả môn
@@ -1478,18 +1529,24 @@ window.renderUnifiedTkbListTable = function() {
             ? `<span class="text-dark fw-bold">${g.classId}</span><span class="text-muted mx-1">-</span><span class="text-primary fw-bold">${g.displayMon}</span>`
             : `<span class="text-primary fw-bold">${g.displayMon}</span>`;
 
-        let rowSpan = subGroups.length;
+        let rowSpan = displayItems.length;
 
-        subGroups.forEach((sg, subIdx) => {
-            let isLastSubRow = (subIdx === rowSpan - 1);
-            let nt = sg.typeInfo;
+        // MỖI BUỔI HỌC LÀ 1 HÀNG RIÊNG BIỆT (Ghi chú riêng từng buổi + Tô màu riêng buổi bị cấn)
+        displayItems.forEach((c, itemIdx) => {
+            let isLastItemRow = (itemIdx === rowSpan - 1);
+            let isVle = isPureVleSession(c);
+            let sType = detectUTkbSessionType(c);
+            let nt = (!sType.value && isVle)
+                ? { value: 'VLE', label: 'VLE', color: '#d97706', cssClass: 'is-vle' }
+                : sType;
 
-            // Tô màu cảnh báo ĐÚNG hàng con bị trùng lịch / khác cơ sở
-            let subHasTimeConflict = sg.items.some(c => timeConflictRowSet.has(String(c.sheetRowIndex)));
-            let subHasCampusConflict = sg.items.some(c => campusConflictRowSet.has(String(c.sheetRowIndex)));
-            let cellConflictClass = subHasTimeConflict
+            let cKey = getSessionConflictKey(c);
+            let timeList = timeConflictMap[cKey] ? Array.from(timeConflictMap[cKey]) : [];
+            let campusList = campusConflictMap[cKey] ? Array.from(campusConflictMap[cKey]) : [];
+
+            let cellConflictClass = timeList.length > 0
                 ? 'utkb-cell-conflict'
-                : (subHasCampusConflict ? 'utkb-cell-campus' : '');
+                : (campusList.length > 0 ? 'utkb-cell-campus' : '');
 
             let noteLabelHtml = '';
             if (nt.cssClass === 'is-exam') {
@@ -1504,7 +1561,7 @@ window.renderUnifiedTkbListTable = function() {
                 noteLabelHtml = `<div class="text-muted small fw-semibold">${nt.label}</div>`;
             }
 
-            let loaiBadgeHtml = sg.loaiLich === 'canhan'
+            let loaiBadgeHtml = c.loaiLich === 'canhan'
                 ? `<div class="mt-1"><span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 11px;"><i class="fa-solid fa-user me-1"></i>Lịch cá nhân</span></div>`
                 : `<div class="mt-1"><span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 11px;"><i class="fa-solid fa-school me-1"></i>Lịch học trong trường</span></div>`;
 
@@ -1512,56 +1569,63 @@ window.renderUnifiedTkbListTable = function() {
                 ? `<div class="mt-1"><span class="badge bg-secondary-subtle text-secondary border" style="font-size: 10.5px;"><i class="fa-solid fa-lock me-1"></i>Hệ thống</span></div>`
                 : '';
 
-            // Render các buổi thuộc riêng hàng con này
-            let sessionsHtml = sg.items.map(c => {
-                let isVle = (c.hinhThuc || '').toUpperCase().includes('VLE') || parseInt(c.thu, 10) === 99;
-                let rawHT = c.hinhThuc || '';
-                let extLink = checkAndExtractUrl(rawHT);
-                let cleanHT = (extLink ? rawHT.replace(extLink, '') : rawHT).replace(/#[^\s]+/g, '').trim();
+            let conflictDetailHtml = '';
+            if (timeList.length > 0) {
+                conflictDetailHtml += `<div class="mt-1 fw-bold text-danger" style="font-size: 11.5px; line-height: 1.35;"><i class="fa-solid fa-triangle-exclamation me-1"></i>Trùng: ${timeList.join(', ')}</div>`;
+            }
+            if (campusList.length > 0) {
+                conflictDetailHtml += `<div class="mt-1 fw-bold text-danger" style="font-size: 11.5px; line-height: 1.35;"><i class="fa-solid fa-location-dot me-1"></i>Khác CS: ${campusList.join(', ')}</div>`;
+            }
 
-                let weekBadge = getUTkbSessionWeekBadge(c, selectedNH, selectedHK);
-                let dateRangeTxt = (c.ngayBatDau && c.ngayKetThuc && c.ngayBatDau !== c.ngayKetThuc)
-                    ? `${c.ngayBatDau} → ${c.ngayKetThuc}`
-                    : (c.ngayBatDau || c.ngayKetThuc || '');
-                let badgeDisplay = weekBadge
-                    ? `${weekBadge}${dateRangeTxt ? ' (' + dateRangeTxt + ')' : ''}`
-                    : dateRangeTxt;
+            // Nội dung thẻ của đúng 1 buổi này
+            let rawHT = c.hinhThuc || '';
+            let extLink = checkAndExtractUrl(rawHT);
+            let cleanHT = (extLink ? rawHT.replace(extLink, '') : rawHT).replace(/#[^\s]+/g, '').trim();
 
-                let excHtml = (c.ngayNgoaiLe && c.ngayNgoaiLe.trim() !== '')
-                    ? `<div class="w-100 text-danger fw-semibold" style="font-size: 12px;"><i class="fa-regular fa-calendar-xmark me-1"></i>Nghỉ: ${c.ngayNgoaiLe}</div>`
-                    : '';
+            let weekBadge = getUTkbSessionWeekBadge(c, selectedNH, selectedHK);
+            let dateRangeTxt = (c.ngayBatDau && c.ngayKetThuc && c.ngayBatDau !== c.ngayKetThuc)
+                ? `${c.ngayBatDau} → ${c.ngayKetThuc}`
+                : (c.ngayBatDau || c.ngayKetThuc || '');
+            let badgeDisplay = weekBadge
+                ? `${weekBadge}${dateRangeTxt ? ' (' + dateRangeTxt + ')' : ''}`
+                : dateRangeTxt;
 
-                if (isVle) {
-                    let extraVleParts = [c.phong, cleanHT]
-                        .map(x => String(x || '').trim())
-                        .filter(x => x && x !== '-' && x.toUpperCase() !== 'VLE' && !x.toLowerCase().includes('tự học'));
-                    extraVleParts = [...new Set(extraVleParts)];
-                    let extraVleText = extraVleParts.join(' - ');
+            let trueEmptyExcDates = getTrueEmptyExceptionDates(c);
+            let excHtml = trueEmptyExcDates.length > 0
+                ? `<div class="w-100 text-danger fw-semibold" style="font-size: 12px;"><i class="fa-regular fa-calendar-xmark me-1"></i>Nghỉ: ${trueEmptyExcDates.join(', ')}</div>`
+                : '';
 
-                    let vleTitleHtml = extLink
-                        ? `<a href="${extLink}" target="_blank" class="portal-sched-time text-decoration-none" title="Mở liên kết VLE"><i class="fa-solid fa-laptop me-1"></i>VLE <i class="fa-solid fa-up-right-from-square ms-1" style="font-size: 10px;"></i></a>`
-                        : `<span class="portal-sched-time"><i class="fa-solid fa-laptop me-1"></i>VLE</span>`;
+            let sessionCardHtml = '';
+            if (isVle) {
+                let extraVleParts = [c.phong, cleanHT]
+                    .map(x => String(x || '').trim())
+                    .filter(x => x && x !== '-' && x.toUpperCase() !== 'VLE' && !x.toLowerCase().includes('tự học'));
+                extraVleParts = [...new Set(extraVleParts)];
+                let extraVleText = extraVleParts.join(' - ');
 
-                    let isDone = completedList.includes(getDlKey(c));
-                    let donePillHtml = `
-                        <button type="button" class="dl-status-pill ${isDone ? 'is-done' : 'is-pending'}" onclick="toggleDeadlineComplete('${getDlKey(c)}', event)" title="Nhấn để đổi trạng thái hoàn thành">
-                            <i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-regular fa-circle'}"></i> ${isDone ? 'Đã xong' : 'Chưa xong'}
-                        </button>`;
+                let vleTitleHtml = extLink
+                    ? `<a href="${extLink}" target="_blank" class="portal-sched-time text-decoration-none" title="Mở liên kết VLE"><i class="fa-solid fa-laptop me-1"></i>VLE <i class="fa-solid fa-up-right-from-square ms-1" style="font-size: 10px;"></i></a>`
+                    : `<span class="portal-sched-time"><i class="fa-solid fa-laptop me-1"></i>VLE</span>`;
 
-                    return `
-                    <div class="portal-sched-item is-vle">
-                        <div class="portal-sched-main">
-                            ${vleTitleHtml}
-                            ${extraVleText ? `<span class="portal-sched-loc">| ${extraVleText}</span>` : ''}
-                        </div>
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            ${badgeDisplay ? `<span class="portal-sched-date"><i class="fa-regular fa-calendar"></i>${badgeDisplay}</span>` : ''}
-                            ${donePillHtml}
-                        </div>
-                        ${excHtml}
-                    </div>`;
-                }
+                let isDone = completedList.includes(getDlKey(c));
+                let donePillHtml = `
+                    <button type="button" class="dl-status-pill ${isDone ? 'is-done' : 'is-pending'}" onclick="toggleDeadlineComplete('${getDlKey(c)}', event)" title="Nhấn để đổi trạng thái hoàn thành">
+                        <i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-regular fa-circle'}"></i> ${isDone ? 'Đã xong' : 'Chưa xong'}
+                    </button>`;
 
+                sessionCardHtml = `
+                <div class="portal-sched-item is-vle">
+                    <div class="portal-sched-main">
+                        ${vleTitleHtml}
+                        ${extraVleText ? `<span class="portal-sched-loc">| ${extraVleText}</span>` : ''}
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        ${badgeDisplay ? `<span class="portal-sched-date"><i class="fa-regular fa-calendar"></i>${badgeDisplay}</span>` : ''}
+                        ${donePillHtml}
+                    </div>
+                    ${excHtml}
+                </div>`;
+            } else {
                 let locTextParts = [];
                 if (c.phong && c.phong.trim() !== '' && c.phong.trim() !== '-') locTextParts.push(c.phong.trim());
                 if (cleanHT && !cleanHT.toLowerCase().includes('tự học')) locTextParts.push(cleanHT);
@@ -1578,7 +1642,7 @@ window.renderUnifiedTkbListTable = function() {
                 let itemClass = nt.cssClass || (isOnline ? 'is-online' : '');
                 let iconHtml = isOnline ? '<i class="fa-solid fa-video me-1"></i>' : '<i class="fa-regular fa-clock me-1"></i>';
 
-                return `
+                sessionCardHtml = `
                 <div class="portal-sched-item ${itemClass}">
                     <div class="portal-sched-main">
                         <span class="portal-sched-time">${iconHtml}${thuStr}, Tiết ${c.tietBd}-${tietEnd}${gioStr}</span>
@@ -1587,11 +1651,11 @@ window.renderUnifiedTkbListTable = function() {
                     ${badgeDisplay ? `<span class="portal-sched-date"><i class="fa-regular fa-calendar"></i>${badgeDisplay}</span>` : ''}
                     ${excHtml}
                 </div>`;
-            }).join('');
+            }
 
-            html += `<tr class="${isLastSubRow ? 'utkb-group-last-row' : ''}">`;
+            html += `<tr class="${isLastItemRow ? 'utkb-group-last-row' : ''}">`;
 
-            if (subIdx === 0) {
+            if (itemIdx === 0) {
                 html += `
                 <td rowspan="${rowSpan}" class="text-center fw-bold utkb-merged-cell">${idx + 1}</td>
                 <td rowspan="${rowSpan}" class="text-start utkb-merged-cell" style="font-size: 14.5px; line-height: 1.45;">
@@ -1604,12 +1668,13 @@ window.renderUnifiedTkbListTable = function() {
                     ${noteLabelHtml}
                     ${loaiBadgeHtml}
                     ${sysTagHtml}
+                    ${conflictDetailHtml}
                 </td>
                 <td class="portal-schedule-cell ${cellConflictClass}">
-                    <div class="portal-sched-list">${sessionsHtml}</div>
+                    ${sessionCardHtml}
                 </td>`;
 
-            if (subIdx === 0) {
+            if (itemIdx === 0) {
                 html += `
                 <td rowspan="${rowSpan}" class="text-start utkb-merged-cell">${g.gv || '-'}</td>
                 <td rowspan="${rowSpan}" class="text-center text-nowrap utkb-merged-cell" style="font-size: 12.5px;">${dateSummaryHtml}</td>
@@ -1622,6 +1687,7 @@ window.renderUnifiedTkbListTable = function() {
 
     tbody.html(html);
 };
+
 // Xóa các buổi đang hiển thị của 1 lịch trực tiếp từ bảng bên dưới
 window.deleteTkbGroupDirect = function(groupKey) {
     let group = window.uTkbGroupedMap[groupKey];

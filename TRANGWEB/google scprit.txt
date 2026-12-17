@@ -99,8 +99,11 @@ function doPost(e) {
         result = deleteMultipleTKBRows(payload.mssv, payload.rowIndices); 
         break;
         case "bulkAddTKBUser": 
-  result = bulkAddTKBUser(payload.mssv, payload.schedules); 
-  break;
+        result = bulkAddTKBUser(payload.mssv, payload.schedules); 
+        break;
+      case "batchSyncTkbUser":
+        result = batchSyncTkbUser(payload.mssv, payload.updates, payload.additions, payload.deletions);
+        break;
   case "uploadPersonalFolderFile":
   result = uploadPersonalFolderFile(
     payload.mssv, payload.parentId, payload.title, payload.desc,
@@ -3135,7 +3138,97 @@ function bulkAddTKBUser(mssv, schedules) {
   }
   return "Không có lịch nào được ghi nhận.";
 }
+// API GỘP: CẬP NHẬT NHIỀU BUỔI + XÓA BUỔI LẺ + THÊM BUỔI MỚI TRONG 1 LẦN
+function batchSyncTkbUser(mssv, updates, additions, deletions) {
+  if (!mssv) return "Lỗi: Thiếu MSSV.";
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return "Lỗi: Máy chủ đang bận, vui lòng thử lại sau vài giây!";
 
+  try {
+    var sheetName = getTkbSheetName(mssv);
+    var sheet = ss.getSheetByName(sheetName);
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      sheet.appendRow(["MSSV", "Thứ", "Tiết", "Số Tiết", "Thời Gian", "Hình Thức", "Môn", "Phòng", "Giảng Viên", "Màu Sắc", "Ngày BĐ", "Ngày KT", "Ngoại Lệ", "Loại Lịch"]);
+    }
+
+    var cleanMssv = String(mssv).trim();
+    var lastRow = sheet.getLastRow();
+    var ownerList = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues() : [];
+
+    var updatedCount = 0;
+    var deletedCount = 0;
+    var addedCount = 0;
+
+    // 1. CẬP NHẬT CÁC BUỔI CŨ TRƯỚC (TRÁNH LỆCH CHỈ SỐ DÒNG)
+    if (updates && updates.length > 0) {
+      for (var u = 0; u < updates.length; u++) {
+        var item = updates[u];
+        var rIdx = parseInt(item.rowIndex, 10);
+        if (isNaN(rIdx) || rIdx < 2 || rIdx > lastRow) continue;
+        if (String(ownerList[rIdx - 2][0]).trim() !== cleanMssv) continue;
+
+        sheet.getRange(rIdx, 2, 1, 13).setValues([[
+          item.thu, item.tietBd, item.soTiet, item.thoiGian || "",
+          item.hinhThuc || "", item.mon || "", item.phong || "",
+          item.gv || "", item.color || "#e0f2fe",
+          item.ngayBatDau || "", item.ngayKetThuc || "",
+          item.ngayNgoaiLe || "", item.loaiLich || "Lịch cá nhân"
+        ]]);
+        updatedCount++;
+      }
+    }
+
+    // 2. XÓA CÁC BUỔI BỊ LOẠI BỎ (SẮP XẾP TỪ DƯỚI LÊN TRÊN)
+    if (deletions && deletions.length > 0) {
+      var uniqueDel = [];
+      for (var d = 0; d < deletions.length; d++) {
+        var delRow = parseInt(deletions[d], 10);
+        if (!isNaN(delRow) && delRow >= 2 && delRow <= lastRow && uniqueDel.indexOf(delRow) === -1) {
+          if (String(ownerList[delRow - 2][0]).trim() === cleanMssv) {
+            uniqueDel.push(delRow);
+          }
+        }
+      }
+      uniqueDel.sort(function(a, b) { return b - a; });
+      for (var k = 0; k < uniqueDel.length; k++) {
+        sheet.deleteRow(uniqueDel[k]);
+        deletedCount++;
+      }
+    }
+
+    // 3. THÊM CÁC BUỔI MỚI VÀO CUỐI BẢNG
+    if (additions && additions.length > 0) {
+      var rowsToInsert = [];
+      for (var a = 0; a < additions.length; a++) {
+        var s = additions[a];
+        rowsToInsert.push([
+          cleanMssv, s.thu, s.tietBd, s.soTiet, s.thoiGian || "",
+          s.hinhThuc || "", s.mon || "", s.phong || "",
+          s.gv || "", s.color || "#e0f2fe",
+          s.ngayBatDau || "", s.ngayKetThuc || "",
+          s.ngayNgoaiLe || "", s.loaiLich || "Lịch cá nhân"
+        ]);
+      }
+      if (rowsToInsert.length > 0) {
+        sheet.getRange(sheet.getLastRow() + 1, 1, rowsToInsert.length, 14).setValues(rowsToInsert);
+        addedCount = rowsToInsert.length;
+      }
+    }
+
+    SpreadsheetApp.flush();
+
+    var parts = [];
+    if (addedCount > 0) parts.push("thêm " + addedCount + " buổi");
+    if (updatedCount > 0) parts.push("cập nhật " + updatedCount + " buổi");
+    if (deletedCount > 0) parts.push("xóa " + deletedCount + " buổi");
+    return parts.length > 0
+      ? "Hoàn tất! Đã " + parts.join(", ") + " trên Thời khóa biểu."
+      : "Không có thay đổi nào được ghi nhận.";
+  } finally {
+    lock.releaseLock();
+  }
+}
 function toggleGroupStudyReg(p) {
   var sheet = ss.getSheetByName("GroupStudyBooking");
   if (!sheet) return "Lỗi: Không tìm thấy cơ sở dữ liệu.";
