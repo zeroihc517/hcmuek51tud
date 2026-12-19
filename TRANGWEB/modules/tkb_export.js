@@ -159,28 +159,131 @@ function getSyncConfig() {
 }
 
 // =========================================================================
-// HÀM TÍNH TOÁN THỜI GIAN NHẮC NHỞ TỰ ĐỘNG THÔNG MINH THEO QUY ƯỚC MỚI
+// BẢNG ÁNH XẠ CƠ SỞ -> LINK BẢN ĐỒ & MÀU GOOGLE CALENDAR (EVENT COLOR ID)
+// =========================================================================
+// Google Calendar EventColor ID:
+//   ""   = Màu mặc định của lịch (ADV)
+//   "2"  = Sage / Xanh xám (LVS)
+//   "4"  = Flamingo / Hồng hạc (LLQ)
+//   "5"  = Banana / Chuối (CV.LTR, NTD.PHU THO)
+//   "11" = Tomato / Đỏ tươi (PH.Long An)
+const EXPORT_TIET_TIME_MAP = {
+    1:  { start: "06:30", end: "07:20" }, 2:  { start: "07:20", end: "08:10" },
+    3:  { start: "08:10", end: "09:00" }, 4:  { start: "09:10", end: "10:00" },
+    5:  { start: "10:00", end: "10:50" }, 6:  { start: "10:50", end: "11:40" },
+    7:  { start: "12:30", end: "13:20" }, 8:  { start: "13:20", end: "14:10" },
+    9:  { start: "14:10", end: "15:00" }, 10: { start: "15:10", end: "16:00" },
+    11: { start: "16:00", end: "16:50" }, 12: { start: "16:50", end: "17:40" },
+    13: { start: "17:40", end: "18:30" }, 14: { start: "18:30", end: "19:20" },
+    15: { start: "19:20", end: "20:10" }, 16: { start: "20:20", end: "21:10" }
+};
+
+function getCalendarCampusMeta(rawHinhThuc, rawPhong) {
+    let htStr = String(rawHinhThuc || "");
+    let phongStr = String(rawPhong || "");
+
+    // Trích xuất link tùy chỉnh nếu có trong Cột Hình thức hoặc Phòng
+    let linkInHT = typeof checkAndExtractUrl === "function" ? checkAndExtractUrl(htStr) : null;
+    let linkInPhong = typeof checkAndExtractUrl === "function" ? checkAndExtractUrl(phongStr) : null;
+    let customLink = (linkInHT || linkInPhong || "").trim();
+
+    let cleanCoSo = (linkInHT ? htStr.replace(linkInHT, "") : htStr)
+        .replace(/#[^\s]+/g, "")
+        .trim();
+
+    let cleanPhong = (linkInPhong ? phongStr.replace(linkInPhong, "") : phongStr).trim();
+    if (cleanPhong === "-") cleanPhong = "";
+
+    let upper = cleanCoSo.toUpperCase();
+    let autoLink = "";
+    let colorId = "";   // Rỗng = giữ màu mặc định của Google Lịch
+    let icsColor = "";
+    let isMainCampus = false;
+
+    if (upper.includes("AN DƯƠNG VƯƠNG") || upper.includes("AN DUONG VUONG") || /\bADV\b/.test(upper)) {
+        autoLink = "https://maps.app.goo.gl/Q8dRKtTZcqGeuEmy5";
+        colorId = ""; // ADV luôn dùng màu mặc định của lịch
+        icsColor = "";
+        isMainCampus = true;
+    } else if (upper.includes("LÊ VĂN SỸ") || upper.includes("LE VAN SY") || /\bLVS\b/.test(upper)) {
+        autoLink = "https://maps.app.goo.gl/7zCgiMmscdPFfCFv5";
+        colorId = "2"; // Xanh xám (Sage)
+        icsColor = "mediumseagreen";
+        isMainCampus = false;
+    } else if (upper.includes("LẠC LONG QUÂN") || upper.includes("LAC LONG QUAN") || /\bLLQ\b/.test(upper)) {
+        autoLink = "https://maps.app.goo.gl/oV1mXHYDuW44cGbN6";
+        colorId = "4"; // Hồng hạc (Flamingo)
+        icsColor = "salmon";
+        isMainCampus = false;
+    } else if (
+        upper.includes("LÊ THỊ RIÊNG") || upper.includes("LE THI RIENG") ||
+        upper.includes("CV.LTR") || upper.includes("CV,LTR") || /\bCVLTR\b/.test(upper)
+    ) {
+        autoLink = "https://maps.app.goo.gl/K7GzwaEcJwSb9dwGA";
+        colorId = "5"; // Màu chuối (Banana)
+        icsColor = "gold";
+        isMainCampus = false;
+    } else if (
+        upper.includes("PHÚ THỌ") || upper.includes("PHU THO") ||
+        upper.includes("NTD.PHU THO") || upper.includes("NTD,PHU THO")
+    ) {
+        autoLink = "https://maps.app.goo.gl/GUJQhfFCiGL9ss4f9";
+        colorId = "5"; // Màu chuối (Banana)
+        icsColor = "gold";
+        isMainCampus = false;
+    } else if (
+        upper.includes("PHÂN HIỆU LONG AN") || upper.includes("PHAN HIEU LONG AN") ||
+        upper.includes("PH.LONG AN") || upper.includes("PH LONG AN") ||
+        upper.includes("LONG AN") || /\bPHLA\b/.test(upper)
+    ) {
+        autoLink = "https://maps.app.goo.gl/KNwjk6CUQZM44CZ16";
+        colorId = "11"; // Đỏ tươi (Tomato)
+        icsColor = "tomato";
+        isMainCampus = true;
+    } else if (
+        /ONLINE|TRỰC TUYẾN|TRUC TUYEN|HỌP|MEET|ZOOM|TEAMS/.test((cleanCoSo + " " + cleanPhong + " " + customLink).toUpperCase())
+    ) {
+        colorId = "9"; // Việt quất (Blueberry)
+        icsColor = "royalblue";
+        isMainCampus = true; // Học online không cần di chuyển -> nhắc trước 30 phút
+    }
+
+    // Ưu tiên link riêng trong dữ liệu -> sau đó link cơ sở quen thuộc -> không có thì bỏ trống
+    let finalLocation = customLink || autoLink || "";
+
+    return {
+        cleanCoSo,
+        cleanPhong,
+        location: finalLocation,
+        colorId,
+        icsColor,
+        isMainCampus
+    };
+}
+
+// =========================================================================
+// HÀM TÍNH TOÁN THỜI GIAN NHẮC NHỞ THÔNG MINH THEO TỪNG NGÀY THỰC TẾ
 // =========================================================================
 window.applySmartReminders = function(events) {
     let days = {};
-    
-    // Phân nhóm các sự kiện theo ngày
+
+    // 1. Gom các buổi học diễn ra trong CÙNG 1 NGÀY THỰC TẾ
     events.forEach(evt => {
-        if (evt.type === 'ALLDAY') {
-            evt.remindersAbsolute = [new Date(evt.startDate.getTime() + 5.5 * 3600000)]; // 5:30 sáng
+        if (evt.type === "ALLDAY") {
+            evt.remindersAbsolute = [new Date(evt.startDate.getTime() + 5.5 * 3600000)];
             evt.reminders = [-330];
-            return; 
+            return;
         }
-        let dateKey = `${evt.start.getFullYear()}-${evt.start.getMonth() + 1}-${evt.start.getDate()}`;
+        let dateKey = `${evt.start.getFullYear()}-${String(evt.start.getMonth() + 1).padStart(2, "0")}-${String(evt.start.getDate()).padStart(2, "0")}`;
         if (!days[dateKey]) days[dateKey] = [];
         days[dateKey].push(evt);
     });
 
+    // 2. Tính lại thời gian nhắc hẹn cho mọi môn trong từng ngày
     for (let key in days) {
         let dayEvts = days[key];
         dayEvts.sort((a, b) => a.start.getTime() - b.start.getTime());
 
-        // Phân loại các ca học trong ngày
         let mornings = dayEvts.filter(e => e.start.getHours() < 12);
         let afternoons = dayEvts.filter(e => e.start.getHours() >= 12 && e.start.getHours() < 17);
         let evenings = dayEvts.filter(e => e.start.getHours() >= 17);
@@ -188,99 +291,275 @@ window.applySmartReminders = function(events) {
         let aftCa1 = afternoons.filter(e => e.start.getHours() < 15);
         let aftCa2 = afternoons.filter(e => e.start.getHours() >= 15);
 
-        // =======================
-        // LUẬT CHO BUỔI SÁNG
-        // =======================
+        // --- LUẬT BUỔI SÁNG ---
         if (mornings.length >= 2) {
-            // Có từ 2 môn trở lên: Cả 2 môn đều thông báo lúc 7h tối hôm trước
+            // Từ 2 môn sáng trở lên -> tất cả nhắc lúc 19:00 tối hôm trước
             let prevDay7PM = new Date(mornings[0].start);
             prevDay7PM.setDate(prevDay7PM.getDate() - 1);
             prevDay7PM.setHours(19, 0, 0, 0);
-            mornings.forEach(e => e.remindersAbsolute = [new Date(prevDay7PM)]);
+            mornings.forEach(e => {
+                e.remindersAbsolute = [new Date(prevDay7PM)];
+            });
         } else if (mornings.length === 1) {
-            // Chỉ có 1 môn: Thông báo trước 30/60 phút tùy cơ sở
             let e = mornings[0];
-            let loc = (e.location || "").toUpperCase();
-            let isMain = loc.includes("AN DƯƠNG VƯƠNG") || loc.includes("ADV") || loc.includes("PHÂN HIỆU LONG AN") || loc.includes("PHLA");
-            let offset = isMain ? 30 : 60;
+            let offset = e.isMainCampus ? 30 : 60;
             e.remindersAbsolute = [new Date(e.start.getTime() - offset * 60000)];
         }
 
-        // =======================
-        // LUẬT CHO BUỔI CHIỀU
-        // =======================
+        // --- LUẬT BUỔI CHIỀU ---
         let aftSharedReminder = null;
-        if (afternoons.length >= 2) {
+        if (afternoons.length >= 1) {
             let mon1 = afternoons[0];
-            let loc = (mon1.location || "").toUpperCase();
-            let isMain = loc.includes("AN DƯƠNG VƯƠNG") || loc.includes("ADV") || loc.includes("PHÂN HIỆU LONG AN") || loc.includes("PHLA");
-
-            if (isMain) {
-                // Cơ sở chính: 30 phút trước khi sự kiện môn 1 bắt đầu
+            if (mon1.isMainCampus) {
                 aftSharedReminder = new Date(mon1.start.getTime() - 30 * 60000);
             } else {
-                // Cơ sở khác: Phụ thuộc vào ca sáng
-                if (mornings.length === 0) {
-                    aftSharedReminder = new Date(mon1.start.getTime() - 60 * 60000);
-                } else {
+                aftSharedReminder = new Date(mon1.start.getTime() - 60 * 60000);
+                if (mornings.length > 0) {
                     let lastMorning = mornings[mornings.length - 1];
-                    // Kiểm tra nếu môn sáng kết thúc lúc 11h40 (>= 11h30 cho an toàn thực tế)
-                    if (lastMorning.end.getHours() === 11 && lastMorning.end.getMinutes() >= 30) {
-                        aftSharedReminder = new Date(mon1.start);
-                        aftSharedReminder.setHours(11, 50, 0, 0);
-                    } else {
-                        // Môn sáng kết thúc trước 11h
-                        aftSharedReminder = new Date(mon1.start.getTime() - 60 * 60000);
+                    let endsLate = lastMorning.end.getHours() > 11 ||
+                                   (lastMorning.end.getHours() === 11 && lastMorning.end.getMinutes() >= 30);
+                    if (endsLate) {
+                        let at1150 = new Date(mon1.start);
+                        at1150.setHours(11, 50, 0, 0);
+                        // Chỉ đẩy sang 11:50 nếu mốc trừ 60 phút bị rơi vào lúc đang học sáng
+                        if (aftSharedReminder.getTime() < at1150.getTime()) {
+                            aftSharedReminder = at1150;
+                        }
                     }
                 }
             }
-            // Gán chung thời điểm thông báo cho môn 1 và môn 2
-            afternoons.forEach(e => { e.remindersAbsolute = [new Date(aftSharedReminder)]; });
-        } else if (afternoons.length === 1) {
-            // Chỉ học 1 môn chiều: Tính như luật 5-15 phút bình thường
-            let e = afternoons[0];
-            let loc = (e.location || "").toUpperCase();
-            let isMain = loc.includes("AN DƯƠNG VƯƠNG") || loc.includes("ADV") || loc.includes("PHÂN HIỆU LONG AN") || loc.includes("PHLA");
-            let offset = isMain ? 30 : 60;
-            aftSharedReminder = new Date(e.start.getTime() - offset * 60000);
-            e.remindersAbsolute = [new Date(aftSharedReminder)];
+            afternoons.forEach(e => {
+                e.remindersAbsolute = [new Date(aftSharedReminder)];
+            });
         }
 
-        // =======================
-        // LUẬT CHO BUỔI TỐI
-        // =======================
+        // --- LUẬT BUỔI TỐI ---
         evenings.forEach(e => {
             e.remindersAbsolute = [];
             let fiveMinsBefore = new Date(e.start.getTime() - 5 * 60000);
-            
-            if (aftCa1.length > 0 && aftCa2.length > 0) {
-                // Buổi chiều học cả 2 ca
-                if (aftCa1[0].remindersAbsolute && aftCa1[0].remindersAbsolute.length > 0) {
-                    e.remindersAbsolute.push(new Date(aftCa1[0].remindersAbsolute[0]));
-                }
-                e.remindersAbsolute.push(fiveMinsBefore);
-            } else if (aftCa2.length > 0 && aftCa1.length === 0) {
-                // Buổi chiều chỉ học ca 2
-                if (aftCa2[0].remindersAbsolute && aftCa2[0].remindersAbsolute.length > 0) {
-                    e.remindersAbsolute.push(new Date(aftCa2[0].remindersAbsolute[0]));
+
+            if (aftCa2.length > 0) {
+                // Có học chiều ca 2 (dù có ca 1 hay không) -> nhắc theo mốc chiều + trước 5 phút
+                if (aftSharedReminder) {
+                    e.remindersAbsolute.push(new Date(aftSharedReminder));
                 }
                 e.remindersAbsolute.push(fiveMinsBefore);
             } else {
-                // Chiều chỉ học ca 1 (cách rất xa) hoặc không có học chiều
+                // Chỉ học chiều ca 1 hoặc không học chiều -> nhắc trước 30 phút
                 e.remindersAbsolute.push(new Date(e.start.getTime() - 30 * 60000));
             }
         });
     }
 
-    // Chuyển đổi Ngày Giờ tuyệt đối (Date) thành Số Phút (Số nguyên) cho API của Google Calendar
+    // 3. Quy đổi sang danh sách số phút (loại trùng & sắp xếp chuẩn)
     events.forEach(evt => {
-        if (evt.type !== 'ALLDAY') {
-            evt.reminders = evt.remindersAbsolute.map(d => Math.round((evt.start.getTime() - d.getTime()) / 60000));
+        if (evt.type !== "ALLDAY") {
+            let minsList = (evt.remindersAbsolute || [])
+                .map(d => Math.round((evt.start.getTime() - d.getTime()) / 60000))
+                .filter(m => m >= 0 && m <= 40320);
+            evt.reminders = [...new Set(minsList)].sort((a, b) => b - a);
         }
     });
 };
 
-// 3. ĐỒNG BỘ TRỰC TIẾP (KÈM TÍNH TOÁN THÔNG BÁO THÔNG MINH)
+// =========================================================================
+// HÀM DÙNG CHUNG: TÁCH TỪNG NGÀY -> TÍNH NHẮC THÔNG MINH -> GOM LẠI CHUỖI LẶP
+// =========================================================================
+function buildExportCalendarEvents(config) {
+    let fromDate = new Date(config.fromDateStr + "T00:00:00");
+    let toDate = new Date(config.toDateStr + "T23:59:59");
+    let loaiLichFilter = $('input[name="exportLoaiLich"]:checked').val() || "all";
+
+    let timedOccurrences = [];
+    let alldayEvents = [];
+
+    // --- 1. TÁCH TỪNG BUỔI HỌC THỰC TẾ TRONG KHOẢNG NGÀY ---
+    if ((config.option === "both" || config.option === "tkb") && typeof globalTkbData !== "undefined") {
+        globalTkbData.forEach((c, cIdx) => {
+            if (!matchTkbTypeFilter(c, loaiLichFilter)) return;
+            if (!config.selectedItems.includes(c.mon)) return;
+            if ((c.hinhThuc || "").toUpperCase().includes("VLE")) return;
+
+            let startRange = parseDateString(c.ngayBatDau) || fromDate;
+            let endRange = parseDateString(c.ngayKetThuc) || toDate;
+            let curDate = new Date(Math.max(fromDate.getTime(), startRange.getTime()));
+            let lastDate = new Date(Math.min(toDate.getTime(), endRange.getTime()));
+            curDate.setHours(0, 0, 0, 0);
+            lastDate.setHours(23, 59, 59, 999);
+            if (curDate > lastDate) return;
+
+            let targetDayOfWeek = c.thu === 8 ? 0 : c.thu - 1;
+            let skipDateSet = new Set(
+                String(c.ngayNgoaiLe || "")
+                    .split(",")
+                    .map(d => {
+                        let parsed = parseDateString(d.trim());
+                        return parsed ? formatDateDDMMYYYY(parsed) : d.trim();
+                    })
+                    .filter(Boolean)
+            );
+
+            // Tính giờ bắt đầu & kết thúc
+            let sH = 7, sM = 0, eH = 9, eM = 30;
+            if (c.thoiGian && c.thoiGian.includes("-")) {
+                let isPM = /PM/i.test(c.thoiGian);
+                let cleanTime = c.thoiGian.replace(/PM|AM/gi, "").replace(/[hgG]/g, ":").replace(/\s+/g, "");
+                let times = cleanTime.split("-");
+                const parseTimeStr = (tStr) => {
+                    let parts = tStr.split(":");
+                    return [parseInt(parts[0], 10) || 0, parseInt(parts[1], 10) || 0];
+                };
+                [sH, sM] = parseTimeStr(times[0]);
+                [eH, eM] = parseTimeStr(times[1]);
+                if (isPM || (sH >= 1 && sH <= 5)) sH += 12;
+                if (isPM || (eH >= 1 && eH <= 5) || eH < sH) eH += 12;
+            } else if (c.tietBd) {
+                let tStart = parseInt(c.tietBd, 10);
+                let tEnd = tStart + (parseInt(c.soTiet, 10) || 1) - 1;
+                if (EXPORT_TIET_TIME_MAP[tStart] && EXPORT_TIET_TIME_MAP[tEnd]) {
+                    [sH, sM] = EXPORT_TIET_TIME_MAP[tStart].start.split(":").map(Number);
+                    [eH, eM] = EXPORT_TIET_TIME_MAP[tEnd].end.split(":").map(Number);
+                } else {
+                    let startMinsTotal = 390 + (tStart - 1) * 50;
+                    let endMinsTotal = startMinsTotal + (parseInt(c.soTiet, 10) || 1) * 50;
+                    sH = Math.floor(startMinsTotal / 60); sM = startMinsTotal % 60;
+                    eH = Math.floor(endMinsTotal / 60); eM = endMinsTotal % 60;
+                }
+            }
+
+            // Chuẩn hóa Tên lịch, Link địa điểm, Ghi chú & Màu cơ sở
+            let meta = getCalendarCampusMeta(c.hinhThuc, c.phong);
+
+            let classId = String(c.classId || "").trim();
+            if (classId.includes("Lịch") || classId.toLowerCase().includes("cá nhân")) classId = "";
+            if (!classId && String(c.hinhThuc || "").includes("#")) {
+                let m = String(c.hinhThuc).match(/#([^\s]+)/);
+                if (m) classId = m[1].trim();
+            }
+
+            // Tên lịch: "Tên học phần - Phòng - Cơ sở"
+            let titleParts = [String(c.mon || "").trim()];
+            if (meta.cleanPhong) titleParts.push(meta.cleanPhong);
+            if (meta.cleanCoSo) titleParts.push(meta.cleanCoSo);
+            let eventTitle = titleParts.filter(Boolean).join(" - ");
+
+            // Ghi chú: Giảng viên & Mã lớp học phần
+            let descLines = [
+                `Giảng viên: ${(c.gv || "").trim() || "Chưa cập nhật"}`,
+                `Mã lớp học phần: ${classId || "Không có"}`
+            ];
+            let eventDesc = descLines.join("\n");
+
+            let seriesKey = `tkb_${cIdx}`;
+            while (curDate <= lastDate) {
+                if (curDate.getDay() === targetDayOfWeek && !skipDateSet.has(formatDateDDMMYYYY(curDate))) {
+                    let dDay = new Date(curDate);
+                    dDay.setHours(0, 0, 0, 0);
+
+                    let startDT = new Date(dDay); startDT.setHours(sH, sM, 0, 0);
+                    let endDT = new Date(dDay); endDT.setHours(eH, eM, 0, 0);
+
+                    timedOccurrences.push({
+                        seriesKey: seriesKey,
+                        type: "TIMED",
+                        title: eventTitle,
+                        start: startDT,
+                        end: endDT,
+                        dayOnly: dDay,
+                        location: meta.location,
+                        description: eventDesc,
+                        colorId: meta.colorId,
+                        icsColor: meta.icsColor,
+                        isMainCampus: meta.isMainCampus
+                    });
+                }
+                curDate.setDate(curDate.getDate() + 1);
+            }
+        });
+    }
+
+    // --- 2. TÍNH THÔNG BÁO THÔNG MINH CHO TỪNG NGÀY THỰC TẾ ---
+    window.applySmartReminders(timedOccurrences);
+
+    // --- 3. GOM NGƯỢC CÁC TUẦN LIÊN TIẾP CÓ CÙNG MỐC NHẮC HẸN ---
+    // Nếu tuần sau có môn mới bắt đầu làm đổi giờ nhắc của môn trước -> tự động tách thành chuỗi mới
+    let groupedBySeries = {};
+    timedOccurrences.forEach(occ => {
+        if (!groupedBySeries[occ.seriesKey]) groupedBySeries[occ.seriesKey] = [];
+        groupedBySeries[occ.seriesKey].push(occ);
+    });
+
+    let finalEvents = [];
+    for (let sKey in groupedBySeries) {
+        let list = groupedBySeries[sKey].sort((a, b) => a.start.getTime() - b.start.getTime());
+        let chunks = [];
+        let currentChunk = [list[0]];
+
+        for (let i = 1; i < list.length; i++) {
+            let prev = currentChunk[currentChunk.length - 1];
+            let curr = list[i];
+            let diffDays = Math.round((curr.dayOnly.getTime() - prev.dayOnly.getTime()) / (1000 * 60 * 60 * 24));
+            let sameReminders = (prev.reminders || []).join(",") === (curr.reminders || []).join(",");
+
+            if (diffDays === 7 && sameReminders) {
+                currentChunk.push(curr);
+            } else {
+                chunks.push(currentChunk);
+                currentChunk = [curr];
+            }
+        }
+        chunks.push(currentChunk);
+
+        chunks.forEach(chunk => {
+            let first = chunk[0];
+            finalEvents.push({
+                type: chunk.length > 1 ? "RECURRING" : "TIMED",
+                title: first.title,
+                start: first.start,
+                end: first.end,
+                count: chunk.length,
+                location: first.location,
+                description: first.description,
+                colorId: first.colorId,
+                icsColor: first.icsColor,
+                reminders: first.reminders,
+                remindersAbsolute: first.remindersAbsolute
+            });
+        });
+    }
+
+    // --- 4. XỬ LÝ DEADLINE ---
+    if ((config.option === "both" || config.option === "deadline") && typeof globalDeadlineData !== "undefined") {
+        globalDeadlineData.forEach(d => {
+            let rawTitle = d.title || "";
+            let extLinkTitle = typeof checkAndExtractUrl === "function" ? checkAndExtractUrl(rawTitle) : null;
+            let extLinkTag = typeof checkAndExtractUrl === "function" ? checkAndExtractUrl(d.tag || "") : null;
+            let title = rawTitle ? rawTitle.replace(/(https?:\/\/[^\s]+)/g, "").trim() : "Nhiệm vụ";
+            if (!config.selectedItems.includes(title)) return;
+
+            let startDateObj = parseDateString(d.dateStart);
+            let endDateObj = parseDateString(d.dateEnd) || startDateObj;
+
+            if (startDateObj && endDateObj >= fromDate && startDateObj <= toDate) {
+                alldayEvents.push({
+                    type: "ALLDAY",
+                    title: title,
+                    startDate: startDateObj,
+                    endDate: endDateObj,
+                    location: (extLinkTitle || extLinkTag || "").trim(),
+                    description: `Hạn chót: ${d.duration || d.dateStart}\nHình thức: ${(d.tag || "").replace(/(https?:\/\/[^\s]+)/g, "").trim()}`,
+                    colorId: "11", // Deadline tô đỏ tươi cho dễ chú ý (đổi thành "" nếu muốn giữ màu mặc định)
+                    icsColor: "tomato",
+                    reminders: [-330]
+                });
+            }
+        });
+    }
+
+    return finalEvents.concat(alldayEvents);
+}
+
+// 3. ĐỒNG BỘ TRỰC TIẾP QUA GOOGLE CALENDAR (APPS SCRIPT)
 window.processDirectCalendarSync = function() {
     let config = getSyncConfig();
     if (!config.fromDateStr || !config.toDateStr) { alert("Vui lòng chọn ngày bắt đầu và kết thúc!"); return; }
@@ -290,108 +569,20 @@ window.processDirectCalendarSync = function() {
     let toDate = new Date(config.toDateStr + "T23:59:59");
     if (fromDate > toDate) { alert("Ngày bắt đầu không được lớn hơn ngày kết thúc!"); return; }
 
-    let events = [];
+    let events = buildExportCalendarEvents(config);
+    if (events.length === 0) { alert("Không tìm thấy sự kiện nào trong khoảng thời gian đã chọn!"); return; }
 
-    // --- XỬ LÝ TKB ---
-    if ((config.option === 'both' || config.option === 'tkb') && typeof globalTkbData !== 'undefined') {
-        globalTkbData.forEach(c => {
-	let loaiLichFilter = $('input[name="exportLoaiLich"]:checked').val() || 'all';
-if (!matchTkbTypeFilter(c, loaiLichFilter)) return;
-            if (!config.selectedItems.includes(c.mon)) return; 
-            if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return; 
-
-            let startRange = parseDateString(c.ngayBatDau) || fromDate;
-            let endRange = parseDateString(c.ngayKetThuc) || toDate;
-            let curDate = new Date(Math.max(fromDate.getTime(), startRange.getTime()));
-            let lastDate = new Date(Math.min(toDate.getTime(), endRange.getTime()));
-
-            let targetDayOfWeek = c.thu === 8 ? 0 : c.thu - 1; 
-            let skipDates = (c.ngayNgoaiLe || "").split(',').map(d => d.trim());
-
-            let sH = 7, sM = 0, eH = 9, eM = 30;
-            if (c.thoiGian && c.thoiGian.includes('-')) {
-                let isPM = /PM/i.test(c.thoiGian);
-                let cleanTime = c.thoiGian.replace(/PM|AM/gi, '').replace(/[hgG]/g, ':').replace(/\s+/g, '');
-                let times = cleanTime.split('-');
-                const parseTimeStr = (tStr) => { let parts = tStr.split(':'); return [parseInt(parts[0]) || 0, parseInt(parts[1]) || 0]; };
-                [sH, sM] = parseTimeStr(times[0]); [eH, eM] = parseTimeStr(times[1]);
-                if (isPM || (sH >= 1 && sH <= 5)) sH += 12;
-                if (isPM || (eH >= 1 && eH <= 5) || (eH < sH)) eH += 12;
-            } else if (c.tietBd) {
-                let startMinsTotal = 390 + (c.tietBd - 1) * 50; 
-                let endMinsTotal = startMinsTotal + (c.soTiet || 1) * 50;
-                sH = Math.floor(startMinsTotal / 60); sM = startMinsTotal % 60;
-                eH = Math.floor(endMinsTotal / 60); eM = endMinsTotal % 60;
-            }
-
-            let validDates = [];
-            while (curDate <= lastDate) {
-                if (curDate.getDay() === targetDayOfWeek && !skipDates.includes(formatDateDDMMYYYY(curDate))) {
-                    validDates.push(new Date(curDate));
-                }
-                curDate.setDate(curDate.getDate() + 1);
-            }
-
-            if (validDates.length > 0) {
-                let groups = [];
-                let currentGroup = [validDates[0]];
-
-                for (let i = 1; i < validDates.length; i++) {
-                    let prevDate = currentGroup[currentGroup.length - 1];
-                    let currDate = validDates[i];
-                    if (Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24)) === 7) currentGroup.push(currDate);
-                    else { groups.push(currentGroup); currentGroup = [currDate]; }
-                }
-                groups.push(currentGroup);
-
-                groups.forEach(group => {
-                    let groupStart = group[0];
-                    let startDT = new Date(groupStart); startDT.setHours(sH, sM, 0, 0);
-                    let endDT = new Date(groupStart); endDT.setHours(eH, eM, 0, 0);
-
-                    events.push({
-                        type: group.length > 1 ? 'RECURRING' : 'TIMED',
-                        title: c.mon, start: startDT, end: endDT, count: group.length,
-                        location: c.phong ? `Phòng ${c.phong} (${c.hinhThuc || ''})` : (c.hinhThuc || ''),
-                        description: `Giảng viên: ${c.gv || 'Chưa cập nhật'}\nHình thức: ${c.hinhThuc || ''}`
-                    });
-                });
-            }
-        });
-    }
-
-    // --- XỬ LÝ DEADLINE ---
-    if ((config.option === 'both' || config.option === 'deadline') && typeof globalDeadlineData !== 'undefined') {
-        globalDeadlineData.forEach(d => {
-            let title = d.title ? d.title.replace(/(https?:\/\/[^\s]+)/g, '').trim() : 'Nhiệm vụ';
-            if (!config.selectedItems.includes(title)) return; 
-
-            let startDateObj = parseDateString(d.dateStart);
-            let endDateObj = parseDateString(d.dateEnd) || startDateObj;
-
-            if (startDateObj && endDateObj >= fromDate && startDateObj <= toDate) {
-                events.push({
-                    type: 'ALLDAY', title: title, startDate: startDateObj, endDate: endDateObj,
-                    location: d.tag || '',
-                    description: `Hạn chót: ${d.duration || d.dateStart}\nHình thức: ${d.tag || ''}`
-                });
-            }
-        });
-    }
-
-  if (events.length === 0) { alert("Không tìm thấy sự kiện nào trong khoảng thời gian đã chọn!"); return; }
-
-    // --- KHỐI TÍNH TOÁN THỜI GIAN NHẮC NHỞ TỰ ĐỘNG THÔNG MINH MỚI ---
-    window.applySmartReminders(events);
-
-    let btn = $('#btnDirectSync');
+    let btn = $("#btnDirectSync");
     let originalHtml = btn.html();
-    btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang đồng bộ...').prop('disabled', true);
+    btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang đồng bộ...').prop("disabled", true);
 
     postToGAS({ action: "syncToGoogleCalendar", events: events }, function(res) {
-        alert(res); $('#exportCalendarModal').modal('hide'); btn.html(originalHtml).prop('disabled', false);
+        alert(res);
+        $("#exportCalendarModal").modal("hide");
+        btn.html(originalHtml).prop("disabled", false);
     }, function() {
-        alert("Lỗi kết nối máy chủ! Không thể đồng bộ lịch."); btn.html(originalHtml).prop('disabled', false);
+        alert("Lỗi kết nối máy chủ! Không thể đồng bộ lịch.");
+        btn.html(originalHtml).prop("disabled", false);
     });
 };
 
@@ -405,146 +596,65 @@ window.processExportCalendar = function() {
     let toDate = new Date(config.toDateStr + "T23:59:59");
     if (fromDate > toDate) { alert("Ngày bắt đầu không được lớn hơn ngày kết thúc!"); return; }
 
-    let events = [];
-
-    // TKB ICS
-    if ((config.option === 'both' || config.option === 'tkb') && typeof globalTkbData !== 'undefined') {
-        globalTkbData.forEach(c => {
-	let loaiLichFilter = $('input[name="exportLoaiLich"]:checked').val() || 'all';
-if (!matchTkbTypeFilter(c, loaiLichFilter)) return;
-            if (!config.selectedItems.includes(c.mon)) return;
-            if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return; 
-            
-            let startRange = parseDateString(c.ngayBatDau) || fromDate;
-            let endRange = parseDateString(c.ngayKetThuc) || toDate;
-            let curDate = new Date(Math.max(fromDate.getTime(), startRange.getTime()));
-            let lastDate = new Date(Math.min(toDate.getTime(), endRange.getTime()));
-
-            let targetDayOfWeek = c.thu === 8 ? 0 : c.thu - 1; 
-            let skipDates = (c.ngayNgoaiLe || "").split(',').map(d => d.trim());
-
-            let sH = 7, sM = 0, eH = 9, eM = 30;
-            if (c.thoiGian && c.thoiGian.includes('-')) {
-                let isPM = /PM/i.test(c.thoiGian);
-                let cleanTime = c.thoiGian.replace(/PM|AM/gi, '').replace(/[hgG]/g, ':').replace(/\s+/g, '');
-                let times = cleanTime.split('-');
-                const parseTimeStr = (tStr) => { let parts = tStr.split(':'); return [parseInt(parts[0]) || 0, parseInt(parts[1]) || 0]; };
-                [sH, sM] = parseTimeStr(times[0]); [eH, eM] = parseTimeStr(times[1]);
-                if (isPM || (sH >= 1 && sH <= 5)) sH += 12;
-                if (isPM || (eH >= 1 && eH <= 5) || (eH < sH)) eH += 12;
-            } else if (c.tietBd) {
-                let startMinsTotal = 390 + (c.tietBd - 1) * 50; 
-                let endMinsTotal = startMinsTotal + (c.soTiet || 1) * 50;
-                sH = Math.floor(startMinsTotal / 60); sM = startMinsTotal % 60;
-                eH = Math.floor(endMinsTotal / 60); eM = endMinsTotal % 60;
-            }
-
-            let validDates = [];
-            while (curDate <= lastDate) {
-                if (curDate.getDay() === targetDayOfWeek && !skipDates.includes(formatDateDDMMYYYY(curDate))) {
-                    validDates.push(new Date(curDate));
-                }
-                curDate.setDate(curDate.getDate() + 1);
-            }
-
-            if (validDates.length > 0) {
-                let groups = [];
-                let currentGroup = [validDates[0]];
-
-                for (let i = 1; i < validDates.length; i++) {
-                    let prevDate = currentGroup[currentGroup.length - 1];
-                    let currDate = validDates[i];
-                    if (Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24)) === 7) currentGroup.push(currDate);
-                    else { groups.push(currentGroup); currentGroup = [currDate]; }
-                }
-                groups.push(currentGroup);
-
-                groups.forEach(group => {
-                    let groupStart = group[0];
-                    let startDT = new Date(groupStart); startDT.setHours(sH, sM, 0, 0);
-                    let endDT = new Date(groupStart); endDT.setHours(eH, eM, 0, 0);
-
-                    events.push({
-                        type: group.length > 1 ? 'RECURRING' : 'TIMED', 
-                        title: c.mon, start: startDT, end: endDT, count: group.length,
-                        location: c.phong ? `Phòng ${c.phong} (${c.hinhThuc || ''})` : (c.hinhThuc || ''),
-                        description: `Giảng viên: ${c.gv || 'Chưa cập nhật'}\nHình thức: ${c.hinhThuc || ''}`
-                    });
-                });
-            }
-        });
-    }
-
-    // DEADLINE ICS
-    if ((config.option === 'both' || config.option === 'deadline') && typeof globalDeadlineData !== 'undefined') {
-        globalDeadlineData.forEach(d => {
-            let title = d.title ? d.title.replace(/(https?:\/\/[^\s]+)/g, '').trim() : 'Nhiệm vụ';
-            if (!config.selectedItems.includes(title)) return; 
-
-            let startDateObj = parseDateString(d.dateStart);
-            let endDateObj = parseDateString(d.dateEnd) || startDateObj;
-
-            if (startDateObj && endDateObj >= fromDate && startDateObj <= toDate) {
-                events.push({
-                    type: 'ALLDAY', title: title, startDate: startDateObj, endDate: endDateObj,
-                    location: d.tag || '',
-                    description: `Hạn chót: ${d.duration || d.dateStart}\\nHình thức: ${d.tag || ''}`
-                });
-            }
-        });
-    }
-
+    let events = buildExportCalendarEvents(config);
     if (events.length === 0) { alert("Không tìm thấy dữ liệu để xuất!"); return; }
 
-   // Tính toán Day Summary thông minh bằng thuật toán mới
-    window.applySmartReminders(events);
-    
-    // Tạo ICS (Không cần truyền dayScheduleSummary nữa vì giờ đã lưu thẳng vào events)
     let icsContent = buildICSContent(events);
 
-    let blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8;' });
-    let link = document.createElement('a');
+    let blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8;" });
+    let link = document.createElement("a");
     link.href = window.URL.createObjectURL(blob);
-    link.setAttribute('download', `Lich_Hoc_Deadline_${currentUser.mssv}.ics`);
+    link.setAttribute("download", `Lich_Hoc_Deadline_${currentUser.mssv}.ics`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
-    $('#exportCalendarModal').modal('hide');
+    $("#exportCalendarModal").modal("hide");
 };
 
-// 5. XÂY DỰNG FILE .ICS KÈM THEO THÔNG BÁO TỰ ĐỘNG THÔNG MINH
+// 5. XÂY DỰNG FILE .ICS CHUẨN RFC 5545
 window.buildICSContent = function(events) {
-    let pad = (n) => String(n).padStart(2, '0');
-    const formatLocalICS = (date) => { return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) + 'T' + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds()); };
-    const formatDateOnlyICS = (date) => { return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()); };
-
-    const calculateTriggerOffset = (eventStartDT, alarmTargetDT) => {
-        let diffMs = eventStartDT.getTime() - alarmTargetDT.getTime();
-        if (diffMs <= 0) return "-PT0M"; 
-        let diffMins = Math.floor(diffMs / (1000 * 60));
-        let hours = Math.floor(diffMins / 60);
-        let mins = diffMins % 60;
-        let str = `-PT${hours}H`;
-        if (mins > 0) str += `${mins}M`;
-        return str;
+    let pad = (n) => String(n).padStart(2, "0");
+    const formatLocalICS = (date) => {
+        return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) + "T" +
+               pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
+    };
+    const formatDateOnlyICS = (date) => {
+        return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate());
+    };
+    const escapeICSText = (str) => {
+        return String(str || "")
+            .replace(/\\/g, "\\\\")
+            .replace(/\r?\n/g, "\\n")
+            .replace(/;/g, "\\;")
+            .replace(/,/g, "\\,");
+    };
+    const formatTriggerFromMinutes = (mins) => {
+        if (!mins || mins <= 0) return "-PT0M";
+        let hours = Math.floor(mins / 60);
+        let remMins = mins % 60;
+        let out = "-PT";
+        if (hours > 0) out += `${hours}H`;
+        if (remMins > 0) out += `${remMins}M`;
+        return out;
     };
 
     let icsLines = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HocNhomKhoaToan//VN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-        'X-WR-TIMEZONE:Asia/Ho_Chi_Minh', 'BEGIN:VTIMEZONE', 'TZID:Asia/Ho_Chi_Minh', 'BEGIN:STANDARD',
-        'TZOFFSETFROM:+0700', 'TZOFFSETTO:+0700', 'TZNAME:+07', 'DTSTART:19700101T000000', 'END:STANDARD', 'END:VTIMEZONE'
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HocNhomKhoaToan//VN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+        "X-WR-TIMEZONE:Asia/Ho_Chi_Minh", "BEGIN:VTIMEZONE", "TZID:Asia/Ho_Chi_Minh", "BEGIN:STANDARD",
+        "TZOFFSETFROM:+0700", "TZOFFSETTO:+0700", "TZNAME:+07", "DTSTART:19700101T000000", "END:STANDARD", "END:VTIMEZONE"
     ];
 
     events.forEach((evt, idx) => {
-        icsLines.push('BEGIN:VEVENT');
+        icsLines.push("BEGIN:VEVENT");
         icsLines.push(`UID:evt-${Date.now()}-${idx}@hocnhomtoan.edu.vn`);
         icsLines.push(`DTSTAMP:${formatLocalICS(new Date())}`);
-        icsLines.push(`SUMMARY:${evt.title}`);
-        if (evt.location) icsLines.push(`LOCATION:${evt.location}`);
-        if (evt.description) icsLines.push(`DESCRIPTION:${evt.description}`);
+        icsLines.push(`SUMMARY:${escapeICSText(evt.title)}`);
+        if (evt.location) icsLines.push(`LOCATION:${escapeICSText(evt.location)}`);
+        if (evt.description) icsLines.push(`DESCRIPTION:${escapeICSText(evt.description)}`);
+        if (evt.icsColor) icsLines.push(`COLOR:${evt.icsColor}`);
 
-        if (evt.type === 'ALLDAY') {
+        if (evt.type === "ALLDAY") {
             let dtStartStr = formatDateOnlyICS(evt.startDate);
             let nextDayAfterEnd = new Date(evt.endDate);
             nextDayAfterEnd.setDate(nextDayAfterEnd.getDate() + 1);
@@ -552,37 +662,34 @@ window.buildICSContent = function(events) {
             icsLines.push(`DTSTART;VALUE=DATE:${dtStartStr}`);
             icsLines.push(`DTEND;VALUE=DATE:${dtEndStr}`);
 
-            icsLines.push('BEGIN:VALARM');
-            icsLines.push('ACTION:DISPLAY');
-            icsLines.push(`DESCRIPTION:Nhắc nhở Deadline: ${evt.title}`);
-            icsLines.push('TRIGGER;RELATED=START:-PT5H30M'); // Báo trước mốc 0h là sai, vì là AllDay Event StartTime sẽ tính từ 00:00 -> Muốn nhắc 5:30 sáng thì PT5H30M
-            icsLines.push('END:VALARM');
-
+            icsLines.push("BEGIN:VALARM");
+            icsLines.push("ACTION:DISPLAY");
+            icsLines.push(`DESCRIPTION:${escapeICSText("Nhắc nhở Deadline: " + evt.title)}`);
+            icsLines.push("TRIGGER;RELATED=START:PT5H30M"); // 05:30 sáng ngày bắt đầu
+            icsLines.push("END:VALARM");
         } else {
             icsLines.push(`DTSTART;TZID=Asia/Ho_Chi_Minh:${formatLocalICS(evt.start)}`);
             icsLines.push(`DTEND;TZID=Asia/Ho_Chi_Minh:${formatLocalICS(evt.end)}`);
-            if (evt.type === 'RECURRING') {
+            if (evt.type === "RECURRING" && evt.count > 1) {
                 icsLines.push(`RRULE:FREQ=WEEKLY;COUNT=${evt.count}`);
             }
 
-            // Sinh mã VALARM dựa trên những mốc thời gian tuyệt đối đã được tính sẵn
-            if (evt.remindersAbsolute && evt.remindersAbsolute.length > 0) {
-                evt.remindersAbsolute.forEach((reminderDate) => {
-                    icsLines.push('BEGIN:VALARM'); 
-                    icsLines.push('ACTION:DISPLAY'); 
-                    icsLines.push(`DESCRIPTION:Nhắc nhở lịch học: ${evt.title}`);
-                    icsLines.push(`TRIGGER:${calculateTriggerOffset(evt.start, reminderDate)}`); 
-                    icsLines.push('END:VALARM');
+            if (evt.reminders && evt.reminders.length > 0) {
+                evt.reminders.forEach((mins) => {
+                    icsLines.push("BEGIN:VALARM");
+                    icsLines.push("ACTION:DISPLAY");
+                    icsLines.push(`DESCRIPTION:${escapeICSText("Nhắc nhở lịch học: " + evt.title)}`);
+                    icsLines.push(`TRIGGER:${formatTriggerFromMinutes(mins)}`);
+                    icsLines.push("END:VALARM");
                 });
             }
         }
-        icsLines.push('END:VEVENT');
+        icsLines.push("END:VEVENT");
     });
 
-    icsLines.push('END:VCALENDAR');
-    return icsLines.join('\r\n');
+    icsLines.push("END:VCALENDAR");
+    return icsLines.join("\r\n");
 };
-
 window.exportHocNhomTKBToImage = function(event) {
 	if (typeof updateTkbDetailedView === 'function') updateTkbDetailedView("Xuất ảnh");
     const tableBox = document.querySelector('.table-box');

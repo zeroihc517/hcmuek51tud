@@ -551,9 +551,17 @@ function getTKBUser(mssv) {
     }
   }
 
-  // --- 3. TRỘN LỊCH HỌC NHÓM (Mặc định: Lịch cá nhân, hỗ trợ nhiều thứ/buổi) ---
+// --- 3. TRỘN LỊCH HỌC NHÓM (Mặc định: Lịch cá nhân, hỗ trợ mỗi buổi tuần/link/địa điểm/màu riêng) ---
   var gsSheet = ss.getSheetByName("GroupStudyBooking");
   if (gsSheet) {
+    var getGsSlotVal = function(rawStr, idx, fallback) {
+      var arr = String(rawStr || "").split('|');
+      if (arr.length > 1) {
+        return (arr[idx] !== undefined ? arr[idx] : (fallback || "")).trim();
+      }
+      return (arr[0] !== undefined && arr[0].trim() !== "") ? arr[0].trim() : (fallback || "");
+    };
+
     var gsData = gsSheet.getDataRange().getDisplayValues();
     for (var g = 1; g < gsData.length; g++) {
       var regList = (gsData[g][15] || "").split(',');
@@ -565,23 +573,29 @@ function getTKBUser(mssv) {
         }
       }
       if (isJoined) {
-        var linkVal = gsData[g][16] ? (" " + gsData[g][16]) : "";
         var thuArr = String(gsData[g][4] || "").split('|');
-        var tietBdArr = String(gsData[g][5] || "").split('|');
-        var soTietArr = String(gsData[g][6] || "").split('|');
-        var thoiGianArr = String(gsData[g][7] || "").split('|');
-
         for (var sIdx = 0; sIdx < thuArr.length; sIdx++) {
           var tVal = thuArr[sIdx].trim();
           if (!tVal) continue;
+
+          var slotHT = getGsSlotVal(gsData[g][8], sIdx, "");
+          var slotLink = getGsSlotVal(gsData[g][16], sIdx, "");
+          var finalHT = slotHT ? (slotLink ? slotHT + " " + slotLink : slotHT) : slotLink;
+          var slotColor = getGsSlotVal(gsData[g][10], sIdx, "#fef9c3") || "#fef9c3";
+
           var sysRow = [
             tVal,
-            (tietBdArr[sIdx] !== undefined ? tietBdArr[sIdx] : tietBdArr[0] || "").trim(),
-            (soTietArr[sIdx] !== undefined ? soTietArr[sIdx] : soTietArr[0] || "1").trim(),
-            (thoiGianArr[sIdx] !== undefined ? thoiGianArr[sIdx] : thoiGianArr[0] || "").trim(),
-            gsData[g][8] + linkVal, gsData[g][3], gsData[g][9],
-            gsData[g][17] || "", gsData[g][10] || "#fef9c3", gsData[g][11],
-            gsData[g][12], gsData[g][18] || "",
+            getGsSlotVal(gsData[g][5], sIdx, "1"),
+            getGsSlotVal(gsData[g][6], sIdx, "1"),
+            getGsSlotVal(gsData[g][7], sIdx, ""),
+            finalHT,
+            gsData[g][3],
+            getGsSlotVal(gsData[g][9], sIdx, ""),
+            gsData[g][17] || "",
+            slotColor,
+            getGsSlotVal(gsData[g][11], sIdx, ""),
+            getGsSlotVal(gsData[g][12], sIdx, ""),
+            getGsSlotVal(gsData[g][18], sIdx, ""),
             "Lịch cá nhân" // Cột N
           ];
           sysRow.push("SYS_GS_" + gsData[g][0] + "_" + sIdx);
@@ -2774,92 +2788,108 @@ function syncToGoogleCalendar(events) {
   try {
     var cal = CalendarApp.getDefaultCalendar();
     var addedCount = 0;
-    
+
+    // Ánh xạ mã màu Google Calendar theo cơ sở (ADV để trống -> giữ màu mặc định của lịch)
+    var colorMap = {
+      "2": CalendarApp.EventColor.PALE_GREEN, // Xanh xám (Sage) -> LVS
+      "4": CalendarApp.EventColor.PALE_RED,   // Hồng hạc (Flamingo) -> LLQ
+      "5": CalendarApp.EventColor.YELLOW,     // Màu chuối (Banana) -> CV.LTR, NTD.PHU THO
+      "9": CalendarApp.EventColor.BLUE,       // Việt quất (Blueberry) -> Học online
+      "11": CalendarApp.EventColor.RED        // Đỏ tươi (Tomato) -> PH.Long An
+    };
+
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
       var calEvent = null;
-      
+
       var success = false;
       var retries = 0;
       var maxRetries = 4; // Tối đa thử lại 4 lần cho 1 sự kiện
-      
+
       // Vòng lặp thử lại nếu bị Google chặn do Rate Limit
       while (!success && retries < maxRetries) {
         try {
+          var eventOptions = {
+            description: ev.description || ""
+          };
+          // Chỉ truyền location khi có link (không có thì để trống hoàn toàn)
+          if (ev.location && String(ev.location).trim() !== "") {
+            eventOptions.location = String(ev.location).trim();
+          }
+
           // Xử lý sự kiện cả ngày (Deadline)
           if (ev.type === 'ALLDAY') {
             var startDate = new Date(ev.startDate);
             var endDate = new Date(ev.endDate);
             startDate.setHours(0, 0, 0, 0);
             endDate.setHours(0, 0, 0, 0);
-            
+
             if (startDate.getTime() === endDate.getTime()) {
-              calEvent = cal.createAllDayEvent(ev.title, startDate, {
-                location: ev.location || "",
-                description: ev.description || ""
-              });
+              calEvent = cal.createAllDayEvent(ev.title, startDate, eventOptions);
             } else {
               var adjustedEndDate = new Date(endDate);
               adjustedEndDate.setDate(adjustedEndDate.getDate() + 1);
-              calEvent = cal.createAllDayEvent(ev.title, startDate, adjustedEndDate, {
-                location: ev.location || "",
-                description: ev.description || ""
-              });
-            }
-          } 
-          // Xử lý sự kiện theo giờ (Có Vòng lặp hoặc Sự kiện đơn)
-          else {
-            if (ev.type === 'RECURRING') {
-              var recurrence = CalendarApp.newRecurrence().addWeeklyRule().times(ev.count);
-              calEvent = cal.createEventSeries(ev.title, new Date(ev.start), new Date(ev.end), recurrence, {
-                location: ev.location || "",
-                description: ev.description || ""
-              });
-            } else {
-              calEvent = cal.createEvent(ev.title, new Date(ev.start), new Date(ev.end), {
-                location: ev.location || "",
-                description: ev.description || ""
-              });
+              calEvent = cal.createAllDayEvent(ev.title, startDate, adjustedEndDate, eventOptions);
             }
           }
-          
-// ĐẶT CHUÔNG BÁO THEO ĐÚNG QUY LUẬT TÍNH TOÁN TỪ FRONTEND
-// Đã mở khóa cho cả sự kiện lặp (RECURRING)
-if (calEvent && ev.reminders && ev.reminders.length > 0) {
-    try {
-        calEvent.removeAllReminders(); // Xóa các thông báo mặc định của tài khoản
-        for (var r = 0; r < ev.reminders.length; r++) {
-            calEvent.addPopupReminder(ev.reminders[r]); // Chèn giờ thông báo chính xác
-        }
-    } catch(e) {
-        // Ignored: Bỏ qua nếu Google quá tải hoặc lỗi thêm nhắc nhở
-    }
-}
-          success = true; // Đánh dấu thành công để thoát vòng lặp while
-          addedCount++;
-          
-          // Tạm nghỉ 1.5 giây giữa mỗi sự kiện để không bị Google đánh dấu spam
-          Utilities.sleep(1500); 
+          // Xử lý sự kiện theo giờ (Chuỗi lặp hoặc Sự kiện đơn)
+          else {
+            if (ev.type === 'RECURRING' && ev.count > 1) {
+              var recurrence = CalendarApp.newRecurrence().addWeeklyRule().times(ev.count);
+              calEvent = cal.createEventSeries(ev.title, new Date(ev.start), new Date(ev.end), recurrence, eventOptions);
+            } else {
+              calEvent = cal.createEvent(ev.title, new Date(ev.start), new Date(ev.end), eventOptions);
+            }
+          }
 
-        } catch(e) {
+          // TỰ ĐỘNG TÔ MÀU THEO CƠ SỞ (ADV không có colorId -> giữ màu mặc định)
+          if (calEvent && ev.colorId) {
+            var targetColor = colorMap[String(ev.colorId)] || String(ev.colorId);
+            try {
+              calEvent.setColor(targetColor);
+            } catch (colorErr) {
+              // Bỏ qua nếu màu không hợp lệ để không làm gián đoạn đồng bộ
+            }
+          }
+
+          // ĐẶT CHUÔNG BÁO THEO ĐÚNG QUY LUẬT TÍNH TOÁN TỪ FRONTEND
+          if (calEvent && ev.reminders && ev.reminders.length > 0) {
+            try {
+              calEvent.removeAllReminders();
+              for (var r = 0; r < ev.reminders.length; r++) {
+                var mins = parseInt(ev.reminders[r], 10);
+                if (!isNaN(mins) && mins >= 0 && mins <= 40320) {
+                  calEvent.addPopupReminder(mins);
+                }
+              }
+            } catch (e) {
+              // Bỏ qua nếu Google quá tải khi thêm nhắc nhở
+            }
+          }
+
+          success = true;
+          addedCount++;
+
+          // Tạm nghỉ 1.5 giây giữa mỗi sự kiện để tránh bị Google đánh dấu spam
+          Utilities.sleep(1500);
+
+        } catch (e) {
           var errorMsg = e.toString().toLowerCase();
-          // Nếu gặp lỗi do tạo quá nhanh
           if (errorMsg.indexOf("quá nhiều") !== -1 || errorMsg.indexOf("too many") !== -1 || errorMsg.indexOf("limit") !== -1) {
             retries++;
             if (retries >= maxRetries) {
-              throw e; // Ném lỗi ra ngoài nếu thử quá số lần nhưng vẫn bị chặn
+              throw e;
             }
-            // Ngủ lâu hơn 1 chút trước khi thử lại (3s, 6s, 9s...)
             Utilities.sleep(retries * 3000);
           } else {
-            throw e; // Các lỗi khác không phải do spam thì ném ra ngay
+            throw e;
           }
         }
       }
     }
-    
+
     return "Tuyệt vời! Đã đồng bộ trực tiếp " + addedCount + " sự kiện vào Google Calendar của bạn.";
-  } catch(err) {
+  } catch (err) {
     return "Lỗi đồng bộ: " + err.toString() + ". (Lưu ý: Bạn hãy đợi khoảng 15-30 phút để Google mở khóa chống Spam rồi hẵng thử lại nhé).";
   }
 }
