@@ -8,17 +8,41 @@ const TKB_SUBJECT_BAR_COLORS = [
     '#ea580c', // 4. Cam rực
     '#7c3aed', // 5. Tím
     '#ca8a04', // 6. Vàng đậm
-    '#db2777', // 7. Hồng cánh sen
-    '#0284c7', // 8. Xanh biển sáng
-    '#0d9488', // 9. Xanh ngọc (cách Xanh lá 7 vị trí)
-    '#c026d3', // 10. Hồng tím
-    '#92400e', // 11. Nâu đất
-    '#d97706', // 12. Vàng cam
-    '#3730a3', // 13. Xanh chàm đậm
-    '#9f1239', // 14. Đỏ rượu vang
-    '#475569'  // 15. Xám chì
+    '#0284c7', // 7. Xanh biển sáng
+    '#db2777', // 8. Hồng cánh sen
+    '#92400e', // 9. Nâu đất
+    '#475569', // 10. Xám chì
+    '#4f46e5', // 11. Xanh chàm
+    '#dc2626', // 12. Đỏ cờ
+    '#0d9488', // 13. Xanh ngọc
+    '#d97706', // 14. Vàng cam
+    '#c026d3', // 15. Hồng tím
+    '#1e40af', // 16. Xanh navy đậm
+    '#9f1239', // 17. Đỏ rượu vang
+    '#65a30d', // 18. Xanh cốm đậm
+    '#f97316', // 19. Cam sáng
+    '#6d28d9', // 20. Tím đậm
+    '#0891b2', // 21. Xanh lơ
+    '#e11d74', // 22. Hồng đỏ
+    '#78350f', // 23. Nâu cà phê
+    '#059669', // 24. Xanh lục bảo
+    '#b45309', // 25. Cam đất
+    '#3730a3', // 26. Tím chàm đậm
+    '#be123c', // 27. Đỏ thẫm
+    '#0369a1', // 28. Xanh đại dương
+    '#a21caf', // 29. Tím hoa cà
+    '#eab308', // 30. Vàng tươi
+    '#15803d', // 31. Xanh rừng
+    '#c2410c', // 32. Cam cháy
+    '#5b21b6', // 33. Tím than
+    '#ec4899', // 34. Hồng dâu
+    '#0f766e', // 35. Xanh cổ vịt
+    '#b91c1c', // 36. Đỏ gạch đậm
+    '#1d4ed8', // 37. Xanh lam đậm
+    '#a16207', // 38. Vàng nghệ đậm
+    '#86198f', // 39. Tím nho
+    '#334155'  // 40. Xám đá đậm
 ];
-
 // Tự động chia màu thanh trái cố định theo tên môn (mọi buổi/tuần của cùng 1 môn luôn cùng 1 màu)
 window.getSubjectBarColor = function(course) {
     let keySet = new Set();
