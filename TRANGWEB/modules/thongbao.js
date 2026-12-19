@@ -68,104 +68,145 @@ window.sendThongBaoAdminReply = function(rowIndex) {
 };
 
 // =========================================================================
-// RENDER BẢNG THÔNG BÁO (TÁCH TỪ loadDataByHocPhan)
+// RENDER BẢNG THÔNG BÁO (PHÒNG CHAT TRÊN CÙNG + BẢNG TIN TÔNG NAVY SẠCH)
 // =========================================================================
 window.renderThongBaoSheet = function(data) {
-			   
- let mainHtml = `
-<!-- KHUNG CHAT CHUNG ĐẶT TRÊN CÙNG -->
-<div id="publicNoticeChatBox" class="notice-shoutbox-card mb-4">
-    <div class="notice-shoutbox-marquee">
-        <span class="badge bg-danger flex-shrink-0"><i class="fa-solid fa-comments me-1"></i>CHAT CHUNG</span>
-        <div class="overflow-hidden flex-grow-1">
-            <div class="notice-shoutbox-marquee-track">
-                Chào mừng các bạn đến với Phòng Chat chung APMA Khoa Toán - Tin học • Trao đổi lịch sự, hỗ trợ nhau học tập nhé!
-            </div>
-        </div>
-        <button type="button" class="btn btn-sm btn-light py-0 px-2 border flex-shrink-0" onclick="loadNoticePublicChat(true)" title="Làm mới khung chat">
-            <i class="fa-solid fa-rotate-right text-primary" style="font-size: 12px;"></i>
-        </button>
-    </div>
-
-    <div id="noticeChatMessages" class="notice-shoutbox-list">
-        <div class="text-center text-muted small py-3">
-            <i class="fa-solid fa-spinner fa-spin me-1"></i> Đang tải tin nhắn...
-        </div>
-    </div>
-
-    <div class="notice-shoutbox-inputbar">
-       <input type="text" id="txtNoticeChatInput" class="form-control" maxlength="2000"
-       placeholder="Nhập tin nhắn trao đổi chung... (Nhấn Enter để gửi)"
-       onkeydown="if(event.key === 'Enter'){ event.preventDefault(); sendNoticePublicChat(); }">
-        <button type="button" id="btnSendNoticeChat" class="btn text-white fw-bold px-3 flex-shrink-0"
-                style="background-color: #0f4c81; border-radius: 8px; height: 38px;"
-                onclick="sendNoticePublicChat()">
-            <i class="fa-solid fa-paper-plane me-1"></i> Gửi
-        </button>
-        <button type="button" class="btn-notice-emoji" id="btnToggleNoticeEmoji"
-                onclick="toggleNoticeEmojiPopup(event)" title="Chọn icon / biểu cảm">
-            😄
-        </button>
-
-        <div id="noticeEmojiPopup" class="notice-emoji-popup d-none">
-            <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
-                <span class="fw-bold small text-primary"><i class="fa-regular fa-face-smile me-1"></i>Chọn Icon nhanh</span>
-                <button type="button" class="btn-close" style="font-size: 10px;" onclick="$('#noticeEmojiPopup').addClass('d-none')"></button>
-            </div>
-            <div class="notice-emoji-grid" id="noticeEmojiGrid"></div>
-        </div>
-    </div>
-</div>
-<div class="tb-list-container shadow-sm mb-4 bg-white">
-    <div class="tb-header-blue">
-        <div class="d-flex align-items-center"><i class="fa-solid fa-globe me-2"></i> Tin tức - Thông báo mới</div>
-        <div class="ms-auto d-flex gap-2 flex-wrap">
-            <button class="btn btn-sm text-white fw-bold px-3" style="background: #10b981; border-radius: 6px;" onclick="openStudentAddTbModal()"><i class="fa-solid fa-plus me-1"></i>Đăng bài</button>
-            <input type="text" id="tbSearchInput" class="form-control form-control-sm border-0" placeholder="Tìm kiếm thông báo..." style="width: 220px; border-radius: 6px;" onkeyup="searchThongBao()">
-            <button class="btn btn-sm text-white fw-bold px-3" style="background: #e61d4a; border-radius: 6px;" onclick="searchThongBao()">Tìm kiếm</button>
-        </div>
-    </div>
-    
-    <div class="tb-list-body">
-        <div id="tbItemsHeThong" class="mb-4"></div>
-
-        <div class="row g-4">
-            <!-- CỘT 1: HỌC THUẬT -->
-            <div class="col-md-6 tb-section-block d-flex flex-column" id="tbSectionHocThuat">
-                <div class="tb-section-heading ht border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
-                    <span><i class="fa-solid fa-book-open-reader me-2"></i> Không gian học thuật & Nghiên cứu khoa học</span>
-                    <span class="badge bg-primary-subtle text-primary rounded-pill" id="countHocThuatBadge" style="font-size: 12px;">0</span>
+    let mainHtml = `
+    <div class="nt-shell">
+        <!-- 1. PHÒNG CHAT CHUNG ĐẶT TRÊN CÙNG -->
+        <div id="publicNoticeChatBox" class="notice-shoutbox-card nt-chat-card">
+            <div class="nt-chat-header">
+                <div class="nt-chat-brand">
+                    <span class="nt-live-dot" title="Đang hoạt động"></span>
+                    <span class="nt-chat-title"><i class="fa-regular fa-comments me-1"></i>Phòng Chat chung</span>
                 </div>
-                <div class="tb-section-items flex-grow-1" id="tbItemsHocThuat"></div>
-                <div id="paginationHocThuat" class="mt-auto pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="min-height: 48px;"></div>
-            </div>
-            
-            <!-- CỘT 2: RÈN LUYỆN -->
-            <div class="col-md-6 tb-section-block d-flex flex-column" id="tbSectionRenLuyen">
-                <div class="tb-section-heading rl border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
-                    <span><i class="fa-solid fa-person-running me-2"></i> Hoạt động Rèn luyện</span>
-                    <span class="badge bg-success-subtle text-success rounded-pill" id="countRenLuyenBadge" style="font-size: 12px;">0</span>
+
+                <div class="nt-chat-ticker">
+                    <div class="nt-chat-ticker-track">
+                        Chào mừng các bạn đến với Phòng Chat chung APMA Khoa Toán - Tin học • Trao đổi lịch sự, hỗ trợ nhau học tập nhé!
+                    </div>
                 </div>
-                <div class="tb-section-items flex-grow-1" id="tbItemsRenLuyen"></div>
-                <div id="paginationRenLuyen" class="mt-auto pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="min-height: 48px;"></div>
+
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <button type="button" class="nt-chat-iconbtn" onclick="loadNoticePublicChat(true)" title="Làm mới khung chat">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button type="button" class="nt-chat-iconbtn" onclick="$('#ntChatCollapsible').slideToggle(180); $(this).find('i').toggleClass('fa-chevron-up fa-chevron-down');" title="Thu gọn / Mở rộng">
+                        <i class="fa-solid fa-chevron-up"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="ntChatCollapsible">
+                <div id="noticeChatMessages" class="notice-shoutbox-list">
+                    <div class="text-center text-muted small py-3">
+                        <i class="fa-solid fa-spinner fa-spin me-1"></i> Đang tải tin nhắn...
+                    </div>
+                </div>
+
+                <div class="nt-chat-footer">
+                    <div class="notice-shoutbox-inputbar">
+                        <input type="text" id="txtNoticeChatInput" class="form-control" maxlength="2000"
+                               placeholder="Nhập tin nhắn trao đổi chung... (Nhấn Enter để gửi)"
+                               onkeydown="if(event.key === 'Enter'){ event.preventDefault(); sendNoticePublicChat(); }">
+                        <button type="button" class="btn-notice-emoji" id="btnToggleNoticeEmoji"
+                                onclick="toggleNoticeEmojiPopup(event)" title="Chọn icon / biểu cảm">
+                            😄
+                        </button>
+                        <button type="button" id="btnSendNoticeChat" class="btn text-white fw-bold flex-shrink-0"
+                                onclick="sendNoticePublicChat()">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Gửi
+                        </button>
+
+                        <div id="noticeEmojiPopup" class="notice-emoji-popup d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
+                                <span class="fw-bold small text-primary"><i class="fa-regular fa-face-smile me-1"></i>Chọn Icon nhanh</span>
+                                <button type="button" class="btn-close" style="font-size: 10px;" onclick="$('#noticeEmojiPopup').addClass('d-none')"></button>
+                            </div>
+                            <div class="notice-emoji-grid" id="noticeEmojiGrid"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-</div>`;
 
+        <!-- 2. KHUNG TIN TỨC - THÔNG BÁO -->
+        <section class="nt-board-card">
+            <div class="nt-board-header">
+                <h5 class="nt-board-title">
+                    <i class="fa-solid fa-globe"></i> Tin tức - Thông báo mới
+                </h5>
+
+                <div class="nt-board-controls">
+                    <div class="nt-search-wrap">
+                        <i class="fa-solid fa-magnifying-glass nt-search-ico"></i>
+                        <input type="text" id="tbSearchInput" placeholder="Tìm tiêu đề, mã tin..." oninput="searchThongBao()">
+                        <button type="button" id="btnClearTbSearch" class="nt-search-clear d-none" onclick="$('#tbSearchInput').val(''); searchThongBao();" title="Xóa từ khóa">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <button type="button" class="nt-btn-create" onclick="openStudentAddTbModal()">
+                        <i class="fa-solid fa-plus"></i> Đăng bài
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh lọc nhanh -->
+            <div class="nt-filter-bar">
+                <div class="nt-filter-tabs" id="ntFilterTabs">
+                    <button type="button" class="nt-tab-pill active" data-tab="all" onclick="switchNoticeFilterTab('all', this)">
+                        Tất cả <span class="nt-pill-count" id="ntTabCountAll">0</span>
+                    </button>
+                    <button type="button" class="nt-tab-pill" data-tab="HocThuat" onclick="switchNoticeFilterTab('HocThuat', this)">
+                        Học thuật &amp; NCKH <span class="nt-pill-count" id="ntTabCountHT">0</span>
+                    </button>
+                    <button type="button" class="nt-tab-pill" data-tab="RenLuyen" onclick="switchNoticeFilterTab('RenLuyen', this)">
+                        Rèn luyện <span class="nt-pill-count" id="ntTabCountRL">0</span>
+                    </button>
+                    <button type="button" class="nt-tab-pill tab-new" data-tab="new" onclick="switchNoticeFilterTab('new', this)">
+                        Tin mới <span class="nt-pill-count" id="ntTabCountNew">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thông báo Hệ thống (Ghim) -->
+            <div id="tbItemsHeThong" class="d-none"></div>
+
+            <!-- 2 Cột Thông báo song song -->
+            <div class="nt-columns-wrap">
+                <div class="row g-3" id="ntSectionsGrid">
+                    <div class="col-12 col-lg-6 tb-section-block nt-col-divider" id="tbSectionHocThuat">
+                        <div class="nt-col-box">
+                            <div class="nt-col-head is-ht">
+                                <h6 class="nt-col-title"><i class="fa-solid fa-book-open-reader"></i> Không gian Học thuật &amp; NCKH</h6>
+                                <span class="nt-col-count" id="countHocThuatBadge">0 tin</span>
+                            </div>
+                            <div class="nt-list-body tb-section-items" id="tbItemsHocThuat"></div>
+                            <div id="paginationHocThuat" class="nt-col-footer"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-6 tb-section-block nt-col-right" id="tbSectionRenLuyen">
+                        <div class="nt-col-box">
+                            <div class="nt-col-head is-rl">
+                                <h6 class="nt-col-title"><i class="fa-solid fa-medal"></i> Hoạt động Rèn luyện</h6>
+                                <span class="nt-col-count" id="countRenLuyenBadge">0 tin</span>
+                            </div>
+                            <div class="nt-list-body tb-section-items" id="tbItemsRenLuyen"></div>
+                            <div id="paginationRenLuyen" class="nt-col-footer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>`;
 
     let detailData = [];
     let heThongItemsHtml = '';
-    
-    // Mảng lưu danh sách HTML từng thẻ thông báo để phân trang
-    window.tbListArrays = {
-        HocThuat: [],
-        RenLuyen: []
-    };
-    window.tbCurrentPage = {
-        HocThuat: 1,
-        RenLuyen: 1
-    };
+
+    window.tbListArrays = { HocThuat: [], RenLuyen: [] };
+    window.tbCurrentPage = { HocThuat: 1, RenLuyen: 1 };
+    window.tbActiveFilterTab = 'all';
     const TB_ITEMS_PER_PAGE = 10;
 
     // --- TÍNH MÃ ĐỊNH DANH ĐỘC LẬP TỪ DƯỚI LÊN ---
@@ -256,28 +297,21 @@ window.renderThongBaoSheet = function(data) {
         c7 = c7.replace(/^[:\-,\s|]+/, '').replace(/[:\-,\s|]+$/, '').trim();
 
         let assignedTbCode = tbCodesMap[rowIndex] || "";
-        detailData[rowIndex] = { c1, c2, c3, c4, c5, c6, c7, isNew, isHidden, tbCode: assignedTbCode, deadlineTime: deadlineTime, posterHtml: posterHtml };
+        let catKey = isHeThong ? 'sys' : (isRenLuyen ? 'rl' : 'ht');
+        detailData[rowIndex] = { c1, c2, c3, c4, c5, c6, c7, isNew, isHidden, catKey, tbCode: assignedTbCode, deadlineTime, posterHtml };
 
         if (isHidden && !isAdmin) return;
 
-        let dateDisplay = `
-        <div class="d-inline-flex gap-2 flex-wrap">
-            <span class="tb-date-text"><i class="fa-regular fa-calendar"></i> Ngày đăng: ${c4 || 'Gần đây'}</span>
-            ${c5 ? `<span class="tb-date-text text-success"><i class="fa-solid fa-clock-rotate-left"></i> Ngày cập nhật: ${c5}</span>` : ''}
-        </div>`;
-
-        let badgeHtml = isNew ? `<div class="tb-badge-new">Mới</div>` : '';
-        if (isPending && isRealAdmin) {
-            badgeHtml += `<div class="tb-badge-new bg-warning text-dark ms-1 shadow-sm"><i class="fa-solid fa-hourglass-half"></i> Chờ duyệt</div>`;
-        }
-        let countdownHtml = deadlineTime ? `<div class="tb-countdown tb-countdown-list" data-deadline="${deadlineTime}"><i class="fa-solid fa-spinner fa-spin"></i> Đang tính toán...</div>` : '';
+        let countdownHtml = deadlineTime
+            ? `<span class="tb-countdown tb-countdown-list" data-deadline="${deadlineTime}"><i class="fa-solid fa-spinner fa-spin"></i> Đang tính...</span>`
+            : '';
 
         let adminHtml = '';
         if (isAdmin) {
             let sheetRowIndex = rowIndex + 1;
             const escapeJS = (str) => String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;").replace(/\n/g, "\\n").replace(/\r/g, "");
             let ec1 = escapeJS(c1), ec2 = escapeJS(c2), ec3 = escapeJS(c3_raw), ec4 = escapeJS(c4), ec5 = escapeJS(c5), ec6 = escapeJS(c6), ec7 = escapeJS(c7_raw);
-            let approveBtn = isPending ? `<button class="btn btn-sm btn-primary py-0 px-3 fw-bold ms-2" onclick="approveThongBao(${sheetRowIndex}, this)"><i class="fa-solid fa-check-circle me-1"></i>Duyệt bài</button>` : '';
+            let approveBtn = isPending ? `<button class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="approveThongBao(${sheetRowIndex}, this)"><i class="fa-solid fa-check-circle me-1"></i>Duyệt</button>` : '';
             adminHtml = `
             <div class="mt-2 admin-action-col ${window.isAdminActionsEnabled ? '' : 'd-none'}" onclick="event.stopPropagation();">
                 <div class="d-flex flex-wrap gap-1">
@@ -292,67 +326,61 @@ window.renderThongBaoSheet = function(data) {
         }
 
         let sheetRowIndexDrag = rowIndex + 1;
-        let isDragEnabled = window.isAdminActionsEnabled ? 'true' : 'false';
-        let dragStyleTb = window.isAdminActionsEnabled ? 'cursor: grab;' : 'cursor: pointer;';
-        let dragAttrTb = (isAdmin && window.innerWidth >= 992) ? ` draggable="${isDragEnabled}" ondragstart="handleDragStart(event, ${sheetRowIndexDrag})" ondragover="handleDragOver(event)" ondragenter="handleDragEnter(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${sheetRowIndexDrag}, '${currentSheetName}')" style="${dragStyleTb}"` : 'style="cursor: pointer;"';
+        let dragAttrTb = (isAdmin && window.innerWidth >= 992)
+            ? ` draggable="${window.isAdminActionsEnabled ? 'true' : 'false'}" ondragstart="handleDragStart(event, ${sheetRowIndexDrag})" ondragover="handleDragOver(event)" ondragenter="handleDragEnter(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${sheetRowIndexDrag}, '${currentSheetName}')"`
+            : '';
 
-if (isHeThong) {
+        let badgesInline = [
+            isNew ? `<span class="nt-badge-new">MỚI</span>` : '',
+            (isPending && isRealAdmin) ? `<span class="nt-badge-pending"><i class="fa-solid fa-hourglass-half me-1"></i>Chờ duyệt</span>` : ''
+        ].filter(Boolean).join('');
+
+        if (isHeThong) {
             heThongItemsHtml += `
             <div class="col-12 col-lg-6 ${hiddenClassAttr} drag-handle-row" ${dragAttrTb}>
-                <div class="position-relative d-flex align-items-center p-3 shadow-sm h-100" style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border-radius: 12px; border: 1px solid #fde68a; border-left: 5px solid #f59e0b !important; cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 10px 15px -3px rgba(245, 158, 11, 0.2)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)';" onclick="viewThongBaoDetail(${rowIndex})">
-                    
-                    <!-- Icon Hệ thống -->
-                    <div class="flex-shrink-0 me-3">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 48px; height: 48px; background: linear-gradient(135deg, #fef08a 0%, #fde047 100%); color: #b45309; border: 2px solid #ffffff;">
-                            <i class="fa-solid fa-bullhorn fs-5 fa-shake"></i>
+                <div class="nt-pinned-card ${isNew ? 'is-new-item' : ''}" onclick="viewThongBaoDetail(${rowIndex})">
+                    <div class="nt-pinned-icon ${isNew ? 'is-new-icon' : ''}"><i class="fa-solid fa-bullhorn"></i></div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="nt-item-topmeta">
+                            <span class="nt-pinned-tag">HỆ THỐNG</span>
+                            ${badgesInline}
                         </div>
+                        <div class="nt-pinned-title" title="${c2.replace(/"/g, '&quot;')}">${c2}</div>
+                        <div class="nt-item-meta">
+                            <span class="nt-meta-chip"><i class="fa-regular fa-calendar"></i> Ngày đăng: ${c4 || 'Gần đây'}</span>
+                            ${c5 ? `<span class="nt-meta-chip is-updated"><i class="fa-solid fa-clock-rotate-left"></i> Cập nhật: ${c5}</span>` : ''}
+                            ${countdownHtml}
+                        </div>
+                        ${adminHtml}
                     </div>
-                    
-                    <!-- Nội dung -->
-                    <div class="flex-grow-1 overflow-hidden">
-                        <div class="fw-bold mb-1 text-truncate" style="font-size: 15.5px; color: #92400e;">
-                            <span class="badge bg-danger me-2 shadow-sm" style="font-size: 11px; letter-spacing: 0.5px; vertical-align: middle;">HỆ THỐNG</span>
-                            <span style="vertical-align: middle;" title="${c2.replace(/"/g, '&quot;')}">${c2}</span> ${badgeHtml}
-                        </div>
-                        <div class="tb-item-dates d-flex align-items-center flex-wrap gap-2 mt-1" style="font-size: 12px; color: #b45309;">
-                            ${dateDisplay} 
-                            ${countdownHtml ? `<span class="border-start ps-2 border-warning">${countdownHtml}</span>` : ''}
-                        </div>
-                    </div>
-                    
-                    <!-- Nút Admin (nếu có) -->
-                    ${isAdmin ? `<div class="ms-3 ps-3 border-start border-warning">${adminHtml}</div>` : ''}
                 </div>
             </div>`;
-        } else {          let itemObj = {
-    searchStr: `${assignedTbCode} ${c2} ${c4} ${c5} ${c7}`.toLowerCase(),
-    isHiddenPost: (isHidden || isFuturePost),
-    html: `
-    <div class="tb-list-item ${hiddenClassAttr} drag-handle-row d-flex align-items-center" 
-         onclick="viewThongBaoDetail(${rowIndex})" 
-         style="height: ${isAdmin && window.isAdminActionsEnabled ? '118px' : '88px'}; padding: 10px 8px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s; ${window.isAdminActionsEnabled ? 'cursor: grab;' : 'cursor: pointer;'}"
-         onmouseover="this.style.background='#f8fafc'"
-         onmouseout="this.style.background='transparent'"
-         ${isAdmin && window.innerWidth >= 992 ? `draggable="${window.isAdminActionsEnabled ? 'true' : 'false'}" ondragstart="handleDragStart(event, ${rowIndex + 1})" ondragover="handleDragOver(event)" ondragenter="handleDragEnter(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${rowIndex + 1}, '${currentSheetName}')"` : ''}>
-        
-        <div class="tb-icon-wrapper flex-shrink-0">
-            <i class="fa-solid fa-bell"></i>
-            ${badgeHtml}
-        </div>
-        
-        <div class="tb-item-info flex-grow-1 d-flex flex-column justify-content-center" style="min-width: 0;">
-           <div class="tb-item-title" title="${c2.replace(/"/g, '&quot;')}" 
-     style="font-size: 15.5px; font-weight: 600; line-height: 1.4; max-height: 2.8em; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; text-overflow: ellipsis !important; word-break: break-word;">
-    ${c2}
-</div>
-            <div class="tb-item-dates d-flex align-items-center gap-2 mt-1 overflow-hidden" style="font-size: 12.5px; white-space: nowrap;">
-                ${dateDisplay}
-                ${countdownHtml}
-            </div>
-            ${adminHtml}
-        </div>
-    </div>`
-};
+        } else {
+            let iconCls = isNew ? 'is-new-icon' : (isRenLuyen ? 'cat-rl' : 'cat-ht');
+            let faIcon = isRenLuyen ? 'fa-medal' : 'fa-file-lines';
+
+            let itemObj = {
+                searchStr: `${c2} ${c4} ${c5} ${c7}`.toLowerCase(),
+                isHiddenPost: (isHidden || isFuturePost),
+                isNew: isNew,
+                html: `
+                <div class="tb-list-item nt-item ${isNew ? 'is-new-item' : ''} ${hiddenClassAttr} drag-handle-row"
+                     onclick="viewThongBaoDetail(${rowIndex})" ${dragAttrTb}>
+                    <div class="nt-item-icon ${iconCls}">
+                        <i class="fa-solid ${faIcon}"></i>
+                    </div>
+                    <div class="nt-item-main">
+                        ${badgesInline ? `<div class="nt-item-topmeta">${badgesInline}</div>` : ''}
+                        <div class="nt-item-title" title="${c2.replace(/"/g, '&quot;')}">${c2}</div>
+                        <div class="nt-item-meta">
+                            <span class="nt-meta-chip"><i class="fa-regular fa-calendar"></i> Ngày đăng: ${c4 || 'Gần đây'}</span>
+                            ${c5 ? `<span class="nt-meta-chip is-updated"><i class="fa-solid fa-clock-rotate-left"></i> Cập nhật: ${c5}</span>` : ''}
+                            ${countdownHtml}
+                        </div>
+                        ${adminHtml}
+                    </div>
+                </div>`
+            };
 
             if (isRenLuyen) window.tbListArrays.RenLuyen.push(itemObj);
             else window.tbListArrays.HocThuat.push(itemObj);
@@ -361,15 +389,55 @@ if (isHeThong) {
 
     window.thongBaoData = detailData;
 
-    // --- HÀM RENDER PHÂN TRANG CHUYÊN NGHIỆP ---
+    function updateNoticeTabCounts() {
+        let keyword = ($('#tbSearchInput').val() || '').toLowerCase().trim();
+        const matchBase = (item) => {
+            if (item.isHiddenPost && !window.adminShowHidden) return false;
+            if (keyword !== '' && !item.searchStr.includes(keyword)) return false;
+            return true;
+        };
+        let htList = (window.tbListArrays.HocThuat || []).filter(matchBase);
+        let rlList = (window.tbListArrays.RenLuyen || []).filter(matchBase);
+        let newCount = htList.filter(i => i.isNew).length + rlList.filter(i => i.isNew).length;
+
+        $('#ntTabCountHT').text(htList.length);
+        $('#ntTabCountRL').text(rlList.length);
+        $('#ntTabCountAll').text(htList.length + rlList.length);
+        $('#ntTabCountNew').text(newCount);
+    }
+
+    window.switchNoticeFilterTab = function(tab, btnEl) {
+        window.tbActiveFilterTab = tab;
+        $('#ntFilterTabs .nt-tab-pill').removeClass('active');
+        if (btnEl) $(btnEl).addClass('active');
+
+        let secHT = $('#tbSectionHocThuat');
+        let secRL = $('#tbSectionRenLuyen');
+
+        if (tab === 'HocThuat') {
+            secHT.removeClass('d-none col-lg-6 nt-col-divider').addClass('col-lg-12');
+            secRL.addClass('d-none');
+        } else if (tab === 'RenLuyen') {
+            secRL.removeClass('d-none col-lg-6 nt-col-right').addClass('col-lg-12');
+            secHT.addClass('d-none');
+        } else {
+            secHT.removeClass('d-none col-lg-12').addClass('col-lg-6 nt-col-divider');
+            secRL.removeClass('d-none col-lg-12').addClass('col-lg-6 nt-col-right');
+        }
+
+        renderThongBaoPage('HocThuat', 1);
+        renderThongBaoPage('RenLuyen', 1);
+    };
+
     window.renderThongBaoPage = function(type, page = 1) {
         window.tbCurrentPage[type] = page;
         let keyword = ($('#tbSearchInput').val() || '').toLowerCase().trim();
+        let onlyNew = (window.tbActiveFilterTab === 'new');
         let rawList = window.tbListArrays[type] || [];
 
-        // Lọc theo từ khóa tìm kiếm và trạng thái Ẩn/Hiện của Admin
         let filteredList = rawList.filter(item => {
             if (item.isHiddenPost && !window.adminShowHidden) return false;
+            if (onlyNew && !item.isNew) return false;
             if (keyword !== '' && !item.searchStr.includes(keyword)) return false;
             return true;
         });
@@ -381,10 +449,10 @@ if (isHeThong) {
         let pagContainer = $(`#pagination${type}`);
 
         if (totalItems === 0) {
-            let emptyMsg = keyword !== '' 
-                ? `Không tìm thấy thông báo nào khớp với "${$('#tbSearchInput').val()}".` 
-                : (type === 'RenLuyen' ? 'Chưa có hoạt động rèn luyện nào.' : 'Chưa có thông báo học thuật nào.');
-            container.html(`<div class="text-muted text-center py-4 bg-light rounded border border-dashed">${emptyMsg}</div>`);
+            let emptyMsg = keyword !== ''
+                ? `Không tìm thấy thông báo khớp với "${$('#tbSearchInput').val()}"`
+                : (onlyNew ? 'Hiện chưa có thông báo mới trong mục này.' : (type === 'RenLuyen' ? 'Chưa có hoạt động rèn luyện nào.' : 'Chưa có thông báo học thuật nào.'));
+            container.html(`<div class="nt-empty-box"><i class="fa-regular fa-folder-open"></i>${emptyMsg}</div>`);
             pagContainer.html('');
             return;
         }
@@ -401,67 +469,57 @@ if (isHeThong) {
         container.html(pageItems.map(i => i.html).join(''));
         applyKaTeX(`tbItems${type}`);
 
-        // Nếu chỉ có 1 trang (<= 10 thông báo), ẩn thanh chuyển trang cho gọn
         if (totalPages <= 1) {
-            pagContainer.html(`<small class="text-muted fw-semibold">Hiển thị ${totalItems} / ${totalItems} thông báo</small>`);
+            pagContainer.html(`<small class="text-muted fw-semibold">Hiển thị ${totalItems} / ${totalItems} tin</small>`);
             return;
         }
 
-        // Tạo nút số trang thông minh (VD: 1 ... 4 5 6 ... 12)
         let pageBtnsHtml = '';
         let addPageBtn = (p, label = p, isActive = false, isDisabled = false) => {
-            let activeStyle = isActive 
-                ? 'background-color: #0f4c81; color: #ffffff; border-color: #0f4c81;' 
+            let activeStyle = isActive
+                ? 'background-color: #0f4c81; color: #ffffff; border-color: #0f4c81;'
                 : 'background-color: #ffffff; color: #334155; border-color: #cbd5e1;';
-            return `<button type="button" class="btn btn-sm fw-bold shadow-sm px-2.5" 
-                        style="${activeStyle} border-radius: 6px; min-width: 32px; font-size: 13px; transition: all 0.2s;" 
+            return `<button type="button" class="btn btn-sm fw-bold px-2"
+                        style="${activeStyle} border-radius: 6px; min-width: 30px; font-size: 12.5px;"
                         ${isDisabled ? 'disabled' : `onclick="renderThongBaoPage('${type}', ${p}); document.getElementById('tbSection${type}').scrollIntoView({behavior: 'smooth', block: 'nearest'});"`}>
                         ${label}
                     </button>`;
         };
 
-        // Nút Trước
         pageBtnsHtml += addPageBtn(page - 1, '<i class="fa-solid fa-chevron-left"></i>', false, page === 1);
 
-        // Các nút số trang
         let delta = 1;
         let range = [];
-        for (let i = Math.max(2, page - delta); i <= Math.min(totalPages - 1, page + delta); i++) {
-            range.push(i);
-        }
+        for (let i = Math.max(2, page - delta); i <= Math.min(totalPages - 1, page + delta); i++) range.push(i);
         if (page - delta > 2) range.unshift('...');
         if (page + delta < totalPages - 1) range.push('...');
         range.unshift(1);
         if (totalPages > 1) range.push(totalPages);
 
         range.forEach(item => {
-            if (item === '...') {
-                pageBtnsHtml += `<span class="px-1 text-muted fw-bold">...</span>`;
-            } else {
-                pageBtnsHtml += addPageBtn(item, item, item === page, false);
-            }
+            if (item === '...') pageBtnsHtml += `<span class="px-1 text-muted fw-bold">...</span>`;
+            else pageBtnsHtml += addPageBtn(item, item, item === page, false);
         });
 
-        // Nút Sau
         pageBtnsHtml += addPageBtn(page + 1, '<i class="fa-solid fa-chevron-right"></i>', false, page === totalPages);
 
         pagContainer.html(`
-            <small class="text-muted fw-semibold">Hiển thị <b>${startIndex + 1}–${endIndex}</b> / <b>${totalItems}</b></small>
+            <small class="text-muted fw-semibold"><b>${startIndex + 1}–${endIndex}</b> / <b>${totalItems}</b> tin</small>
             <div class="d-flex align-items-center gap-1">${pageBtnsHtml}</div>
         `);
     };
 
-    // Cập nhật lại hàm tìm kiếm thông báo để tương thích với phân trang
     window.searchThongBao = function() {
+        let kw = ($('#tbSearchInput').val() || '').trim();
+        $('#btnClearTbSearch').toggleClass('d-none', kw === '');
+        updateNoticeTabCounts();
         renderThongBaoPage('HocThuat', 1);
         renderThongBaoPage('RenLuyen', 1);
     };
 
-    // Cập nhật lại hàm Ẩn/Hiện của Admin để vẽ lại đúng số trang
     window.toggleAdminShowHidden = function() {
         window.adminShowHidden = !window.adminShowHidden;
         let btn = $('#btnToggleHiddenPosts');
-
         if (window.adminShowHidden) {
             $('body').removeClass('hide-hidden-posts');
             btn.html('<i class="fa-solid fa-eye-slash me-1"></i> Ẩn');
@@ -471,469 +529,449 @@ if (isHeThong) {
             btn.html('<i class="fa-solid fa-eye me-1"></i> Hiện');
             btn.removeClass('btn-info text-dark').addClass('btn-secondary text-white');
         }
+        updateNoticeTabCounts();
         renderThongBaoPage('HocThuat', 1);
         renderThongBaoPage('RenLuyen', 1);
     };
 
     let detailHtml = `
     <div id="tbDetailContainer" class="d-none">
-        <div class="tb-detail-box shadow-sm">
-            <div class="tb-header-blue" style="cursor: pointer;" onclick="backToThongBaoList()">
-                <i class="fa-solid fa-arrow-left me-2"></i> Trở lại <span class="mx-2">|</span> <i class="fa-solid fa-globe me-2"></i> Tin tức - Thông báo chi tiết
-            </div>
-            <div class="tb-detail-body" id="tbDetailContent"></div>
+        <div class="nt-detail-card">
+            <div class="nt-detail-topbar" id="tbDetailTopBar"></div>
+            <div class="nt-detail-article" id="tbDetailContent"></div>
         </div>
     </div>`;
 
-                if (!window.tbDetailFunctionsInjected) {
-                    window.viewThongBaoDetail = function(index) {
-                        let data = window.thongBaoData[index];
-                        if(!data) return;
-                        if (typeof window.setDetailedView === 'function') {
-        window.setDetailedView("Thông báo - " + data.c2); // data.c2 là Tiêu đề
-    }
-                        // Cập nhật đường dẫn thanh địa chỉ tự động mà KHÔNG làm tải lại trang
-                        let currentCode = data.tbCode || "";
-                        if (currentCode) {
-                            let newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?tb=' + currentCode;
-                            window.history.pushState({ path: newUrl }, '', newUrl);
-                        }
-
-                        let dateDisplay = `<span class="tb-date-text"><i class="fa-regular fa-calendar text-primary"></i> Ngày đăng: ${data.c4 || 'Gần đây'}</span>`;
-                        if (data.c5) dateDisplay += `<span class="tb-date-text"><i class="fa-solid fa-clock-rotate-left text-success"></i> Ngày cập nhật: ${data.c5}</span>`;
-
-                        let linkHtml = data.c6 ? `<div class="mt-4"><a href="${data.c6}" target="_blank" class="btn fw-bold text-white shadow-sm px-4" style="background: #0f4c81; border-radius: 8px;"><i class="fa-solid fa-link me-2"></i>Truy cập liên kết đính kèm</a></div>` : '';
-                        let noteHtml = data.c7 ? `<div class="mt-4 p-3 border-start border-4 border-warning rounded text-dark" style="background: #fffbeb;"><strong><i class="fa-solid fa-paperclip me-1"></i> Ghi chú:</strong> ${data.c7}</div>` : '';
-                       let detailDeadlineTime = data.deadlineTime;
-                        let detailCountdownHtml = '';
-                        if (detailDeadlineTime) {
-                            detailCountdownHtml = `
-                            <div class="tb-countdown" data-deadline="${detailDeadlineTime}" style="font-size: 14px; padding: 6px 14px; border-width: 2px;">
-                                <i class="fa-solid fa-spinner fa-spin"></i> Đang tính toán...
-                            </div>`;
-                        }
-
-                        let processedContent = data.c3;
-                        if (!/(<p>|<table>|<br>|<br\s*\/?>)/i.test(processedContent)) {
-                            processedContent = processedContent.replace(/\n/g, '<br>');
-                        }
-
-                        processedContent = processedContent.replace(/(\[IMG(?:=.*?)?\].*?\[\/IMG\])|(https?:\/\/[^\s<]+)/gi, function(match, isImg, isUrl) {
-                            if (isImg) return isImg;
-                            if (isUrl) {
-                                let cleanUrl = isUrl.replace(/[.,;!?]+$/, ''); 
-                                let trailing = isUrl.slice(cleanUrl.length);
-                                return `<a href="${cleanUrl}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">${cleanUrl}</a>${trailing}`;
-                            }
-                            return match;
-                        });
-
-                        processedContent = processedContent.replace(/\[IMG=(.*?)\](.*?)\[\/IMG\]/gi, '<div class="text-center my-3"><a href="$2" target="_blank" title="Bấm để xem ảnh gốc"><img src="$2" style="width: $1; max-width: 100%; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); object-fit: contain;"></a></div>');
-                        processedContent = processedContent.replace(/\[IMG\](.*?)\[\/IMG\]/gi, '<div class="text-center my-3"><a href="$1" target="_blank" title="Bấm để xem ảnh gốc"><img src="$1" style="max-width: 100%; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"></a></div>');
-
-                        let fullShareUrl = window.location.href;
-
-                        let hiddenNoticeBadge = data.isHidden ? `<span class="badge bg-secondary ms-2" style="font-size: 12px;"></span>` : '';
-// XỬ LÝ NÚT TRỞ LẠI: NẾU LÀ KHÁCH THÌ ẨN LUÔN NÚT TRỞ LẠI VÀ CHỈ HIỂN THỊ TIÊU ĐỀ
-    // XỬ LÝ NÚT TÊN THANH HEADER CHO KHÁCH VÀ SINH VIÊN
-   // XỬ LÝ NÚT TRỞ LẠI CHO KHÁCH VÀ SINH VIÊN
-let backButtonHtml = '';
-if (!currentUser || currentUser.isGuest) {
-    // Khách: Chỉ hiện thanh tiêu đề + nút Đăng nhập (KHÔNG CÓ nút Trở lại)
-    backButtonHtml = `
-        <div class="tb-header-blue d-flex justify-content-between align-items-center" style="cursor: default;">
-            <span><i class="fa-solid fa-globe me-2"></i> Thông báo hệ thống</span>
-            <button class="btn btn-sm btn-light text-primary fw-bold px-3" style="border-radius: 20px;" onclick="window.location.href='login.html'">
-                <i class="fa-solid fa-right-to-bracket me-1"></i> Đăng nhập
-            </button>
-        </div>
-    `;
-} else {
-    // Sinh viên / Admin: Hiển thị nút Trở lại như cũ
-    backButtonHtml = `
-        <div class="tb-header-blue" style="cursor: pointer;" onclick="backToThongBaoList()">
-            <i class="fa-solid fa-arrow-left me-2"></i> Trở lại <span class="mx-2">|</span> <i class="fa-solid fa-globe me-2"></i> Tin tức - Thông báo chi tiết
-        </div>
-    `;
-}
-                      // Bổ sung xử lý nháy đơn/nháy kép cho tiêu đề để tránh lỗi JavaScript khi truyền vào onclick
-
-// Thay các ký tự nháy để tránh lỗi chuỗi
-let safeTbTitle = data.c2.replace(/'/g, "\\'").replace(/"/g, "&quot;");
-
-let html = `
-<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-    <div class="tb-detail-title-small" style="font-size: 22px; font-weight: bold;">
-        [${currentCode}] ${data.c2} ${hiddenNoticeBadge}
-    </div>
-</div>
-<!-- Thêm class w-100 để thanh ngang kéo dài hết màn hình -->
-<div class="tb-detail-dates mb-2 d-flex align-items-center flex-wrap gap-3 w-100" style="font-size: 15px; padding-bottom: 8px; border-bottom: none;">
-    ${dateDisplay}
-    ${detailCountdownHtml}
-    ${data.posterHtml || ''} <!-- Nhúng thẻ người đăng vào đây -->
-</div>
-<div class="tb-detail-main-content" style="font-size: 16px; font-weight: normal; line-height: 1.6; border-top: 2px solid #f3f4f6; padding-top: 16px;">
-    ${processedContent}
-</div>
-${linkHtml}
-${noteHtml}
-
-<!-- BẮT ĐẦU: KHUNG BÌNH LUẬN VÀ LỊCH SỬ -->
-<div class="mt-5 pt-4 border-top">
-    
-
-    <!-- Khung nhập bình luận mới -->
-    <div class="bg-light p-3 rounded border border-primary-subtle">
-        <textarea id="txtThongBaoComment" class="form-control mb-3 border-primary-subtle" rows="3" placeholder="Nhập câu hỏi hoặc bình luận của bạn về sự kiện/thông báo này..."></textarea>
-        <div class="d-flex justify-content-end">
-            <button class="btn text-white fw-bold px-4" onclick="submitThongBaoComment('${currentCode}', '${safeTbTitle}')" id="btnSubmitTBComment" style="background: #0f4c81; border:none; border-radius: 8px;">
-                <i class="fa-solid fa-paper-plane me-2"></i>Gửi bình luận
-            </button>
-        </div>
-    </div>
-<br>
-    <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-comments me-2"></i>Bình luận & Thắc mắc về thông báo này</h6>
-    
-    <!-- Lịch sử bình luận -->
-    <div id="tbCommentHistory" class="mb-4">
-        <div class="text-center text-muted small py-3 bg-white rounded border"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải lịch sử bình luận...</div>
-    </div>
-</div>
-<!-- KẾT THÚC: KHUNG BÌNH LUẬN VÀ LỊCH SỬ -->
-`;
-
-$('#tbDetailContent').html(html);
-$('#tbMainView').addClass('d-none');
-$('#tbDetailContainer').removeClass('d-none');
-window.scrollTo({ top: 0, behavior: 'smooth' });
-applyKaTeX('tbDetailContent');
-
-// CHÈN DÒNG NÀY VÀO SAU KHI HTML ĐÃ RENDER ĐỂ LẤY LỊCH SỬ BÌNH LUẬN
-loadThongBaoComments(currentCode);
-                    };
-
-                    // HÀM TRỞ LẠI -> TỰ ĐỘNG XOÁ BỎ THAM SỐ ?tb= TRÊN BIA ĐỊA CHỈ
-                  // HÀM TRỞ LẠI -> TỰ ĐỘNG XOÁ BỎ THAM SỐ ?tb= TRÊN BIA ĐỊA CHỈ
-                   window.backToThongBaoList = function() {
-                        // Bảo mật: Khách bấm lệnh này sẽ báo lỗi ngay
-                        if (currentUser && currentUser.isGuest) {
-                            alert("Chế độ Khách không thể xem danh sách Thông báo tổng. Vui lòng đăng nhập!");
-                            return; 
-                        }
-
-                        $('#tbDetailContainer').addClass('d-none');
-                        $('#tbMainView').removeClass('d-none').attr('style', ''); // Xóa lệnh ẩn ép buộc để hiện lại bảng
-			if (typeof window.setDetailedView === 'function') window.setDetailedView("Thông báo");
-                        resetUrlToDefault();
-                    };
-// 1. Hàm Gửi bình luận
-window.submitThongBaoComment = function(tbCode, tbTitle) {
-    let mssvValue = currentUser ? currentUser.mssv : "Khách";
-    if (mssvValue === "Khách") {
-        alert("Vui lòng đăng nhập Sinh viên để có thể bình luận!");
-        return;
-    }
-
-    let commentText = $('#txtThongBaoComment').val().trim();
-    if (!commentText) {
-        alert("Vui lòng nhập nội dung bình luận!");
-        $('#txtThongBaoComment').focus();
-        return;
-    }
-
-    // ĐỊNH DẠNG THEO Ý BẠN: Tên thông báo in đậm -> Xuống 2 dòng -> Nội dung sinh viên gõ
-    let topic = "Sự kiện";
-    let qText = `<strong>Thông báo [${tbCode}]: ${tbTitle}</strong>\n\n${commentText}`;
-    
-    let finalPayload = `<span class="badge mb-2 shadow-sm" style="background-color: #f1f5f9; color: #475569; font-size: 12.5px; border: 1px solid #e2e8f0;"><i class="fa-solid fa-tag me-1" style="color: #0f4c81;"></i> ${topic}</span>\n\n${qText}`;
-
-    let btn = $('#btnSubmitTBComment');
-    let originalHtml = btn.html();
-    btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Đang gửi...').prop('disabled', true);
-
-    postToGAS({ action: "submitQuestion", mssv: mssvValue, question: finalPayload }, function(response) {
-        alert("Đã gửi bình luận thành công!");
-        $('#txtThongBaoComment').val('');
-        btn.html(originalHtml).prop('disabled', false);
-        
-        // Cập nhật lại lịch sử hiển thị
-        loadThongBaoComments(tbCode);
-        
-        // Tải ngầm lại data Q&A để cập nhật thông báo badge nếu cần
-        if (typeof loadQAData === 'function') loadQAData();
-        if (typeof checkNewQA === 'function') checkNewQA();
-    }, function() {
-        alert("Lỗi kết nối máy chủ! Vui lòng thử lại sau.");
-        btn.html(originalHtml).prop('disabled', false);
-    });
-};
-
-// Hàm Tải lịch sử bình luận tương ứng với thông báo (Đã mở khóa Avatar toàn hệ thống)
-window.loadThongBaoComments = function(tbCode) {
-    let container = $('#tbCommentHistory');
-    container.html('<div class="text-center text-muted small py-4 bg-white rounded border border-primary-subtle"><i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang tải bình luận...</div>');
-    
-    // 1. TẢI TỪ ĐIỂN USERS (CHO TẤT CẢ MỌI NGƯỜI ĐỂ LẤY AVATAR)
-    let userMapPromise = new Promise((resolve) => {
-        if (!window.allUsersMap) {
-            $.ajax({
-                url: SCRIPT_URL + "?action=getAllUsers",
-                method: "GET",
-                dataType: "json",
-                success: function(users) {
-                    window.allUsersMap = {};
-                    users.forEach(u => { 
-                        let cleanMssv = u.mssv.replace(/\./g, "");
-                        window.allUsersMap[u.mssv] = u; // Lưu nguyên Object để lấy avatar
-                        window.allUsersMap[cleanMssv] = u;
-                    });
-                    resolve();
-                },
-                error: () => resolve()
-            });
-        } else {
-            resolve();
-        }
-    });
-
-    userMapPromise.then(() => {
-        $.ajax({ 
-            url: SCRIPT_URL + "?action=getQAData", 
-            method: "GET", 
-            dataType: "json", 
-            success: function(data) {
-                if (!data || data.length === 0) {
-                    container.html('<div class="text-center text-muted small py-4 bg-light rounded border border-primary-subtle" style="border-style: dashed !important;"><i class="fa-regular fa-comments fs-3 mb-2 opacity-50"></i><br>Chưa có bình luận nào cho thông báo này.<br>Bạn hãy là người đầu tiên nhé!</div>');
-                    return;
-                }
-                
-                let html = '';
-                let commentCount = 0;
-                
-                let activeUser = JSON.parse(localStorage.getItem('currentUser')) || null;
-                let isSystemAdmin = activeUser && (activeUser.mssv === "51.01.108.008" || activeUser.mssv === "5101108008");
-                
-                data.forEach(row => {
-                    let rawQuestion = row[2] || '';
-                    if (rawQuestion.includes(`[${tbCode}]`)) {
-                        commentCount++;
-                        let time = row[0] || ''; 
-                        let rawMssv = String(row[1] || '').trim().replace(/[-|]/g, ''); 
-                        let cleanRawMssv = rawMssv.replace(/\./g, ""); 
-                        let displayMssv = maskMSSV(rawMssv); 
-                        
-                        let authorNameForAvatar = "S";
-
-                        if (isSystemAdmin) {
-                            let userObj = window.allUsersMap ? window.allUsersMap[rawMssv] : null;
-                            let fullName = userObj ? userObj.name : null;
-                            if (fullName) authorNameForAvatar = getNaturalShortName(fullName);
-                            displayMssv = fullName ? `${rawMssv} -${authorNameForAvatar}` : rawMssv;
-                        } else if (activeUser && activeUser.mssv) {
-                            let myCleanMssv = activeUser.mssv.replace(/\./g, "");
-                            if (myCleanMssv === cleanRawMssv) {
-                                authorNameForAvatar = getNaturalShortName(activeUser.name);
-                                displayMssv = `${rawMssv} -${authorNameForAvatar} <span class="badge bg-success ms-1" style="font-size: 10px;">Bạn</span>`;
-                            } else if (window.allUsersMap && window.allUsersMap[cleanRawMssv]) {
-                                authorNameForAvatar = getNaturalShortName(window.allUsersMap[cleanRawMssv].name);
-                            }
-                        } else if (window.allUsersMap && window.allUsersMap[cleanRawMssv]) {
-                            authorNameForAvatar = getNaturalShortName(window.allUsersMap[cleanRawMssv].name);
-                        }
-
-                        let badgeRegex = /(<span class="badge[^>]*>.*?<\/span>)\s*/;
-                        rawQuestion = rawQuestion.replace(badgeRegex, ''); 
-                        rawQuestion = rawQuestion.replace(/<strong>Thông báo.*?<\/strong>\s*/i, '').trim();
-                        let questionFormatted = window.safeFormatTextQA(rawQuestion);
-                        
-                        let answer = row[3] || ''; 
-                        let rowIndex = row[6];
-                        
-                        // XỬ LÝ AVATAR TỐI ƯU CHO SINH VIÊN CÙNG XEM NHAU
-                        let avatarHtml = '';
-                        let userAvatar = "";
-
-                        if (activeUser && activeUser.mssv && activeUser.mssv.replace(/\./g, "") === cleanRawMssv) {
-                            userAvatar = activeUser.avatar || "";
-                        } else if (window.allUsersMap && typeof window.allUsersMap[cleanRawMssv] === 'object' && window.allUsersMap[cleanRawMssv].avatar) {
-                            userAvatar = window.allUsersMap[cleanRawMssv].avatar;
-                        }
-
-                        if (userAvatar && userAvatar.trim() !== '') {
-                            let cleanUrl = userAvatar.trim();
-                            if (cleanUrl.includes("drive.google.com/file/d/")) {
-                                let matchId = cleanUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
-                                if (matchId && matchId[1]) cleanUrl = `https://drive.google.com/thumbnail?id=${matchId[1]}&sz=w100`;
-                            } else if (cleanUrl.includes("googleusercontent.com")) {
-                                cleanUrl = cleanUrl.replace(/=w\d+|-h\d+|-p|-no|-k/g, '').replace(/=s\d+/g, '') + "=w100-h100-p";
-                            } else if (cleanUrl.includes("photos.google.com") || cleanUrl.includes("photos.app.goo.gl")) {
-                                cleanUrl = `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&w=100&h=100&fit=cover`;
-                            }
-                            avatarHtml = `<img src="${cleanUrl}" class="rounded-circle me-2 shadow-sm flex-shrink-0 mt-1" style="width: 32px; height: 32px; object-fit: cover; border: 1.5px solid #0f4c81; user-select: none; -webkit-user-drag: none;">`;
-                        } else {
-                            let firstChar = authorNameForAvatar.charAt(0).toUpperCase();
-                            let bgColors = ['#0f4c81', '#10b981', '#e61d4a', '#f59e0b', '#8b5cf6', '#0ea5e9'];
-                            let colorIndex = firstChar.charCodeAt(0) % bgColors.length;
-                            let selectedColor = bgColors[colorIndex];
-                            avatarHtml = `<div class="text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm flex-shrink-0 mt-1" style="width: 32px; height: 32px; font-size: 15px; font-weight: bold; background-color: ${selectedColor}; user-select: none;">${firstChar}</div>`;
-                        }
-
-                        html += `
-                        <div class="mb-4" style="border-left: 3px solid #cbd5e1; padding-left: 15px; margin-left: 5px;">
-                            <div class="d-flex align-items-center mb-2">
-                                ${avatarHtml}
-                                <div>
-                                    <div class="fw-bold" style="color: #0f4c81; font-size: 14.5px;">SV: ${displayMssv}</div>
-                                    <div class="text-muted" style="font-size: 12px;"><i class="fa-regular fa-clock me-1"></i>${time}</div>
-                                </div>
-                            </div>
-                            
-                            <div class="bg-white p-3 rounded shadow-sm border border-primary-subtle" style="font-size: 15px; color: #334155; border-radius: 0 12px 12px 12px; font-weight: normal;">
-                                ${questionFormatted}
-                            </div>`;
-                                        
-                        if (answer.trim() !== "") {
-                            html += `<div class="mt-2 ms-4 ps-3" style="border-left: 2px dashed #93c5fd;">${parseThread(answer, rowIndex)}</div>`; 
-                        } else {
-                            html += `<div class="mt-2 ms-4 ps-3 text-muted small fst-italic"><i class="fa-solid fa-reply fa-rotate-180 me-2"></i>Đang chờ Admin phản hồi...</div>`;
-                        }
-                        
-                        html += `
-                            <div class="mt-2 ms-4 ps-3">
-                                <button class="btn btn-sm btn-outline-primary fw-bold mt-2 shadow-sm" onclick="$('#tb-replyBox-${rowIndex}').toggleClass('d-none')">
-                                    <i class="fa-solid fa-comment-dots"></i> Phản hồi tiếp
-                                </button>
-                                
-                                <div id="tb-replyBox-${rowIndex}" class="d-none mt-3 p-3 bg-light rounded border border-primary-subtle shadow-sm">
-                                    <!-- Thêm bg-transparent -->
-<textarea id="tb-txtReply-${rowIndex}" class="form-control mb-2 bg-transparent border-primary-subtle" rows="2" placeholder="Nhập bình luận hoặc ý kiến phản hồi của bạn..."></textarea>
-                                    <div class="d-flex gap-2 justify-content-end">
-                                        <button class="btn btn-sm btn-light border fw-bold" onclick="$('#tb-replyBox-${rowIndex}').addClass('d-none')">Hủy</button>
-                                        <button class="btn btn-sm text-white fw-bold" onclick="sendThongBaoReplyChain(${rowIndex})" id="tb-btnSendReply-${rowIndex}" style="background: #0f4c81; border:none;">
-                                            <i class="fa-solid fa-paper-plane me-1"></i> Gửi phản hồi
-                                        </button>
-                                    </div>
-                                </div>`;
-                                
-                        if (typeof isAdmin !== 'undefined' && isAdmin) { 
-                            html += `
-                                <div class="mt-3 p-3 rounded bg-white shadow-sm" style="border: 1px dashed var(--accent-red);">
-                                    <h6 class="mb-2" style="color: var(--accent-red); font-size: 14px; font-weight: 700;"><i class="fa-solid fa-user-shield"></i> Trả lời vào chuỗi (Admin)</h6>
-                                    <textarea id="tb-txtAdminReply-${rowIndex}" class="form-control mb-2" rows="2" placeholder="Nhập trả lời dành cho sinh viên..."></textarea>
-                                    <div class="text-end mt-2">
-                                        <button class="btn btn-sm text-white fw-bold" style="background: var(--accent-red);" onclick="sendThongBaoAdminReply(${rowIndex})" id="tb-btnAdminSubmit-${rowIndex}">
-                                            <i class="fa-solid fa-reply me-1"></i> Đăng câu trả lời
-                                        </button>
-                                    </div>
-                                </div>`; 
-                        }
-                        
-                        html += `</div></div>`; 
-                    }
-                });
-                
-                if (commentCount === 0) {
-                    html = '<div class="text-center text-muted small py-4 bg-light rounded border border-primary-subtle" style="border-style: dashed !important;"><i class="fa-regular fa-comments fs-3 mb-2 opacity-50"></i><br>Chưa có bình luận nào cho thông báo này.<br>Bạn hãy là người đầu tiên nhé!</div>';
-                }
-                container.html(html);
-                
-                if (window.Prism) Prism.highlightAllUnder(document.getElementById('tbCommentHistory'));
-                if (typeof applyKaTeX === 'function') applyKaTeX('tbCommentHistory');
-            },
-            error: function() {
-                container.html('<div class="text-danger small text-center py-3 bg-white rounded border"><i class="fa-solid fa-triangle-exclamation"></i> Lỗi tải lịch sử bình luận!</div>');
+    if (!window.tbDetailFunctionsInjected) {
+        window.viewThongBaoDetail = function(index) {
+            let data = window.thongBaoData[index];
+            if (!data) return;
+            if (typeof window.setDetailedView === 'function') {
+                window.setDetailedView("Thông báo - " + data.c2);
             }
-        });
-    });
-};
-                    window.copyTBLink = function(url) {
-                        navigator.clipboard.writeText(url).then(() => {
-                            alert("Đã sao chép liên kết thông báo thành công!");
-                        });
-                    };
 
-                    window.searchThongBao = function() {
-                        let keyword = $('#tbSearchInput').val().toLowerCase().trim();
-                        $('.tb-list-item').each(function() {
-                            let textContent = $(this).text().toLowerCase();
-                            if (textContent.includes(keyword)) {
-                                $(this).removeClass('d-none');
-                            } else {
-                                $(this).addClass('d-none');
-                            }
-                        });
+            let currentCode = data.tbCode || "";
+            if (currentCode) {
+                let newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?tb=' + currentCode;
+                window.history.pushState({ path: newUrl }, '', newUrl);
+            }
 
-                        ['HocThuat', 'RenLuyen'].forEach(type => {
-                            let visibleCount = $(`#tbItems${type} .tb-list-item:not(.d-none)`).length;
-                            if (visibleCount === 0 && keyword !== '') {
-                                $(`#tbSection${type}`).addClass('d-none');
-                            } else {
-                                $(`#tbSection${type}`).removeClass('d-none');
-                            }
-                        });
-                    };
+            let fullShareUrl = window.location.href;
+            let safeShareUrl = fullShareUrl.replace(/'/g, "\\'");
 
-                    window.tbDetailFunctionsInjected = true;
-                }
-
-               // Tự động kiểm tra trên URL xem có đang mở link chia sẻ không
-                let urlParamsTemp = new URLSearchParams(window.location.search);
-                // Nếu là Khách HOẶC đang mở link trực tiếp -> Giấu ngay bảng danh sách
-                let hideMainClass = ((currentUser && currentUser.isGuest) || urlParamsTemp.get('tb')) ? 'd-none' : '';
-
-                let customViewHtml = `
-                <div class="row g-4 mt-2 mb-4">
-                    <div class="col-12 ${hideMainClass}" id="tbMainView" ${hideMainClass ? 'style="display: none !important;"' : ''}>
-                        ${mainHtml}
+            let topBarHtml = '';
+            if (!currentUser || currentUser.isGuest) {
+                topBarHtml = `
+                    <div class="d-flex align-items-center gap-2 fw-bold">
+                        <i class="fa-solid fa-globe"></i> Thông báo hệ thống APMA
                     </div>
-                    <div class="col-12">
-                        ${detailHtml}
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="nt-btn-share" onclick="copyTBLink('${safeShareUrl}', this)">
+                            <i class="fa-regular fa-copy"></i> Sao chép link
+                        </button>
+                        <button type="button" class="nt-btn-create" onclick="window.location.href='login.html'">
+                            <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập
+                        </button>
+                    </div>`;
+            } else {
+                topBarHtml = `
+                    <button type="button" class="nt-btn-back" onclick="backToThongBaoList()">
+                        <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách
+                    </button>
+                    <button type="button" class="nt-btn-share" onclick="copyTBLink('${safeShareUrl}', this)">
+                        <i class="fa-regular fa-copy"></i> Sao chép liên kết
+                    </button>`;
+            }
+            $('#tbDetailTopBar').html(topBarHtml);
+
+            let catLabel = data.catKey === 'sys'
+                ? '<span class="nt-cat-pill cat-sys"><i class="fa-solid fa-bullhorn"></i> Thông báo Hệ thống</span>'
+                : (data.catKey === 'rl'
+                    ? '<span class="nt-cat-pill cat-rl"><i class="fa-solid fa-medal"></i> Hoạt động Rèn luyện</span>'
+                    : '<span class="nt-cat-pill cat-ht"><i class="fa-solid fa-book-open-reader"></i> Học thuật &amp; NCKH</span>');
+
+            let dateDisplay = `<span class="tb-date-text"><i class="fa-regular fa-calendar text-primary"></i> Ngày đăng: ${data.c4 || 'Gần đây'}</span>`;
+            if (data.c5) dateDisplay += `<span class="tb-date-text"><i class="fa-solid fa-clock-rotate-left text-success"></i> Cập nhật: ${data.c5}</span>`;
+
+            let detailCountdownHtml = data.deadlineTime
+                ? `<span class="tb-countdown" data-deadline="${data.deadlineTime}" style="font-size: 13px; padding: 4px 12px; border-radius: 999px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tính...</span>`
+                : '';
+
+            let linkHtml = data.c6 ? `
+                <div class="nt-attachment-card">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="nt-item-icon cat-ht m-0"><i class="fa-solid fa-paperclip"></i></div>
+                        <div class="min-w-0">
+                            <div class="fw-bold text-dark" style="font-size: 14px;">Liên kết / Tài liệu đính kèm</div>
+                            <div class="text-muted small text-truncate" style="max-width: 480px;">${data.c6}</div>
+                        </div>
+                    </div>
+                    <a href="${data.c6}" target="_blank" rel="noopener" class="btn btn-sm text-white fw-bold px-3 text-decoration-none" style="background: #0f4c81; border-radius: 999px; padding-top: 7px; padding-bottom: 7px;">
+                        Mở liên kết <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                    </a>
+                </div>` : '';
+
+            let noteHtml = data.c7 ? `
+                <div class="nt-note-callout">
+                    <strong><i class="fa-solid fa-circle-info me-1 text-primary"></i> Ghi chú:</strong> ${data.c7}
+                </div>` : '';
+
+            let processedContent = data.c3;
+            if (!/(<p>|<table>|<br>|<br\s*\/?>)/i.test(processedContent)) {
+                processedContent = processedContent.replace(/\n/g, '<br>');
+            }
+
+            processedContent = processedContent.replace(/(\[IMG(?:=.*?)?\].*?\[\/IMG\])|(https?:\/\/[^\s<]+)/gi, function(match, isImg, isUrl) {
+                if (isImg) return isImg;
+                if (isUrl) {
+                    let cleanUrl = isUrl.replace(/[.,;!?]+$/, '');
+                    let trailing = isUrl.slice(cleanUrl.length);
+                    return `<a href="${cleanUrl}" target="_blank" style="color: #0f4c81; text-decoration: underline; font-weight: 600;">${cleanUrl}</a>${trailing}`;
+                }
+                return match;
+            });
+
+            processedContent = processedContent.replace(/\[IMG=(.*?)\](.*?)\[\/IMG\]/gi, '<div class="text-center my-3"><a href="$2" target="_blank" title="Bấm để xem ảnh gốc"><img src="$2" style="width: $1; max-width: 100%; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); object-fit: contain;"></a></div>');
+            processedContent = processedContent.replace(/\[IMG\](.*?)\[\/IMG\]/gi, '<div class="text-center my-3"><a href="$1" target="_blank" title="Bấm để xem ảnh gốc"><img src="$1" style="max-width: 100%; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"></a></div>');
+
+            let safeTbTitle = data.c2.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+
+            let html = `
+            <div class="nt-detail-badges">
+                ${catLabel}
+                ${currentCode ? `<span class="nt-code-tag" style="font-size:12px; padding:3px 10px;">#${currentCode}</span>` : ''}
+                ${data.isNew ? `<span class="nt-badge-new">Tin mới</span>` : ''}
+            </div>
+
+            <h2 class="nt-detail-heading">${data.c2}</h2>
+
+            <div class="nt-detail-metabar">
+                ${dateDisplay}
+                ${detailCountdownHtml}
+                ${data.posterHtml || ''}
+            </div>
+
+            <div class="tb-detail-main-content" style="font-size: 15.5px; line-height: 1.75;">
+                ${processedContent}
+            </div>
+
+            ${linkHtml}
+            ${noteHtml}
+
+            <div class="nt-comment-box">
+                <h6 class="fw-bold mb-3" style="color: #0f4c81;"><i class="fa-solid fa-comments me-2"></i>Thảo luận &amp; Giải đáp về thông báo này</h6>
+                <div class="nt-comment-composer">
+                    <textarea id="txtThongBaoComment" class="form-control mb-3" rows="3" placeholder="Nhập câu hỏi hoặc ý kiến của bạn về thông báo này..."></textarea>
+                    <div class="d-flex justify-content-end">
+                        <button class="btn text-white fw-bold px-4" style="background: #0f4c81; border-radius: 999px;" onclick="submitThongBaoComment('${currentCode}', '${safeTbTitle}')" id="btnSubmitTBComment">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Gửi bình luận
+                        </button>
                     </div>
                 </div>
-                `;
+                <div id="tbCommentHistory">
+                    <div class="text-center text-muted small py-3 bg-light rounded border"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải bình luận...</div>
+                </div>
+            </div>`;
 
-                if ($('#customViewWrapper').length === 0) {
-    $('#tableWrapper').before('<div id="customViewWrapper" class="w-100"></div>');
-}
-$('#customViewWrapper').html(customViewHtml).removeClass('d-none'); // Nhớ xóa class d-none ở đây
+            $('#tbDetailContent').html(html);
+            $('#tbMainView').addClass('d-none');
+            $('#tbDetailContainer').removeClass('d-none');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            applyKaTeX('tbDetailContent');
+            loadThongBaoComments(currentCode);
+        };
 
-// Bật các khu vực lên và đổ dữ liệu HTML vào
-// Bật các khu vực lên và đổ dữ liệu HTML vào (Hiển thị dạng lưới Grid chia cột)
-if (heThongItemsHtml === '') {
-    $('#tbItemsHeThong').addClass('d-none').html('');
-} else {
-    $('#tbItemsHeThong').removeClass('d-none').html(`<div class="row g-3">${heThongItemsHtml}</div>`);
-}
-renderThongBaoPage('HocThuat', 1);
-renderThongBaoPage('RenLuyen', 1);
-renderDeadlinesOnNoticePage();
-initNoticePublicChat();
-applyKaTeX('customViewWrapper');
-$('#loadingStatus').addClass('d-none');
-let urlTb = urlParamsTemp.get('tb');
-                    if (urlTb) {
-                        let cleanTb = urlTb.trim().toUpperCase();
-                        let foundIndex = -1;
-                        for (let i = 0; i < detailData.length; i++) {
-                            if (detailData[i] && detailData[i].tbCode && detailData[i].tbCode.toUpperCase() === cleanTb) {
-                                foundIndex = i;
-                                break;
+        window.backToThongBaoList = function() {
+            if (currentUser && currentUser.isGuest) {
+                alert("Chế độ Khách không thể xem danh sách Thông báo tổng. Vui lòng đăng nhập!");
+                return;
+            }
+            $('#tbDetailContainer').addClass('d-none');
+            $('#tbMainView').removeClass('d-none').attr('style', '');
+            if (typeof window.setDetailedView === 'function') window.setDetailedView("Thông báo");
+            resetUrlToDefault();
+        };
+
+        window.submitThongBaoComment = function(tbCode, tbTitle) {
+            let mssvValue = currentUser ? currentUser.mssv : "Khách";
+            if (mssvValue === "Khách") {
+                alert("Vui lòng đăng nhập Sinh viên để có thể bình luận!");
+                return;
+            }
+
+            let commentText = $('#txtThongBaoComment').val().trim();
+            if (!commentText) {
+                alert("Vui lòng nhập nội dung bình luận!");
+                $('#txtThongBaoComment').focus();
+                return;
+            }
+
+            let topic = "Sự kiện";
+            let qText = `<strong>Thông báo [${tbCode}]: ${tbTitle}</strong>\n\n${commentText}`;
+            let finalPayload = `<span class="badge mb-2 shadow-sm" style="background-color: #f1f5f9; color: #475569; font-size: 12.5px; border: 1px solid #e2e8f0;"><i class="fa-solid fa-tag me-1" style="color: #0f4c81;"></i> ${topic}</span>\n\n${qText}`;
+
+            let btn = $('#btnSubmitTBComment');
+            let originalHtml = btn.html();
+            btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Đang gửi...').prop('disabled', true);
+
+            postToGAS({ action: "submitQuestion", mssv: mssvValue, question: finalPayload }, function() {
+                alert("Đã gửi bình luận thành công!");
+                $('#txtThongBaoComment').val('');
+                btn.html(originalHtml).prop('disabled', false);
+                loadThongBaoComments(tbCode);
+                if (typeof loadQAData === 'function') loadQAData();
+                if (typeof checkNewQA === 'function') checkNewQA();
+            }, function() {
+                alert("Lỗi kết nối máy chủ! Vui lòng thử lại sau.");
+                btn.html(originalHtml).prop('disabled', false);
+            });
+        };
+
+        window.loadThongBaoComments = function(tbCode) {
+            let container = $('#tbCommentHistory');
+            container.html('<div class="text-center text-muted small py-4 bg-white rounded border"><i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang tải bình luận...</div>');
+
+            let userMapPromise = new Promise((resolve) => {
+                if (!window.allUsersMap) {
+                    $.ajax({
+                        url: SCRIPT_URL + "?action=getAllUsers",
+                        method: "GET",
+                        dataType: "json",
+                        success: function(users) {
+                            window.allUsersMap = {};
+                            users.forEach(u => {
+                                let cleanMssv = u.mssv.replace(/\./g, "");
+                                window.allUsersMap[u.mssv] = u;
+                                window.allUsersMap[cleanMssv] = u;
+                            });
+                            resolve();
+                        },
+                        error: () => resolve()
+                    });
+                } else {
+                    resolve();
+                }
+            });
+
+            userMapPromise.then(() => {
+                $.ajax({
+                    url: SCRIPT_URL + "?action=getQAData",
+                    method: "GET",
+                    dataType: "json",
+                    success: function(data) {
+                        if (!data || data.length === 0) {
+                            container.html('<div class="nt-empty-box bg-light rounded-3 border"><i class="fa-regular fa-comments"></i>Chưa có bình luận nào cho thông báo này.</div>');
+                            return;
+                        }
+
+                        let html = '';
+                        let commentCount = 0;
+                        let activeUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+                        let isSystemAdmin = activeUser && (activeUser.mssv === "51.01.108.008" || activeUser.mssv === "5101108008");
+
+                        data.forEach(row => {
+                            let rawQuestion = row[2] || '';
+                            if (rawQuestion.includes(`[${tbCode}]`)) {
+                                commentCount++;
+                                let time = row[0] || '';
+                                let rawMssv = String(row[1] || '').trim().replace(/[-|]/g, '');
+                                let cleanRawMssv = rawMssv.replace(/\./g, "");
+                                let displayMssv = maskMSSV(rawMssv);
+                                let authorNameForAvatar = "S";
+
+                                if (isSystemAdmin) {
+                                    let userObj = window.allUsersMap ? window.allUsersMap[rawMssv] : null;
+                                    let fullName = userObj ? userObj.name : null;
+                                    if (fullName) authorNameForAvatar = getNaturalShortName(fullName);
+                                    displayMssv = fullName ? `${rawMssv} - ${authorNameForAvatar}` : rawMssv;
+                                } else if (activeUser && activeUser.mssv) {
+                                    let myCleanMssv = activeUser.mssv.replace(/\./g, "");
+                                    if (myCleanMssv === cleanRawMssv) {
+                                        authorNameForAvatar = getNaturalShortName(activeUser.name);
+                                        displayMssv = `${rawMssv} - ${authorNameForAvatar} <span class="badge bg-success ms-1" style="font-size: 10px;">Bạn</span>`;
+                                    } else if (window.allUsersMap && window.allUsersMap[cleanRawMssv]) {
+                                        authorNameForAvatar = getNaturalShortName(window.allUsersMap[cleanRawMssv].name);
+                                    }
+                                } else if (window.allUsersMap && window.allUsersMap[cleanRawMssv]) {
+                                    authorNameForAvatar = getNaturalShortName(window.allUsersMap[cleanRawMssv].name);
+                                }
+
+                                let badgeRegex = /(<span class="badge[^>]*>.*?<\/span>)\s*/;
+                                rawQuestion = rawQuestion.replace(badgeRegex, '');
+                                rawQuestion = rawQuestion.replace(/<strong>Thông báo.*?<\/strong>\s*/i, '').trim();
+                                let questionFormatted = window.safeFormatTextQA(rawQuestion);
+
+                                let answer = row[3] || '';
+                                let rowIndex = row[6];
+
+                                let avatarHtml = '';
+                                let userAvatar = "";
+                                if (activeUser && activeUser.mssv && activeUser.mssv.replace(/\./g, "") === cleanRawMssv) {
+                                    userAvatar = activeUser.avatar || "";
+                                } else if (window.allUsersMap && typeof window.allUsersMap[cleanRawMssv] === 'object' && window.allUsersMap[cleanRawMssv].avatar) {
+                                    userAvatar = window.allUsersMap[cleanRawMssv].avatar;
+                                }
+
+                                if (userAvatar && userAvatar.trim() !== '') {
+                                    let cleanUrl = userAvatar.trim();
+                                    if (cleanUrl.includes("drive.google.com/file/d/")) {
+                                        let matchId = cleanUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+                                        if (matchId && matchId[1]) cleanUrl = `https://drive.google.com/thumbnail?id=${matchId[1]}&sz=w100`;
+                                    } else if (cleanUrl.includes("googleusercontent.com")) {
+                                        cleanUrl = cleanUrl.replace(/=w\d+|-h\d+|-p|-no|-k/g, '').replace(/=s\d+/g, '') + "=w100-h100-p";
+                                    } else if (cleanUrl.includes("photos.google.com") || cleanUrl.includes("photos.app.goo.gl")) {
+                                        cleanUrl = `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&w=100&h=100&fit=cover`;
+                                    }
+                                    avatarHtml = `<img src="${cleanUrl}" class="rounded-circle me-2 shadow-sm flex-shrink-0 mt-1" style="width: 34px; height: 34px; object-fit: cover; border: 1.5px solid #0f4c81;">`;
+                                } else {
+                                    let firstChar = authorNameForAvatar.charAt(0).toUpperCase();
+                                    let bgColors = ['#0f4c81', '#0f766e', '#1e40af', '#475569', '#0369a1'];
+                                    let selectedColor = bgColors[firstChar.charCodeAt(0) % bgColors.length];
+                                    avatarHtml = `<div class="text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm flex-shrink-0 mt-1" style="width: 34px; height: 34px; font-size: 14px; font-weight: bold; background-color: ${selectedColor};">${firstChar}</div>`;
+                                }
+
+                                html += `
+                                <div class="mb-4" style="border-left: 3px solid #cbd5e1; padding-left: 15px; margin-left: 4px;">
+                                    <div class="d-flex align-items-center mb-2">
+                                        ${avatarHtml}
+                                        <div>
+                                            <div class="fw-bold" style="color: #0f4c81; font-size: 14px;">SV: ${displayMssv}</div>
+                                            <div class="text-muted" style="font-size: 12px;"><i class="fa-regular fa-clock me-1"></i>${time}</div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-3 shadow-sm border" style="font-size: 14.5px; color: #334155;">
+                                        ${questionFormatted}
+                                    </div>`;
+
+                                if (answer.trim() !== "") {
+                                    html += `<div class="mt-2 ms-3 ps-3" style="border-left: 2px dashed #93c5fd;">${parseThread(answer, rowIndex)}</div>`;
+                                } else {
+                                    html += `<div class="mt-2 ms-3 ps-3 text-muted small fst-italic"><i class="fa-solid fa-reply fa-rotate-180 me-2"></i>Đang chờ Admin phản hồi...</div>`;
+                                }
+
+                                html += `
+                                    <div class="mt-2 ms-3 ps-3">
+                                        <button class="btn btn-sm btn-outline-primary fw-bold mt-1" style="border-radius: 999px;" onclick="$('#tb-replyBox-${rowIndex}').toggleClass('d-none')">
+                                            <i class="fa-solid fa-comment-dots me-1"></i> Phản hồi tiếp
+                                        </button>
+                                        <div id="tb-replyBox-${rowIndex}" class="d-none mt-2 p-3 bg-light rounded-3 border">
+                                            <textarea id="tb-txtReply-${rowIndex}" class="form-control mb-2" rows="2" placeholder="Nhập phản hồi của bạn..."></textarea>
+                                            <div class="d-flex gap-2 justify-content-end">
+                                                <button class="btn btn-sm btn-light border fw-bold" onclick="$('#tb-replyBox-${rowIndex}').addClass('d-none')">Hủy</button>
+                                                <button class="btn btn-sm text-white fw-bold" onclick="sendThongBaoReplyChain(${rowIndex})" id="tb-btnSendReply-${rowIndex}" style="background: #0f4c81;">
+                                                    <i class="fa-solid fa-paper-plane me-1"></i> Gửi
+                                                </button>
+                                            </div>
+                                        </div>`;
+
+                                if (typeof isAdmin !== 'undefined' && isAdmin) {
+                                    html += `
+                                        <div class="mt-2 p-3 rounded-3 bg-white border" style="border-style: dashed !important; border-color: var(--accent-red) !important;">
+                                            <h6 class="mb-2" style="color: var(--accent-red); font-size: 13.5px; font-weight: 700;"><i class="fa-solid fa-user-shield me-1"></i> Trả lời vào chuỗi (Admin)</h6>
+                                            <textarea id="tb-txtAdminReply-${rowIndex}" class="form-control mb-2" rows="2" placeholder="Nhập trả lời dành cho sinh viên..."></textarea>
+                                            <div class="text-end">
+                                                <button class="btn btn-sm text-white fw-bold" style="background: var(--accent-red);" onclick="sendThongBaoAdminReply(${rowIndex})" id="tb-btnAdminSubmit-${rowIndex}">
+                                                    <i class="fa-solid fa-reply me-1"></i> Đăng câu trả lời
+                                                </button>
+                                            </div>
+                                        </div>`;
+                                }
+
+                                html += `</div></div>`;
                             }
+                        });
+
+                        if (commentCount === 0) {
+                            html = '<div class="nt-empty-box bg-light rounded-3 border"><i class="fa-regular fa-comments"></i>Chưa có bình luận nào cho thông báo này. Bạn hãy là người đầu tiên nhé!</div>';
                         }
-                        if (foundIndex !== -1) {
-                            setTimeout(() => viewThongBaoDetail(foundIndex), 50);
-                        } else {
-                            $('#tbMainView').removeClass('d-none').attr('style', '');
-                            resetUrlToDefault();
-                        }
+                        container.html(html);
+
+                        if (window.Prism) Prism.highlightAllUnder(document.getElementById('tbCommentHistory'));
+                        if (typeof applyKaTeX === 'function') applyKaTeX('tbCommentHistory');
+                    },
+                    error: function() {
+                        container.html('<div class="text-danger small text-center py-3 bg-white rounded border"><i class="fa-solid fa-triangle-exclamation"></i> Lỗi tải lịch sử bình luận!</div>');
                     }
-                    // =====================================
-                    
-                    return;
+                });
+            });
+        };
 
+        window.copyTBLink = function(url, btnEl) {
+            navigator.clipboard.writeText(url).then(() => {
+                if (btnEl) {
+                    let oldHtml = btnEl.innerHTML;
+                    btnEl.classList.add('is-copied');
+                    btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Đã sao chép';
+                    setTimeout(() => {
+                        btnEl.classList.remove('is-copied');
+                        btnEl.innerHTML = oldHtml;
+                    }, 1800);
+                } else {
+                    alert("Đã sao chép liên kết thông báo thành công!");
+                }
+            });
+        };
+
+        window.tbDetailFunctionsInjected = true;
+    }
+
+    let urlParamsTemp = new URLSearchParams(window.location.search);
+    let hideMainClass = ((currentUser && currentUser.isGuest) || urlParamsTemp.get('tb')) ? 'd-none' : '';
+
+    let customViewHtml = `
+    <div class="row g-3 mt-1 mb-4">
+        <div class="col-12 ${hideMainClass}" id="tbMainView" ${hideMainClass ? 'style="display: none !important;"' : ''}>
+            ${mainHtml}
+        </div>
+        <div class="col-12">
+            ${detailHtml}
+        </div>
+    </div>`;
+
+    if ($('#customViewWrapper').length === 0) {
+        $('#tableWrapper').before('<div id="customViewWrapper" class="w-100"></div>');
+    }
+    $('#customViewWrapper').html(customViewHtml).removeClass('d-none');
+
+    if (heThongItemsHtml === '') {
+        $('#tbItemsHeThong').addClass('d-none').html('');
+    } else {
+        $('#tbItemsHeThong').removeClass('d-none').html(`
+            <div class="nt-pinned-strip">
+                <div class="nt-pinned-label">
+                    <i class="fa-solid fa-thumbtack"></i> Thông báo Hệ thống quan trọng
+                </div>
+                <div class="row g-2">${heThongItemsHtml}</div>
+            </div>
+        `);
+    }
+
+    updateNoticeTabCounts();
+    renderThongBaoPage('HocThuat', 1);
+    renderThongBaoPage('RenLuyen', 1);
+    renderDeadlinesOnNoticePage();
+    initNoticePublicChat();
+    applyKaTeX('customViewWrapper');
+    $('#loadingStatus').addClass('d-none');
+
+    let urlTb = urlParamsTemp.get('tb');
+    if (urlTb) {
+        let cleanTb = urlTb.trim().toUpperCase();
+        let foundIndex = -1;
+        for (let i = 0; i < detailData.length; i++) {
+            if (detailData[i] && detailData[i].tbCode && detailData[i].tbCode.toUpperCase() === cleanTb) {
+                foundIndex = i;
+                break;
+            }
+        }
+        if (foundIndex !== -1) {
+            setTimeout(() => viewThongBaoDetail(foundIndex), 50);
+        } else {
+            $('#tbMainView').removeClass('d-none').attr('style', '');
+            resetUrlToDefault();
+        }
+    }
 };
-
 function extractDeadline(text) {
     if (!text) return null;
     // Tìm kiếm chuỗi "Hết hạn lúc HH:MM Ngày DD/MM/YYYY" (Có thể khuyết giờ)

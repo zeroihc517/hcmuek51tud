@@ -97,13 +97,20 @@ function renderDeadlines() {
         return true;
     });
 
+    let completedList = getCompletedDeadlines();
+    let pendingCount = filtered.filter(item => !completedList.includes(getDlKey(item))).length;
+    if ($('#tkbDeadlineCountBadge').length) {
+        $('#tkbDeadlineCountBadge').text(
+            filtered.length === 0 ? '0 việc' : `${pendingCount} chưa xong / ${filtered.length} tổng`
+        );
+    }
+
     if (filtered.length === 0) {
         let emptyMsg = (selectedNH && selectedHK) ? `Không có Deadline nào trong ${selectedHK} (${selectedNH})!` : "Không có Deadline nào!";
-        container.innerHTML = `<div style='grid-column: 1 / -1; text-align:center; padding: 20px 0; color:#6b7280; font-weight:500;'><i class='fa-solid fa-mug-hot me-2'></i>${emptyMsg}</div>`; 
+        container.innerHTML = `<div style='grid-column: 1 / -1; text-align:center; padding: 26px 0; color:#64748b; font-weight:600; font-size:14.5px;'><i class='fa-solid fa-mug-hot me-2 text-primary'></i>${emptyMsg}</div>`;
         return;
     }
 
-    let completedList = getCompletedDeadlines();
     let nowTime = new Date().setHours(0, 0, 0, 0);
 
     filtered.sort((a, b) => {
@@ -125,41 +132,51 @@ function renderDeadlines() {
         let extLinkTitle = checkAndExtractUrl(item.title);
         let extLinkTag = checkAndExtractUrl(item.tag);
         let extLink = extLinkTitle || extLinkTag;
-        
-        let displayTitle = item.title; let displayTag = item.tag;
+
+        let displayTitle = item.title || "";
+        let displayTag = item.tag || "";
         if (extLinkTitle) displayTitle = displayTitle.replace(extLinkTitle, '').trim();
         if (extLinkTag) displayTag = displayTag.replace(extLinkTag, '').trim();
         if (displayTag === "") displayTag = "Truy cập Liên kết";
         displayTitle = displayTitle.replace(/^([a-zA-Z0-9_\.]+)\s*-\s*/, '').trim();
-        
+
         let actionButtons = '';
         if (!item.isSystem) {
             if (item.isVirtualVLE) {
                 actionButtons = `
                     <div class="deadline-actions">
-                        <button class="btn-dl-act text-warning shadow-sm" onclick="event.stopPropagation(); openEditTkbModal('${item.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn-dl-act text-danger shadow-sm" onclick="event.stopPropagation(); promptDeletePersonalTkb('${item.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                        <button class="btn-dl-act text-warning" onclick="event.stopPropagation(); openEditTkbModal('${item.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn-dl-act text-danger" onclick="event.stopPropagation(); promptDeletePersonalTkb('${item.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                     </div>`;
             } else {
                 actionButtons = `
                     <div class="deadline-actions">
-                        <button class="btn-dl-act text-warning shadow-sm" onclick="event.stopPropagation(); openEditDeadlineModal('${item.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn-dl-act text-danger shadow-sm" onclick="event.stopPropagation(); deletePersonalDeadline('${item.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                        <button class="btn-dl-act text-warning" onclick="event.stopPropagation(); openEditDeadlineModal('${item.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn-dl-act text-danger" onclick="event.stopPropagation(); deletePersonalDeadline('${item.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                     </div>`;
             }
         }
-        
+
         let cardOnClick = extLink ? `onclick="window.open('${extLink}', '_blank')"` : "";
-        let cardStyle = extLink ? "cursor: pointer; transition: 0.2s; border: 1px dashed var(--primary-color);" : "";
-        let doneBtnHtml = `<button class="btn-dl-done ${isDone ? 'is-done' : ''}" onclick="toggleDeadlineComplete('${getDlKey(item)}', event)" title="Đánh dấu trạng thái"><i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-circle'} me-1"></i> ${isDone ? 'Đã xong' : 'Chưa xong'}</button>`;
+        let cardStyle = extLink ? "cursor: pointer;" : "";
+        let accentType = item.icon || 'primary';
+        let doneBtnHtml = `<button class="btn-dl-done ${isDone ? 'is-done' : ''}" onclick="toggleDeadlineComplete('${getDlKey(item)}', event)" title="Đánh dấu trạng thái"><i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-regular fa-circle'} me-1"></i>${isDone ? 'Đã xong' : 'Chưa xong'}</button>`;
+        let linkIconHtml = extLink ? `<i class="fa-solid fa-up-right-from-square" style="font-size: 10px;"></i>` : '';
 
         return `
-            <div id="dl-card-${getDlKey(item)}" class="online-card ${isDone ? 'completed-dl' : ''}" ${cardOnClick} style="${cardStyle}" title="${extLink ? 'Bấm để mở liên kết' : ''}">
-                ${doneBtnHtml} ${actionButtons}
-                <div class="icon-circle ${item.icon}" style="margin-top: 15px;">${item.emoji || '📌'}</div>
-                <h3 class="text-danger mb-2" style="font-size: 15px; font-weight: 800;">${item.duration}</h3>
-                <p class="desc text-dark mb-3" style="font-size: 16px; font-weight: 600;">${displayTitle}</p>
-                <span class="tag">${displayTag}</span>
+            <div id="dl-card-${getDlKey(item)}" class="online-card tkb-dl-card accent-${accentType} ${isDone ? 'completed-dl' : ''}" ${cardOnClick} style="${cardStyle}" title="${extLink ? 'Bấm để mở liên kết' : ''}">
+                <div class="tkb-dl-card-top">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="icon-circle ${accentType}">${item.emoji || '📌'}</div>
+                        ${doneBtnHtml}
+                    </div>
+                    ${actionButtons}
+                </div>
+                <p class="tkb-dl-card-title">${displayTitle}</p>
+                <div class="tkb-dl-card-footer">
+                    <span class="tkb-dl-duration"><i class="fa-regular fa-clock"></i> ${item.duration}</span>
+                    <span class="tag">${displayTag} ${linkIconHtml}</span>
+                </div>
             </div>
         `;
     }).join('');

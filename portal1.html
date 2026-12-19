@@ -2359,92 +2359,125 @@
     </div>
 </div>
 <div id="tkbSection" class="d-none">
-    <header class="top-header d-flex justify-content-between align-items-center">
-        <div class="page-title"><i class="fa-regular fa-calendar-days"></i> Thời gian biểu & Deadlines</div>
-       
+    <!-- HEADER TRANG LỊCH HỌC -->
+    <header class="top-header tkb-page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="tkb-header-icon">
+                <i class="fa-regular fa-calendar-days"></i>
+            </div>
+            <div>
+                <div class="page-title m-0">Thời gian biểu & Deadlines</div>
+                <div class="tkb-header-sub" id="tkbHeaderSubtitle">Theo dõi lịch học theo tuần và tiến độ công việc cá nhân</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="tkb-stat-pill" id="tkbWeekStatsBadge">
+                <i class="fa-solid fa-layer-group"></i> 0 buổi tuần này
+            </span>
+            <span class="tkb-tip-pill d-none d-xl-inline-flex" title="Nhấn giữ và kéo trên các ô tiết trống để tạo lịch nhanh">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Kéo thả ô trống để thêm lịch nhanh
+            </span>
+        </div>
     </header>
-                <div class="nav-week-container bg-white p-3 rounded border shadow-sm mb-4" style="height: auto;">
-                    <div class="row g-3 w-100 align-items-center m-0">
-                        <div class="col-md-3 ps-0">
-                            <div class="select-floating-box">
-                                <label>Năm học</label>
-                                <select class="form-select" id="namHocSelect" onchange="onNamHocChange()">
-                                    <option value="">-- Chọn năm học --</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="select-floating-box">
-                                <label>Học kỳ</label>
-                                <select class="form-select" id="hocKySelect" onchange="onHocKyChange()">
-                                    <option value="">-- Chọn học kỳ --</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="select-floating-box">
-                                <label>Tuần</label>
-                                <select class="form-select" id="weekSelect" onchange="onWeekChange()">
-                                    <option value="">-- Chọn tuần --</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-md-2 pe-0 d-flex gap-2 justify-content-end">
-                            <button class="btn btn-nav-square" onclick="changeWeekBtn(-1)" title="Tuần trước">
-                                <i class="fa-solid fa-backward-fast"></i>
-                            </button>
-                            <button class="btn btn-nav-square" onclick="changeWeekBtn(1)" title="Tuần sau">
-                                <i class="fa-solid fa-forward-fast"></i>
-                            </button>
-                            <button class="btn btn-hientai d-flex align-items-center justify-content-center gap-2" onclick="jumpToCurrentWeek(true)" style="flex: 2;">
-    <i class="fa-regular fa-calendar-days"></i> Hiện tại
-</button>
-                        </div>
+
+    <!-- KHỐI ĐIỀU KHIỂN HỢP NHẤT (TẦNG 1: CHỌN TUẦN | TẦNG 2: LỌC & THAO TÁC) -->
+    <div class="tkb-control-deck mb-4">
+        <div class="nav-week-container m-0" style="height: auto;">
+            <div class="row g-3 w-100 align-items-center m-0">
+                <div class="col-md-3 ps-0">
+                    <div class="select-floating-box">
+                        <label>Năm học</label>
+                        <select class="form-select" id="namHocSelect" onchange="onNamHocChange()">
+                            <option value="">-- Chọn năm học --</option>
+                        </select>
                     </div>
                 </div>
-                <!-- BẮT ĐẦU: NÚT ĐIỀU KHIỂN VUỐT BẢNG TKB TRÊN ĐIỆN THOẠI -->
-<div class="d-flex justify-content-between align-items-center d-lg-none mb-2 px-1">
-    <span class="text-danger fw-bold" style="font-size: 13px;">
-        <i class="fa-solid fa-arrows-left-right fa-fade"></i> Bảng có thể vuốt ngang
-    </span>
-    <div class="d-flex gap-2">
-        <button class="btn btn-sm text-white fw-bold shadow-sm" style="background-color: #0f4c81; border-radius: 50px; padding: 4px 16px;" onclick="document.querySelector('.table-box').scrollBy({left: -200, behavior: 'smooth'})">
-            <i class="fa-solid fa-angle-left"></i> Trái
-        </button>
-        <button class="btn btn-sm text-white fw-bold shadow-sm" style="background-color: #0f4c81; border-radius: 50px; padding: 4px 16px;" onclick="document.querySelector('.table-box').scrollBy({left: 200, behavior: 'smooth'})">
-            Phải <i class="fa-solid fa-angle-right"></i>
-        </button>
-    </div>
-</div>
-<!-- KẾT THÚC: NÚT ĐIỀU KHIỂN -->
-                <div class="table-box">
-                    <table class="sched">
-                        <thead>
-                            <tr id="header-row">
-				<th>Buổi</th>
-                                <th>Tiết</th>
-                                <th id="th-day-2">Thứ 2</th>
-                                <th id="th-day-3">Thứ 3</th>
-                                <th id="th-day-4">Thứ 4</th>
-                                <th id="th-day-5">Thứ 5</th>
-                                <th id="th-day-6">Thứ 6</th>
-                                <th id="th-day-7">Thứ 7</th>
-                                <th id="th-day-8">Chủ nhật</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tkb-body"></tbody>
-                    </table>
+                <div class="col-md-3">
+                    <div class="select-floating-box">
+                        <label>Học kỳ</label>
+                        <select class="form-select" id="hocKySelect" onchange="onHocKyChange()">
+                            <option value="">-- Chọn học kỳ --</option>
+                        </select>
+                    </div>
                 </div>
-
-                <div class="online-box d-none mb-5" id="deadlineBox">
-                    <h2 class="online-title d-flex justify-content-between align-items-center mb-4" style="color: #0f4c81;">
-                        <span><i class="fa-solid fa-thumbtack me-2"></i> DEADLINE CỦA TÔI</span>
-                        <button class="btn btn-sm text-white fw-bold shadow-sm px-3" style="background-color: #0f4c81; border-radius: 50px;" onclick="openAddDeadlineModal()"><i class="fa-solid fa-plus"></i> Thêm Deadline</button>
-                    </h2>
-                    <div class="online-grid" id="deadline-container"></div>
+                <div class="col-md-3">
+                    <div class="select-floating-box">
+                        <label>Tuần</label>
+                        <select class="form-select" id="weekSelect" onchange="onWeekChange()">
+                            <option value="">-- Chọn tuần --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3 pe-0 d-flex justify-content-end">
+                    <div class="tkb-week-stepper w-100">
+                        <button class="btn btn-nav-square" onclick="changeWeekBtn(-1)" title="Tuần trước">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button class="btn btn-hientai d-flex align-items-center justify-content-center gap-2" onclick="jumpToCurrentWeek(true)">
+                            <i class="fa-regular fa-calendar-check"></i> Hiện tại
+                        </button>
+                        <button class="btn btn-nav-square" onclick="changeWeekBtn(1)" title="Tuần sau">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
+        </div>
 
+        <!-- Nơi JS tự đổ thanh lọc & nút thao tác (renderTkbToolBar) -->
+        <div id="tkbToolbarHost"></div>
+    </div>
+
+    <!-- THANH VUỐT NGANG TRÊN ĐIỆN THOẠI -->
+    <div class="tkb-mobile-swipe-bar d-flex justify-content-between align-items-center d-lg-none mb-2">
+        <span class="tkb-swipe-hint">
+            <i class="fa-solid fa-arrows-left-right fa-fade me-1"></i> Vuốt ngang để xem đủ 7 ngày
+        </span>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm tkb-swipe-btn" onclick="document.querySelector('.table-box').scrollBy({left: -220, behavior: 'smooth'})">
+                <i class="fa-solid fa-angle-left"></i> Trái
+            </button>
+            <button class="btn btn-sm tkb-swipe-btn" onclick="document.querySelector('.table-box').scrollBy({left: 220, behavior: 'smooth'})">
+                Phải <i class="fa-solid fa-angle-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- BẢNG THỜI KHÓA BIỂU CHÍNH (GIỮ NGUYÊN .table-box ĐỂ XUẤT ẢNH 4K SẠCH) -->
+    <div class="table-box">
+        <table class="sched">
+            <thead>
+                <tr id="header-row">
+                    <th>Buổi</th>
+                    <th>Tiết</th>
+                    <th id="th-day-2">Thứ 2</th>
+                    <th id="th-day-3">Thứ 3</th>
+                    <th id="th-day-4">Thứ 4</th>
+                    <th id="th-day-5">Thứ 5</th>
+                    <th id="th-day-6">Thứ 6</th>
+                    <th id="th-day-7">Thứ 7</th>
+                    <th id="th-day-8">Chủ nhật</th>
+                </tr>
+            </thead>
+            <tbody id="tkb-body"></tbody>
+        </table>
+    </div>
+
+    <!-- KHU VỰC DEADLINE CỦA TÔI -->
+    <div class="online-box tkb-deadline-board d-none mb-5" id="deadlineBox">
+        <div class="tkb-dl-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="tkb-dl-title-icon"><i class="fa-solid fa-thumbtack"></i></span>
+                <h2 class="online-title m-0">DEADLINE CỦA TÔI</h2>
+                <span class="tkb-dl-counter-pill" id="tkbDeadlineCountBadge">0 việc</span>
+            </div>
+            <button class="btn btn-sm tkb-dl-add-btn" onclick="openAddDeadlineModal()">
+                <i class="fa-solid fa-plus me-1"></i> Thêm Deadline
+            </button>
+        </div>
+        <div class="online-grid" id="deadline-container"></div>
+    </div>
+</div>
 <div id="gpaSection" class="d-none">
     <header class="top-header flex-column align-items-start gap-3">
         <div class="d-flex justify-content-between w-100 align-items-center flex-wrap gap-2">

@@ -115,60 +115,63 @@ function loadThoiGianBieu() {
 }
 
 function renderTkbToolBar() {
-    $('.tkb-personal-toolbar').remove(); 
+    $('.tkb-personal-toolbar').remove();
     let curMode = window.currentTkbTypeFilter || 'all';
     let toolbarHtml = `
-        <div class="tkb-personal-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-3 bg-white rounded border shadow-sm">
-            <div>
-                <button class="btn btn-sm fw-bold d-inline-flex align-items-center gap-2" 
-                        style="background-color: #ffffff; color: #0f172a; border: 1.5px solid #94a3b8; border-radius: 50px; padding: 6px 18px; font-size: 14px;" 
-                        onclick="loadThoiGianBieu(); loadDeadlines();">
-                    <i class="fa-solid fa-clock-rotate-left" style="color: #2563eb; font-size: 15px;"></i> Làm mới
+        <div class="tkb-personal-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="tkb-segmented-control" role="group">
+                    <button type="button" class="btn btn-sm btn-tkb-type-filter ${curMode === 'all' ? 'active' : ''}" data-mode="all" onclick="setTkbTypeFilter('all')">Cả 2</button>
+                    <button type="button" class="btn btn-sm btn-tkb-type-filter ${curMode === 'truong' ? 'active' : ''}" data-mode="truong" onclick="setTkbTypeFilter('truong')">Trong trường</button>
+                    <button type="button" class="btn btn-sm btn-tkb-type-filter ${curMode === 'canhan' ? 'active' : ''}" data-mode="canhan" onclick="setTkbTypeFilter('canhan')">Cá nhân</button>
+                </div>
+                <button class="btn btn-sm tkb-action-btn tkb-btn-refresh" onclick="loadThoiGianBieu(); loadDeadlines();" title="Tải lại Thời khóa biểu & Deadline">
+                    <i class="fa-solid fa-rotate-right"></i> Làm mới
                 </button>
-            </div>
-
-            <div class="btn-group shadow-sm" role="group" style="border-radius: 50px; overflow: hidden; border: 1.5px solid #cbd5e1;">
-                <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'all' ? 'active text-white' : ''}" data-mode="all" style="background-color: ${curMode === 'all' ? '#334155' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('all')">Cả 2</button>
-                <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'truong' ? 'active text-white' : ''}" data-mode="truong" style="background-color: ${curMode === 'truong' ? '#0f4c81' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('truong')">Trong trường</button>
-                <button type="button" class="btn btn-sm fw-bold btn-tkb-type-filter ${curMode === 'canhan' ? 'active text-white' : ''}" data-mode="canhan" style="background-color: ${curMode === 'canhan' ? '#10b981' : '#ffffff'}; font-size: 13px;" onclick="setTkbTypeFilter('canhan')">Cá nhân</button>
             </div>
 
             <div class="d-flex gap-2 flex-wrap align-items-center">
-                <!-- NÚT DROPDOWN CHÈN LỊCH -->
-                <button class="btn btn-sm text-white fw-bold shadow-sm" style="background-color: #0f4c81;" onclick="openSystemTkbModal()">
-                    <i class="fa-solid fa-cloud-arrow-down text-info me-1"></i> Đồng bộ Lịch
+                <button class="btn btn-sm tkb-action-btn tkb-btn-sync" onclick="openSystemTkbModal()">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Đồng bộ Lịch
                 </button>
-                <button class="btn btn-sm text-white fw-bold" style="background-color: #0f4c81;" onclick="openManageTkbListModal()"><i class="fa-solid fa-calendar-days text-info"></i> Lịch học</button>
-                <button class="btn btn-sm text-white fw-bold" style="background-color: #dc2626;" onclick="openManageDeadlineListModal()"><i class="fa-solid fa-thumbtack text-warning"></i> Deadline</button>
+                <button class="btn btn-sm tkb-action-btn tkb-btn-manage" onclick="openManageTkbListModal()">
+                    <i class="fa-solid fa-calendar-days"></i> Lịch học
+                </button>
+                <button class="btn btn-sm tkb-action-btn tkb-btn-deadline" onclick="openManageDeadlineListModal()">
+                    <i class="fa-solid fa-thumbtack"></i> Deadline
+                </button>
 
-                <!-- NÚT DROPDOWN XUẤT LỊCH -->
                 <div class="dropdown">
-                    <button class="btn btn-sm text-white fw-bold dropdown-toggle d-inline-flex align-items-center gap-1 shadow-sm" 
-                            type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                            style="background-color: #16a34a;">
+                    <button class="btn btn-sm tkb-action-btn tkb-btn-export dropdown-toggle"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fa-solid fa-file-export"></i> Xuất Lịch
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="min-width: 215px; border-radius: 12px; z-index: 1050;">
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="min-width: 225px; border-radius: 12px; z-index: 1050;">
                         <li>
-                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #15803d; font-size: 14px;" onclick="openExportCalendarModal()">
-                                <i class="fa-solid fa-calendar-plus text-success" style="width: 18px; text-align: center;"></i> Xuất Google Lịch (Dạng File .ics)
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #15803d; font-size: 13.5px;" onclick="openExportCalendarModal()">
+                                <i class="fa-solid fa-calendar-plus text-success" style="width: 18px; text-align: center;"></i> Xuất Google Lịch (.ics)
                             </button>
                         </li>
                         <li>
-                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0369a1; font-size: 14px;" onclick="exportHocNhomTKBToExcel(event)">
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #0369a1; font-size: 13.5px;" onclick="exportHocNhomTKBToExcel(event)">
                                 <i class="fa-solid fa-file-excel text-info" style="width: 18px; text-align: center;"></i> Xuất Excel
                             </button>
                         </li>
                         <li>
-                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #047857; font-size: 14px;" onclick="exportHocNhomTKBToImage(event)">
-                                <i class="fa-solid fa-camera text-success" style="width: 18px; text-align: center;"></i> Xuất Ảnh
+                            <button class="dropdown-item py-2 px-3 rounded fw-bold d-flex align-items-center gap-2" style="color: #047857; font-size: 13.5px;" onclick="exportHocNhomTKBToImage(event)">
+                                <i class="fa-solid fa-camera text-success" style="width: 18px; text-align: center;"></i> Xuất Ảnh 4K
                             </button>
                         </li>
                     </ul>
                 </div>
             </div>
         </div>`;
-    $('.table-box').before(toolbarHtml);
+
+    if ($('#tkbToolbarHost').length) {
+        $('#tkbToolbarHost').html(toolbarHtml);
+    } else {
+        $('.table-box').before(toolbarHtml);
+    }
 }
 
 function getBaseSubjectName(name) {
@@ -286,30 +289,51 @@ function getAutoLink(locationName, customLink) {
 
 function renderTKBTable(courses) {
     const tbody = document.getElementById('tkb-body'); if (!tbody) return;
-    const totalRows = 16; const occupied = Array.from({ length: totalRows + 1 }, () => Array(9).fill(false));
-    
+    const totalRows = 16;
+    const occupied = Array.from({ length: totalRows + 1 }, () => Array(9).fill(false));
+
+    const TIET_START_HOURS = {
+        1: "06:30", 2: "07:20", 3: "08:10", 4: "09:10", 5: "10:00", 6: "10:50",
+        7: "12:30", 8: "13:20", 9: "14:10", 10: "15:10", 11: "16:00", 12: "16:50",
+        13: "17:45", 14: "18:35", 15: "19:30", 16: "20:20"
+    };
+
+    // Cập nhật thống kê nhanh số buổi học tuần này trên Header
+    if ($('#tkbWeekStatsBadge').length) {
+        let filterLabel = window.currentTkbTypeFilter === 'truong' ? ' (Trong trường)'
+            : (window.currentTkbTypeFilter === 'canhan' ? ' (Cá nhân)' : '');
+        $('#tkbWeekStatsBadge').html(`<i class="fa-solid fa-layer-group"></i> ${courses.length} buổi học tuần này${filterLabel}`);
+    }
+
+    // Xác định cột ngày hôm nay (nếu nằm trong tuần đang xem)
+    let today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let todayThu = null;
+    for (let thu = 2; thu <= 8; thu++) {
+        let d = new Date(currentSelectedMonday);
+        d.setDate(d.getDate() + (thu - 2));
+        d.setHours(0, 0, 0, 0);
+        if (d.getTime() === today.getTime()) { todayThu = thu; break; }
+    }
+
     // 1. Quét dữ liệu: Xác định các ngày trong tuần có sự kiện/lịch học
     let hasCourse = Array(9).fill(false);
     courses.forEach(c => {
         if (c.thu >= 2 && c.thu <= 8) hasCourse[c.thu] = true;
     });
 
-   // 2. Xác định trọng số (độ rộng) và trạng thái ẩn của từng cột
+    // 2. Xác định trọng số (độ rộng) và trạng thái hiển thị của từng cột (luôn hiện Chủ nhật)
     let hideDay = Array(9).fill(false);
-    let weights = Array(9).fill(1); 
+    let weights = Array(9).fill(1);
 
     if (courses.length > 0) {
         let hasEventMonToSat = false;
         for (let i = 2; i <= 7; i++) {
-            if (hasCourse[i]) {
-                hasEventMonToSat = true;
-                break;
-            }
+            if (hasCourse[i]) { hasEventMonToSat = true; break; }
         }
-
         if (!hasEventMonToSat && hasCourse[8]) {
-            for (let i = 2; i <= 7; i++) weights[i] = 1; 
-            weights[8] = 3; 
+            for (let i = 2; i <= 7; i++) weights[i] = 1;
+            weights[8] = 3;
         } else {
             for (let i = 2; i <= 8; i++) {
                 weights[i] = hasCourse[i] ? 2.5 : 1;
@@ -322,40 +346,37 @@ function renderTKBTable(courses) {
     for (let thu = 2; thu <= 8; thu++) {
         if (!hideDay[thu]) totalWeight += weights[thu];
     }
-
     for (let thu = 2; thu <= 8; thu++) {
-    if (hideDay[thu]) {
-        $(`#th-day-${thu}`).hide();
-    } else {
-        let colWidth = `calc((100% - 120px) * ${weights[thu]} / ${totalWeight})`;
-        $(`#th-day-${thu}`).show().css("width", colWidth);
+        if (hideDay[thu]) {
+            $(`#th-day-${thu}`).hide();
+        } else {
+            let colWidth = `calc((100% - 120px) * ${weights[thu]} / ${totalWeight})`;
+            $(`#th-day-${thu}`).show().css("width", colWidth);
+        }
     }
-}
 
-    // --- NHÓM CÁC MÔN CÓ KHẢ NĂNG TRÙNG LỊCH LẠI VỚI NHAU ---
+    // Nhóm các môn có khả năng trùng lịch
     let dailyGroups = {};
     for (let thu = 2; thu <= 8; thu++) {
         dailyGroups[thu] = [];
-        let dayCourses = courses.filter(c => c.thu === thu).sort((a,b) => a.tietBd - b.tietBd);
-        
+        let dayCourses = courses.filter(c => c.thu === thu).sort((a, b) => a.tietBd - b.tietBd);
         let currentGroup = null;
         for (let c of dayCourses) {
             let tietKt = parseInt(c.tietBd) + parseInt(c.soTiet || 1) - 1;
             if (!currentGroup) {
                 currentGroup = { minTiet: parseInt(c.tietBd), maxTiet: tietKt, courses: [c] };
                 dailyGroups[thu].push(currentGroup);
+            } else if (parseInt(c.tietBd) <= currentGroup.maxTiet) {
+                currentGroup.maxTiet = Math.max(currentGroup.maxTiet, tietKt);
+                currentGroup.courses.push(c);
             } else {
-                if (parseInt(c.tietBd) <= currentGroup.maxTiet) { 
-                    currentGroup.maxTiet = Math.max(currentGroup.maxTiet, tietKt);
-                    currentGroup.courses.push(c); 
-                } else { 
-                    currentGroup = { minTiet: parseInt(c.tietBd), maxTiet: tietKt, courses: [c] };
-                    dailyGroups[thu].push(currentGroup);
-                }
+                currentGroup = { minTiet: parseInt(c.tietBd), maxTiet: tietKt, courses: [c] };
+                dailyGroups[thu].push(currentGroup);
             }
         }
     }
-// --- KIỂM TRA KHÁC CƠ SỞ TRONG CÙNG 1 BUỔI (CHỈ TÍNH 5 CƠ SỞ CHÍNH) ---
+
+    // Kiểm tra khác cơ sở trong cùng 1 buổi (5 cơ sở chính)
     const TRACKED_CAMPUSES = ["An Dương Vương", "Lê Văn Sỹ", "Lạc Long Quân", "CV Lê Thị Riêng", "NTD Phú Thọ"];
     const getTrackedCampus = (rawHinhThuc) => {
         let name = typeof normalizeCampusName === 'function' ? normalizeCampusName(rawHinhThuc) : "";
@@ -369,137 +390,152 @@ function renderTKBTable(courses) {
             let sessionCourses = courses
                 .filter(c => c.thu === thu && getSessionByTiet(c.tietBd) === session && getTrackedCampus(c.hinhThuc) !== "")
                 .sort((a, b) => a.tietBd - b.tietBd);
-
             let prevCampus = "";
             sessionCourses.forEach(c => {
                 let curCampus = getTrackedCampus(c.hinhThuc);
-                if (prevCampus && curCampus !== prevCampus) {
-                    diffCampusKeys.add(getCourseRenderKey(c));
-                }
+                if (prevCampus && curCampus !== prevCampus) diffCampusKeys.add(getCourseRenderKey(c));
                 prevCampus = curCampus;
             });
         });
     }
+
     const diffCampusNoteHtml = `
-        <div class="fw-bold text-center w-100" style="font-size: 11px; margin: 4px 0; color: #eab308; text-shadow: 0 0 1px rgba(0,0,0,0.25); text-transform: uppercase;">
-            <i class="fa-solid fa-location-dot me-1"></i> ------- Khác cơ sở ---------
+        <div class="tkb-alert-pill is-diff-campus">
+            <i class="fa-solid fa-location-dot"></i> Khác cơ sở
         </div>`;
+
+    const buildSubjectInnerHtml = (course) => {
+        let rawHinhThuc = course.hinhThuc || "";
+        let customLink = checkAndExtractUrl(rawHinhThuc);
+        let displayHinhThuc = (customLink ? rawHinhThuc.replace(customLink, '') : rawHinhThuc)
+            .replace(/#[^\s]+/g, '')
+            .trim();
+
+        const finalLink = getAutoLink(displayHinhThuc, customLink);
+        let monDisplay = course.mon || "";
+
+        let examTypes = ["Kiểm tra Quá trình", "Kiểm tra Giữa học phần", "Kiểm tra Kết thúc học phần"];
+        let matchedExam = false;
+        for (let type of examTypes) {
+            let regex = new RegExp(`^(${type})\\s*[-:]?\\s*`, "i");
+            if (regex.test(monDisplay)) {
+                let subjectName = monDisplay.replace(regex, "").trim();
+                monDisplay = `<span class="tkb-exam-text">${type}</span><br>${subjectName}`;
+                matchedExam = true;
+                break;
+            }
+        }
+        if (!matchedExam && /^Kiểm tra\b/i.test(monDisplay)) {
+            let parts = monDisplay.split(/\s*[-:]\s*/);
+            if (parts.length > 1) {
+                monDisplay = `<span class="tkb-exam-text">${parts[0]}</span><br>${parts.slice(1).join(' - ')}`;
+            } else {
+                monDisplay = `<span class="tkb-exam-text">${monDisplay}</span>`;
+            }
+        }
+
+        let timeText = course.thoiGian
+            ? course.thoiGian
+            : `Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}`;
+
+        let isOnlineLoc = (displayHinhThuc + " " + (course.phong || "")).toLowerCase().match(/online|meet|zoom|teams|họp/);
+        let locIcon = isOnlineLoc ? 'fa-video' : 'fa-location-dot';
+
+        let campusHtml = '';
+        if (displayHinhThuc) {
+            campusHtml = (finalLink && finalLink !== "#")
+                ? `<div class="tkb-card-campus"><a href="${finalLink}" target="_blank" title="Mở địa điểm / liên kết"><i class="fa-solid ${locIcon}"></i> ${displayHinhThuc}</a></div>`
+                : `<div class="tkb-card-campus"><span class="tkb-campus-pill"><i class="fa-solid ${locIcon}"></i> ${displayHinhThuc}</span></div>`;
+        }
+
+        return `
+            <div class="subject">
+                <div class="tkb-card-time"><i class="fa-regular fa-clock"></i> ${timeText}</div>
+                ${campusHtml}
+                <div class="tkb-card-title">${monDisplay}</div>
+                ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
+                ${course.gv ? `<span class="teacher">GV: ${course.gv}</span>` : ''}
+            </div>`;
+    };
+
     // 4. Render các dòng dữ liệu <tr> <td>
     let tableHtml = "";
-for (let i = 1; i <= totalRows; i++) {
-    tableHtml += `<tr data-tiet="${i}">`;
+    for (let i = 1; i <= totalRows; i++) {
+        let sessionEndClass = (i === 6 || i === 12) ? 'tkb-session-end' : '';
+        tableHtml += `<tr data-tiet="${i}" class="${sessionEndClass}">`;
 
-    if (i === 1) {
-        tableHtml += `<td rowspan="6" class="col-buoi buoi-sang">Sáng</td>`;
-    } else if (i === 7) {
-        tableHtml += `<td rowspan="6" class="col-buoi buoi-chieu">Chiều</td>`;
-    } else if (i === 13) {
-        tableHtml += `<td rowspan="4" class="col-buoi buoi-toi">Tối</td>`;
-    }
+        if (i === 1) {
+            tableHtml += `<td rowspan="6" class="col-buoi buoi-sang">Sáng</td>`;
+        } else if (i === 7) {
+            tableHtml += `<td rowspan="6" class="col-buoi buoi-chieu">Chiều</td>`;
+        } else if (i === 13) {
+            tableHtml += `<td rowspan="4" class="col-buoi buoi-toi">Tối</td>`;
+        }
 
-    tableHtml += `<td class="col-tiet">${i}</td>`;
+        tableHtml += `
+            <td class="col-tiet">
+                <span class="tkb-tiet-num">${i}</span>
+                <span class="tkb-tiet-hour">${TIET_START_HOURS[i] || ''}</span>
+            </td>`;
+
         for (let thu = 2; thu <= 8; thu++) {
-            if (hideDay[thu]) continue; 
-            if (occupied[i][thu]) continue; 
-            
+            if (hideDay[thu]) continue;
+            if (occupied[i][thu]) continue;
+
             let group = dailyGroups[thu].find(g => g.minTiet === i);
-            
+
             if (group) {
                 const len = group.maxTiet - group.minTiet + 1;
                 for (let r = 0; r < len; r++) { if (i + r <= totalRows) occupied[i + r][thu] = true; }
-                
-                if (group.courses.length === 1) {
-                    // ==========================================
-                    // TRƯỜNG HỢP 1 MÔN: RENDER Y HỆT BẢN GỐC TKB CŨ
-                    // ==========================================
-                    let course = group.courses[0];
-                    let rawHinhThuc = course.hinhThuc || ""; let customLink = checkAndExtractUrl(rawHinhThuc); let displayHinhThuc = rawHinhThuc;
-                    if(customLink) displayHinhThuc = rawHinhThuc.replace(customLink, '').trim();
-displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
-                  let autoColor = course.color || "#e0f2fe";
 
-                    const finalLink = getAutoLink(displayHinhThuc, customLink);
-                    let monDisplay = course.mon;
-                    let examTypes = ["Kiểm tra Quá trình", "Kiểm tra Giữa học phần", "Kiểm tra Kết thúc học phần"];
-                    for (let type of examTypes) {
-                        let regex = new RegExp(`^(${type})\\s*[-:]?\\s*`, "i");
-                        if (regex.test(monDisplay)) {
-                            let subjectName = monDisplay.replace(regex, "").trim();
-                            monDisplay = `<b>${type}</b><br>${subjectName}`; break; 
-                        }
-                    }
-let showDiffCampus = diffCampusKeys.has(getCourseRenderKey(course)) ? diffCampusNoteHtml : '';
+                if (group.courses.length === 1) {
+                    let course = group.courses[0];
+                    let autoColor = course.color || "#e0f2fe";
+                    let innerHtml = buildSubjectInnerHtml(course);
+                    let showDiffCampus = diffCampusKeys.has(getCourseRenderKey(course)) ? diffCampusNoteHtml : '';
 
                     tableHtml += `
-                    <td rowspan="${len}" class="td-subject" id="tkb-card-${course.sheetRowIndex}" style="background:${autoColor || '#fff'};">
+                    <td rowspan="${len}" class="td-subject" id="tkb-card-${course.sheetRowIndex}" style="background:${autoColor};">
                         <div class="tkb-actions">
                             <button class="btn-tkb-act text-warning" onclick="openEditTkbModal('${course.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
                             <button class="btn-tkb-act text-danger" onclick="promptDeletePersonalTkb('${course.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         ${showDiffCampus}
-                        <div class="subject">                            ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : `<div class="time text-muted">Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}</div>`}
-                            ${displayHinhThuc ? `<div style="font-weight:600;"><a href="${finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">${displayHinhThuc}</a></div>` : ''}
-                            <div>${monDisplay}</div>
-                            ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
-                            ${course.gv ? `<span class="teacher">GV: ${course.gv}</span>` : ''}
-                        </div>
+                        ${innerHtml}
                     </td>`;
-
                 } else {
-                    // ==========================================
-                    // TRƯỜNG HỢP NHIỀU MÔN TRÙNG LỊCH
-                    // ==========================================
-                    tableHtml += `<td rowspan="${len}" class="td-subject" style="background: #fff; border: 1.5px solid #fee2e2; vertical-align: top; padding: 5px;">`;
-                    
-                    group.courses.forEach((course, cIndex) => {
-                        let rawHinhThuc = course.hinhThuc || ""; let customLink = checkAndExtractUrl(rawHinhThuc); let displayHinhThuc = rawHinhThuc;
-                        if(customLink) displayHinhThuc = rawHinhThuc.replace(customLink, '').trim();
-displayHinhThuc = displayHinhThuc.replace(/#[^\s]+/g, '').trim();
-                        // => TÍNH MÀU NỀN ĐỘC LẬP CHO TỪNG KHỐI NHỎ
-                       let autoColor = course.color || "#f8fafc";
+                    tableHtml += `<td rowspan="${len}" class="td-subject is-conflict-cell">`;
 
-                        let innerBg = autoColor || '#f8fafc';
-                        
-                        const finalLink = getAutoLink(displayHinhThuc, customLink);
-                        let monDisplay = course.mon;
-                        let examTypes = ["Kiểm tra Quá trình", "Kiểm tra Giữa học phần", "Kiểm tra Kết thúc học phần"];
-                        for (let type of examTypes) {
-                            let regex = new RegExp(`^(${type})\\s*[-:]?\\s*`, "i");
-                            if (regex.test(monDisplay)) {
-                                let subjectName = monDisplay.replace(regex, "").trim();
-                                monDisplay = `<b>${type}</b><br>${subjectName}`; break; 
-                            }
-                        }
-if (diffCampusKeys.has(getCourseRenderKey(course))) {
+                    group.courses.forEach((course, cIndex) => {
+                        let innerBg = course.color || "#f8fafc";
+                        let innerHtml = buildSubjectInnerHtml(course);
+
+                        if (diffCampusKeys.has(getCourseRenderKey(course))) {
                             tableHtml += diffCampusNoteHtml;
                         }
+
                         tableHtml += `
-                        <div id="tkb-card-${course.sheetRowIndex}" style="position: relative; background: ${innerBg}; border-radius: 6px; padding: 6px; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                            <div class="tkb-actions" style="position: absolute; top: 2px; right: 2px; z-index: 10;">
-                                <button class="btn-tkb-act text-warning bg-white shadow-sm" onclick="openEditTkbModal('${course.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
-                                <button class="btn-tkb-act text-danger bg-white shadow-sm" onclick="promptDeletePersonalTkb('${course.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                        <div id="tkb-card-${course.sheetRowIndex}" class="tkb-conflict-item" style="background: ${innerBg};">
+                            <div class="tkb-actions" style="z-index: 10;">
+                                <button class="btn-tkb-act text-warning" onclick="openEditTkbModal('${course.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                <button class="btn-tkb-act text-danger" onclick="promptDeletePersonalTkb('${course.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                             </div>
-                            <div class="subject" style="position: relative; z-index: 5;">
-                                ${course.thoiGian ? `<div class="time">${course.thoiGian}</div>` : `<div class="time text-muted">Tiết ${course.tietBd}-${parseInt(course.tietBd) + parseInt(course.soTiet || 1) - 1}</div>`}
-                                ${displayHinhThuc ? `<div style="font-weight:600;"><a href="${finalLink}" target="_blank" style="color:#2563eb; text-decoration:none;">${displayHinhThuc}</a></div>` : ''}
-                                <div>${monDisplay}</div>
-                                ${course.phong ? `<span class="room">Phòng: ${course.phong}</span><br>` : ''}
-                                ${course.gv ? `<span class="teacher">GV: ${course.gv}</span>` : ''}
-                            </div>
+                            ${innerHtml}
                         </div>`;
 
                         if (cIndex < group.courses.length - 1) {
                             tableHtml += `
-                            <div class="text-danger fw-bold text-center w-100" style="font-size: 11px; margin: 4px 0; text-transform: uppercase;">
-                                <i class="fa-solid fa-triangle-exclamation fa-fade me-1"></i> ----- Trùng lịch -----
+                            <div class="tkb-alert-pill is-conflict">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Trùng lịch
                             </div>`;
                         }
                     });
 
                     tableHtml += `</td>`;
                 }
-            } else { 
-               tableHtml += `<td class="day tkb-empty-cell" data-thu="${thu}" data-tiet="${i}"></td>`;
+            } else {
+                let todayColCls = (todayThu === thu) ? 'is-today-col' : '';
+                tableHtml += `<td class="day tkb-empty-cell ${todayColCls}" data-thu="${thu}" data-tiet="${i}"></td>`;
             }
         }
         tableHtml += `</tr>`;
@@ -585,25 +621,39 @@ function getMondayOfDate(d) {
 
 function updateTableHeaders() {
     let today = new Date();
-    today.setHours(0, 0, 0, 0); // Đưa về 0h để so sánh mốc ngày chuẩn xác
+    today.setHours(0, 0, 0, 0);
+
+    const fmtFullDate = (d) =>
+        `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 
     for (let i = 2; i <= 8; i++) {
-        let d = new Date(currentSelectedMonday); d.setDate(d.getDate() + (i - 2));
-        d.setHours(0, 0, 0, 0); // Đưa về 0h
+        let d = new Date(currentSelectedMonday);
+        d.setDate(d.getDate() + (i - 2));
+        d.setHours(0, 0, 0, 0);
 
         let isToday = (d.getTime() === today.getTime());
         let thName = i === 8 ? "Chủ nhật" : "Thứ " + i;
-        
+        let fullDate = fmtFullDate(d);
+        let $th = $(`#th-day-${i}`);
+
+        $th.removeClass('is-today');
+
         if (isToday) {
-            // Hôm nay: Chữ Thứ in đậm, màu vàng (#facc15) và có quầng sáng (text-shadow)
-            $(`#th-day-${i}`).html(`
-                <span style="color: #facc15; font-weight: 900; text-shadow: 0 0 10px rgba(250, 204, 21, 0.8);">${thName}</span> 
-                <br><small style="font-weight: bold; color: #fef08a;">(${formatShort(d)})</small>
+            $th.html(`
+                <span style="color: #facc15; font-weight: 900; text-shadow: 0 0 10px rgba(250, 204, 21, 0.75);">${thName}</span>
+                <br><small style="font-weight: 700; color: #fef08a;">(${fullDate})</small>
             `);
         } else {
-            // Cột thường: Thiết kế gốc
-            $(`#th-day-${i}`).html(`${thName} <br><small style="font-weight: normal; color: #bae6fd;">(${formatShort(d)})</small>`);
+            $th.html(`${thName}<br><small style="font-weight: 500; color: #bae6fd;">(${fullDate})</small>`);
         }
+    }
+
+    let weekText = $('#weekSelect option:selected').text() || '';
+    let hk = $('#hocKySelect').val() || '';
+    let nh = $('#namHocSelect').val() || '';
+    if (weekText && !weekText.includes('--')) {
+        let prefix = [hk, nh].filter(Boolean).join(' • ');
+        $('#tkbHeaderSubtitle').text(prefix ? `${prefix} — ${weekText}` : weekText);
     }
 }
 
