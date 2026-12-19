@@ -2784,15 +2784,6 @@ function deleteGroupLink(rowIndex, mssv) {
   sheet.deleteRow(rowIndex);
   return "Đã xóa nhóm học tập thành công!";
 }
-function getEventTagSafe_(evObj, seriesObj, key) {
-  var val = null;
-  try { val = evObj.getTag(key); } catch (e) {}
-  if (!val && seriesObj) {
-    try { val = seriesObj.getTag(key); } catch (e) {}
-  }
-  return val;
-}
-
 function deleteOldSyncedEvents_(cal, syncMeta) {
   if (!syncMeta || syncMeta.replaceOld === false || !syncMeta.fromDate || !syncMeta.toDate) {
     return 0;
@@ -2802,9 +2793,34 @@ function deleteOldSyncedEvents_(cal, syncMeta) {
   var rangeEnd = new Date(syncMeta.toDate);
   if (isNaN(rangeStart.getTime()) || isNaN(rangeEnd.getTime())) return 0;
 
-  // Mở rộng vùng quét thêm 1 ngày 2 đầu để không sót sự kiện cả ngày do lệch múi giờ
+  var fromYmd = syncMeta.fromDateStr || Utilities.formatDate(rangeStart, "GMT+7", "yyyy-MM-dd");
+  var toYmd = syncMeta.toDateStr || Utilities.formatDate(rangeEnd, "GMT+7", "yyyy-MM-dd");
+
   var scanStart = new Date(rangeStart.getTime() - 24 * 60 * 60 * 1000);
   var scanEnd = new Date(rangeEnd.getTime() + 24 * 60 * 60 * 1000);
+
+  // Quét nhanh ngoài khoảng ngày (2 lệnh duy nhất) để biết chuỗi lặp nào có buổi nằm ngoài vùng đồng bộ
+  var hasOutsideOccurrence = {};
+  try {
+    var beforeEvents = cal.getEvents(
+      new Date(rangeStart.getTime() - 180 * 24 * 60 * 60 * 1000),
+      new Date(rangeStart.getTime() - 1000)
+    );
+    for (var b = 0; b < beforeEvents.length; b++) {
+      if (beforeEvents[b].isRecurringEvent()) {
+        hasOutsideOccurrence[beforeEvents[b].getId()] = true;
+      }
+    }
+    var afterEvents = cal.getEvents(
+      new Date(rangeEnd.getTime() + 1000),
+      new Date(rangeEnd.getTime() + 180 * 24 * 60 * 60 * 1000)
+    );
+    for (var a = 0; a < afterEvents.length; a++) {
+      if (afterEvents[a].isRecurringEvent()) {
+        hasOutsideOccurrence[afterEvents[a].getId()] = true;
+      }
+    }
+  } catch (scanErr) {}
 
   var option = syncMeta.option || "both";
   var clearAll = !!syncMeta.clearAllSyncedInRange;
@@ -2825,73 +2841,56 @@ function deleteOldSyncedEvents_(cal, syncMeta) {
       if (deletedSeriesIds[evId]) continue;
 
       var isAllDay = oldEv.isAllDayEvent();
-      var evStartMs = isAllDay ? oldEv.getAllDayStartDate().getTime() : oldEv.getStartTime().getTime();
-      if (evStartMs < rangeStart.getTime() || evStartMs > rangeEnd.getTime()) continue;
-
-      var isRecurring = oldEv.isRecurringEvent();
-      var series = isRecurring ? oldEv.getEventSeries() : null;
-
-      var isApmaTagged = getEventTagSafe_(oldEv, series, "APMA_SYNC") === "1";
-      var oldType = getEventTagSafe_(oldEv, series, "APMA_TYPE") || (isAllDay ? "deadline" : "tkb");
-      var oldItem = String(getEventTagSafe_(oldEv, series, "APMA_ITEM") || "").trim().toLowerCase();
-
-      // Dự phòng cho các lịch APMA đã đồng bộ trước khi gắn thẻ APMA_SYNC
-      var isLegacyApma = false;
-      var oldTitle = String(oldEv.getTitle() || "").trim().toLowerCase();
-      if (!isApmaTagged) {
-        var oldDesc = String(oldEv.getDescription() || "");
-        var looksLikeTkb = oldDesc.indexOf("Giảng viên:") !== -1 &&
-          (oldDesc.indexOf("Mã lớp học phần:") !== -1 || oldDesc.indexOf("Hình thức:") !== -1);
-        var looksLikeDl = oldDesc.indexOf("Hạn chót:") !== -1 && oldDesc.indexOf("Hình thức:") !== -1;
-        if (looksLikeTkb || looksLikeDl) {
-          isLegacyApma = true;
-          oldType = looksLikeDl ? "deadline" : "tkb";
-        }
+      if (isAllDay) {
+        var evYmd = Utilities.formatDate(oldEv.getAllDayStartDate(), "GMT+7", "yyyy-MM-dd");
+        if (evYmd < fromYmd || evYmd > toYmd) continue;
+      } else {
+        var evStartMs = oldEv.getStartTime().getTime();
+        if (evStartMs < rangeStart.getTime() || evStartMs > rangeEnd.getTime()) continue;
       }
 
-      if (!isApmaTagged && !isLegacyApma) continue;
+      // Nhận diện lịch do APMA đồng bộ hoàn toàn trong bộ nhớ (không gọi getTag -> không nghẽn API)
+      var oldDesc = String(oldEv.getDescription() || "");
+      var isApmaTkb = oldDesc.indexOf("Giảng viên:") !== -1 &&
+        (oldDesc.indexOf("Mã lớp học phần:") !== -1 || oldDesc.indexOf("Hình thức:") !== -1);
+      var isApmaDeadline = oldDesc.indexOf("Hạn chót:") !== -1 && oldDesc.indexOf("Hình thức:") !== -1;
 
-      // Lọc theo loại dữ liệu người dùng đang đồng bộ (Chỉ TKB / Chỉ Deadline / Cả 2)
+      if (!isApmaTkb && !isApmaDeadline) continue;
+
+      var oldType = isApmaDeadline ? "deadline" : "tkb";
       if (option === "tkb" && oldType !== "tkb") continue;
       if (option === "deadline" && oldType !== "deadline") continue;
 
-      // Nếu người dùng chỉ tick vài môn cụ thể -> chỉ xóa đúng các môn đó
+      // Nếu chỉ tick chọn vài môn cụ thể -> lọc theo tên môn
       if (!clearAll) {
+        var oldTitle = String(oldEv.getTitle() || "").trim().toLowerCase();
         var matchedItem = false;
-        if (oldItem && selectedSet[oldItem]) {
-          matchedItem = true;
-        } else {
-          for (var key in selectedSet) {
-            if (oldTitle === key || oldTitle.indexOf(key + " -") === 0) {
-              matchedItem = true;
-              break;
-            }
+        for (var key in selectedSet) {
+          if (oldTitle === key || oldTitle.indexOf(key + " -") === 0 || oldTitle.indexOf(key + " (") === 0) {
+            matchedItem = true;
+            break;
           }
         }
         if (!matchedItem) continue;
       }
 
-      // Thực thi xóa (có thử lại nếu Google giới hạn tốc độ)
+      var isRecurring = oldEv.isRecurringEvent();
       var delOk = false;
       var delRetries = 0;
+
       while (!delOk && delRetries < 3) {
         try {
-          if (isRecurring && series) {
-            var taggedStartMs = Number(getEventTagSafe_(oldEv, series, "APMA_START_MS") || 0);
-            // Nếu cả chuỗi bắt đầu từ rangeStart trở về sau -> xóa nguyên chuỗi trong 1 lệnh
-            if (taggedStartMs && taggedStartMs >= rangeStart.getTime() - 12 * 60 * 60 * 1000) {
-              series.deleteEventSeries();
-              deletedSeriesIds[evId] = true;
-            } else {
-              // Chuỗi bắt đầu từ quá khứ -> chỉ xóa đúng buổi trong khoảng ngày mới, giữ lịch quá khứ
-              oldEv.deleteEvent();
-            }
+          if (isRecurring && !hasOutsideOccurrence[evId]) {
+            // Cả chuỗi nằm trọn trong khoảng ngày -> xóa cả chuỗi trong 1 lệnh
+            oldEv.getEventSeries().deleteEventSeries();
+            deletedSeriesIds[evId] = true;
           } else {
+            // Chuỗi có buổi nằm trước Từ ngày hoặc sau Đến ngày -> chỉ xóa buổi trong khoảng ngày này
             oldEv.deleteEvent();
           }
           delOk = true;
           deletedCount++;
-          Utilities.sleep(350);
+          Utilities.sleep(400);
         } catch (delErr) {
           var errStr = delErr.toString().toLowerCase();
           if (errStr.indexOf("too many") !== -1 || errStr.indexOf("quá nhiều") !== -1 || errStr.indexOf("limit") !== -1) {
@@ -2903,7 +2902,7 @@ function deleteOldSyncedEvents_(cal, syncMeta) {
         }
       }
     } catch (loopErr) {
-      // Bỏ qua nếu sự kiện đã bị xóa cùng chuỗi trước đó
+      // Bỏ qua nếu buổi này thuộc chuỗi đã bị xóa ở lượt trước
     }
   }
 
@@ -2916,7 +2915,6 @@ function syncToGoogleCalendar(events, syncMeta) {
     var deletedCount = deleteOldSyncedEvents_(cal, syncMeta);
     var addedCount = 0;
 
-    // Ánh xạ mã màu Google Calendar theo cơ sở (ADV để trống -> giữ màu mặc định của lịch)
     var colorMap = {
       "2": CalendarApp.EventColor.PALE_GREEN, // Xanh xám (Sage) -> LVS
       "4": CalendarApp.EventColor.PALE_RED,   // Hồng hạc (Flamingo) -> LLQ
@@ -2964,18 +2962,7 @@ function syncToGoogleCalendar(events, syncMeta) {
             }
           }
 
-          // Gắn thẻ nhận diện để lần đồng bộ sau tự động dọn lịch cũ
-          if (calEvent) {
-            try {
-              calEvent.setTag("APMA_SYNC", "1");
-              calEvent.setTag("APMA_TYPE", ev.category || (ev.type === "ALLDAY" ? "deadline" : "tkb"));
-              if (ev.itemKey) calEvent.setTag("APMA_ITEM", String(ev.itemKey));
-              if (ev.seriesStartMs) calEvent.setTag("APMA_START_MS", String(ev.seriesStartMs));
-              if (ev.seriesEndMs) calEvent.setTag("APMA_END_MS", String(ev.seriesEndMs));
-            } catch (tagErr) {}
-          }
-
-          // Tự động tô màu theo cơ sở
+          // Tự động tô màu theo cơ sở (ADV để trống -> giữ màu mặc định của lịch)
           if (calEvent && ev.colorId) {
             var targetColor = colorMap[String(ev.colorId)] || String(ev.colorId);
             try {
@@ -2998,7 +2985,7 @@ function syncToGoogleCalendar(events, syncMeta) {
 
           success = true;
           addedCount++;
-          Utilities.sleep(1500);
+          Utilities.sleep(1000);
 
         } catch (e) {
           var errorMsg = e.toString().toLowerCase();
@@ -3013,7 +3000,7 @@ function syncToGoogleCalendar(events, syncMeta) {
       }
     }
 
-    var cleanMsg = deletedCount > 0 ? "Đã xóa " + deletedCount + " lịch cũ và " : "Đã ";
+    var cleanMsg = deletedCount > 0 ? "Đã xóa " + deletedCount + " lịch/chuỗi cũ và " : "Không tìm thấy lịch cũ để xóa, đã ";
     return "Tuyệt vời! " + cleanMsg + "đồng bộ mới " + addedCount + " sự kiện vào Google Calendar của bạn.";
   } catch (err) {
     return "Lỗi đồng bộ: " + err.toString() + ". (Lưu ý: Bạn hãy đợi khoảng 15-30 phút để Google mở khóa chống Spam rồi hẵng thử lại nhé).";

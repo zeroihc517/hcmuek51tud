@@ -599,6 +599,8 @@ window.processDirectCalendarSync = function() {
         replaceOld: $("#cbReplaceOldSync").length ? $("#cbReplaceOldSync").is(":checked") : true,
         fromDate: fromDate.toISOString(),
         toDate: toDate.toISOString(),
+        fromDateStr: config.fromDateStr,
+        toDateStr: config.toDateStr,
         option: config.option,
         selectedItems: config.selectedItems,
         clearAllSyncedInRange: totalCheckboxCount > 0 && checkedCheckboxCount === totalCheckboxCount
