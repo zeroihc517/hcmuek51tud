@@ -1,7 +1,42 @@
 // =========================================================================
 // TRANGWEB/modules/tkb_core.js — LƯỚI THỜI KHÓA BIỂU, BỘ LỌC, NĂM/KỲ/TUẦN & QUẢN LÝ LỊCH HỌC
 // =========================================================================
+const TKB_SUBJECT_BAR_COLORS = [
+    '#2563eb', // 1. Xanh dương
+    '#e11d48', // 2. Đỏ tươi
+    '#16a34a', // 3. Xanh lá tươi
+    '#ea580c', // 4. Cam rực
+    '#7c3aed', // 5. Tím
+    '#ca8a04', // 6. Vàng đậm
+    '#db2777', // 7. Hồng cánh sen
+    '#0284c7', // 8. Xanh biển sáng
+    '#0d9488', // 9. Xanh ngọc (cách Xanh lá 7 vị trí)
+    '#c026d3', // 10. Hồng tím
+    '#92400e', // 11. Nâu đất
+    '#d97706', // 12. Vàng cam
+    '#3730a3', // 13. Xanh chàm đậm
+    '#9f1239', // 14. Đỏ rượu vang
+    '#475569'  // 15. Xám chì
+];
 
+// Tự động chia màu thanh trái cố định theo tên môn (mọi buổi/tuần của cùng 1 môn luôn cùng 1 màu)
+window.getSubjectBarColor = function(course) {
+    let keySet = new Set();
+    (globalTkbData || []).forEach(c => {
+        if ((c.hinhThuc || '').toUpperCase().includes('VLE')) return;
+        if (c.thu < 2 || c.thu > 8) return;
+        let k = typeof getBaseSubjectName === 'function' ? getBaseSubjectName(c.mon) : '';
+        keySet.add((!k || k === 'KHÁC') ? String(c.mon || 'KHÁC').trim().toUpperCase() : k);
+    });
+
+    let sortedKeys = Array.from(keySet).sort((a, b) => a.localeCompare(b, 'vi'));
+    let curKey = typeof getBaseSubjectName === 'function' ? getBaseSubjectName(course.mon) : '';
+    if (!curKey || curKey === 'KHÁC') curKey = String(course.mon || 'KHÁC').trim().toUpperCase();
+
+    let idx = sortedKeys.indexOf(curKey);
+    if (idx < 0) idx = 0;
+    return TKB_SUBJECT_BAR_COLORS[idx % TKB_SUBJECT_BAR_COLORS.length];
+};
 window.currentTkbTypeFilter = 'all'; // 'all' | 'truong' | 'canhan'
 
 function normalizeLoaiLich(rawVal) {
@@ -488,14 +523,15 @@ function renderTKBTable(courses) {
                 const len = group.maxTiet - group.minTiet + 1;
                 for (let r = 0; r < len; r++) { if (i + r <= totalRows) occupied[i + r][thu] = true; }
 
-                if (group.courses.length === 1) {
+               if (group.courses.length === 1) {
                     let course = group.courses[0];
                     let autoColor = course.color || "#e0f2fe";
+                    let barColor = getSubjectBarColor(course);
                     let innerHtml = buildSubjectInnerHtml(course);
                     let showDiffCampus = diffCampusKeys.has(getCourseRenderKey(course)) ? diffCampusNoteHtml : '';
 
                     tableHtml += `
-                    <td rowspan="${len}" class="td-subject" id="tkb-card-${course.sheetRowIndex}" style="background:${autoColor};">
+                    <td rowspan="${len}" class="td-subject" id="tkb-card-${course.sheetRowIndex}" style="background-color:${autoColor}; --subject-bar:${barColor};">
                         <div class="tkb-actions">
                             <button class="btn-tkb-act text-warning" onclick="openEditTkbModal('${course.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
                             <button class="btn-tkb-act text-danger" onclick="promptDeletePersonalTkb('${course.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
@@ -508,6 +544,7 @@ function renderTKBTable(courses) {
 
                     group.courses.forEach((course, cIndex) => {
                         let innerBg = course.color || "#f8fafc";
+                        let barColor = getSubjectBarColor(course);
                         let innerHtml = buildSubjectInnerHtml(course);
 
                         if (diffCampusKeys.has(getCourseRenderKey(course))) {
@@ -515,7 +552,7 @@ function renderTKBTable(courses) {
                         }
 
                         tableHtml += `
-                        <div id="tkb-card-${course.sheetRowIndex}" class="tkb-conflict-item" style="background: ${innerBg};">
+                        <div id="tkb-card-${course.sheetRowIndex}" class="tkb-conflict-item" style="background-color:${innerBg}; --subject-bar:${barColor};">
                             <div class="tkb-actions" style="z-index: 10;">
                                 <button class="btn-tkb-act text-warning" onclick="openEditTkbModal('${course.sheetRowIndex}')" title="Sửa"><i class="fa-solid fa-pen"></i></button>
                                 <button class="btn-tkb-act text-danger" onclick="promptDeletePersonalTkb('${course.sheetRowIndex}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>

@@ -8603,3 +8603,16 @@ body.dark-mode .utkb-cf-btn-cancel:hover {
     .utkb-cf-footer { justify-content: stretch; }
     .utkb-cf-btn-cancel, .utkb-cf-btn-force { flex: 1; justify-content: center; }
 }
+/* ==========================================================================
+   THANH MÀU DỌC BÊN TRÁI TỰ ĐỘNG THEO TỪNG MÔN HỌC
+   ========================================================================== */
+#tkbSection .td-subject:not(.is-conflict-cell) {
+    background-image: linear-gradient(to right, var(--subject-bar, #3b5bdb) 5px, transparent 5px);
+    padding-left: 14px !important;
+}
+
+#tkbSection .tkb-conflict-item {
+    background-image: linear-gradient(to right, var(--subject-bar, #3b5bdb) 5px, transparent 5px);
+    padding-left: 12px !important;
+    overflow: hidden;
+}
