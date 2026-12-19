@@ -40,20 +40,36 @@ window.openGroupStudyListModal = function() {
     }
 };
 
+function setGsFormVisibility(isOpen) {
+    if (isOpen) {
+        $('#gsInlineFormCard').removeClass('d-none');
+        $('#gsScreen1Wrap, #gsScreen2Wrap, #sysRegisteredSection').addClass('d-none');
+        $('#btnToggleGsForm').html('<i class="fa-solid fa-arrow-left"></i> Quay lại danh sách');
+    } else {
+        $('#gsInlineFormCard').addClass('d-none').removeClass('is-editing');
+        $('#sysRegisteredSection').removeClass('d-none');
+        $('#btnToggleGsForm').html('<i class="fa-solid fa-plus"></i> Thêm lịch hẹn mới');
+
+        if (window.currentGsTopicKey) {
+            $('#gsScreen1Wrap, #gsTopToolbar').addClass('d-none');
+            $('#gsScreen2Wrap').removeClass('d-none');
+        } else {
+            $('#gsScreen2Wrap').addClass('d-none');
+            $('#gsScreen1Wrap, #gsTopToolbar').removeClass('d-none');
+        }
+    }
+}
+
 window.closeGroupStudyForm = function() {
-    $('#gsInlineFormCard').addClass('d-none').removeClass('is-editing');
     $('#gsId').val('');
+    setGsFormVisibility(false);
 };
 
 window.resetGsScreenState = function() {
     window.currentGsTopicKey = "";
     window.currentGsTopicDisplayName = "";
     closeGroupStudyForm();
-    $('#gsScreen2Wrap').addClass('d-none');
-    $('#gsScreen1Wrap').removeClass('d-none');
-    $('#gsTopToolbar').removeClass('d-none');
 };
-
 window.backToGsScreen1 = function() {
     resetGsScreenState();
     $('#sysRegSectionTitle').text('Đặt lịch hẹn / Học nhóm');
@@ -818,11 +834,14 @@ function renderGroupStudyTable() {
     $('#badgeCountDLH').text(topicKeys.length);
 
     if (topicKeys.length === 0) {
+        let isFormOpen = !$('#gsInlineFormCard').hasClass('d-none');
         if (window.currentGsTopicKey) {
             window.currentGsTopicKey = "";
             window.currentGsTopicDisplayName = "";
             $('#gsScreen2Wrap').addClass('d-none');
-            $('#gsScreen1Wrap, #gsTopToolbar').removeClass('d-none');
+            if (!isFormOpen) {
+                $('#gsScreen1Wrap, #gsTopToolbar').removeClass('d-none');
+            }
             $('#sysRegSectionTitle').text('Đặt lịch hẹn / Học nhóm');
         }
         tbody.html(`
@@ -1079,7 +1098,8 @@ window.openCreateGroupStudyModal = function(presetTopicName = "") {
     $('#gsSlot').val(5);
 
     $('#gsFormTitle').text(presetTopicName ? `Thêm lịch hẹn mới cho: ${presetTopicName}` : 'Thêm lịch hẹn mới');
-    $('#gsInlineFormCard').removeClass('is-editing').removeClass('d-none');
+    $('#gsInlineFormCard').removeClass('is-editing');
+    setGsFormVisibility(true);
     $('#btnSaveGroupStudy').removeClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu lịch hẹn');
 
     $('#gsSessionsContainer').empty();
@@ -1099,8 +1119,9 @@ window.editGroupStudy = function(id) {
     $('#gsGV').val(item.gv || '');
     $('#gsNote').val(item.note || '');
 
-    $('#gsFormTitle').text('Chỉnh sửa lịch hẹn');
-    $('#gsInlineFormCard').addClass('is-editing').removeClass('d-none');
+   $('#gsFormTitle').text('Chỉnh sửa lịch hẹn');
+    $('#gsInlineFormCard').addClass('is-editing');
+    setGsFormVisibility(true);
     $('#btnSaveGroupStudy').addClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi');
 
     $('#gsSessionsContainer').empty();

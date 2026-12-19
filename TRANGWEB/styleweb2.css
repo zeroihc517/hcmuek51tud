@@ -8041,3 +8041,303 @@ body.dark-mode #tkbSection .tkb-dl-card .tag { background: #1e293b; color: #7dd3
         grid-template-columns: 1fr !important;
     }
 }
+/* ==========================================================================
+   KHUNG CẢNH BÁO TRÙNG LỊCH (#uTkbConflictOverlay) & BANNER TRONG FORM
+   ========================================================================== */
+.utkb-cf-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20500;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: utkbCfFadeIn 0.18s ease-out;
+}
+
+@keyframes utkbCfFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.utkb-cf-dialog {
+    width: 100%;
+    max-width: 540px;
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(225, 29, 72, 0.18);
+    box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.38);
+    animation: utkbCfPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes utkbCfPopIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.utkb-cf-header {
+    background: linear-gradient(135deg, #be123c 0%, #e11d48 100%);
+    color: #ffffff;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.utkb-cf-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.utkb-cf-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+}
+
+.utkb-cf-title {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    line-height: 1.25;
+}
+
+.utkb-cf-sub {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.88);
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+.utkb-cf-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+}
+
+.utkb-cf-close:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.utkb-cf-body {
+    padding: 18px 20px 16px;
+}
+
+.utkb-cf-lead {
+    font-size: 14px;
+    color: #334155;
+    font-weight: 500;
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+.utkb-cf-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding-right: 2px;
+    margin-bottom: 14px;
+}
+
+.utkb-cf-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 11px 13px;
+    background: #fff5f6;
+    border: 1px solid #fecdd3;
+    border-left: 4px solid #e11d48;
+    border-radius: 11px;
+}
+
+.utkb-cf-time-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 92px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #fda4af;
+    color: #be123c;
+    font-weight: 800;
+    font-size: 12.5px;
+    line-height: 1.3;
+    flex-shrink: 0;
+    text-align: center;
+}
+
+.utkb-cf-time-pill small {
+    font-size: 11px;
+    font-weight: 700;
+    color: #e11d48;
+}
+
+.utkb-cf-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.utkb-cf-course {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.utkb-cf-meta {
+    margin-top: 3px;
+    font-size: 12.5px;
+    color: #64748b;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.utkb-cf-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    font-size: 12.8px;
+    color: #475569;
+    line-height: 1.45;
+}
+
+.utkb-cf-tip i {
+    color: #0d4c73;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.utkb-cf-footer {
+    padding: 13px 20px 16px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.utkb-cf-btn-cancel {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.utkb-cf-btn-cancel:hover {
+    border-color: #0d4c73;
+    color: #0d4c73;
+    background: #eef4fa;
+}
+
+.utkb-cf-btn-force {
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #be123c 0%, #e11d48 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+    transition: all 0.16s ease;
+}
+
+.utkb-cf-btn-force:hover {
+    background: linear-gradient(135deg, #9f1239 0%, #be123c 100%);
+    transform: translateY(-1px);
+}
+
+/* Dark Mode cho Khung Cảnh báo trùng lịch */
+body.dark-mode .utkb-cf-dialog {
+    background: #131c30;
+    border-color: rgba(244, 63, 94, 0.35);
+}
+body.dark-mode .utkb-cf-lead { color: #cbd5e1; }
+body.dark-mode .utkb-cf-item {
+    background: #2b131b;
+    border-color: #7f1d1d;
+    border-left-color: #f43f5e;
+}
+body.dark-mode .utkb-cf-time-pill {
+    background: #131c30;
+    border-color: #9f1239;
+    color: #fda4af;
+}
+body.dark-mode .utkb-cf-time-pill small { color: #fb7185; }
+body.dark-mode .utkb-cf-course { color: #f8fafc; }
+body.dark-mode .utkb-cf-meta { color: #94a3b8; }
+body.dark-mode .utkb-cf-tip {
+    background: #0f172a;
+    border-color: #334155;
+    color: #94a3b8;
+}
+body.dark-mode .utkb-cf-tip i { color: #38bdf8; }
+body.dark-mode .utkb-cf-footer {
+    background: #0f172a;
+    border-top-color: #1e293b;
+}
+body.dark-mode .utkb-cf-btn-cancel {
+    background: #1e293b;
+    border-color: #475569;
+    color: #e2e8f0;
+}
+body.dark-mode .utkb-cf-btn-cancel:hover {
+    border-color: #38bdf8;
+    color: #38bdf8;
+}
+
+@media (max-width: 575.98px) {
+    .utkb-cf-item { flex-direction: column; gap: 7px; }
+    .utkb-cf-time-pill { flex-direction: row; gap: 6px; min-width: 0; }
+    .utkb-cf-footer { justify-content: stretch; }
+    .utkb-cf-btn-cancel, .utkb-cf-btn-force { flex: 1; justify-content: center; }
+}

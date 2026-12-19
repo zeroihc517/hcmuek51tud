@@ -218,6 +218,18 @@ function getUTkbSessionWeekBadge(course, selectedNH, selectedHK) {
 // =========================================================================
 // 2. MỞ MODAL GỘP (THÊM / SỬA / XEM TỔNG HỢP CHUNG 1 MÀN HÌNH)
 // =========================================================================
+function setUTkbFormVisibility(isOpen) {
+    if (isOpen) {
+        $('#uTkbInlineFormCard').removeClass('d-none');
+        $('#uTkbRegisteredSection').addClass('d-none');
+        $('#btnToggleUTkbForm').html('<i class="fa-solid fa-arrow-left"></i> Quay lại danh sách');
+    } else {
+        $('#uTkbInlineFormCard').addClass('d-none').removeClass('is-editing');
+        $('#uTkbRegisteredSection').removeClass('d-none');
+        $('#btnToggleUTkbForm').html('<i class="fa-solid fa-plus"></i> Thêm lịch mới');
+    }
+}
+
 window.openUnifiedTkbHub = function(mode = 'list', presetSlot = null) {
     if (!currentUser) {
         $('#userAuthModal').modal('show');
@@ -244,7 +256,7 @@ window.openUnifiedTkbHub = function(mode = 'list', presetSlot = null) {
 
     if (mode === 'add') {
         prepareAddUnifiedTkbForm(presetSlot);
-        $('#uTkbInlineFormCard').removeClass('d-none');
+        setUTkbFormVisibility(true);
     } else {
         closeUnifiedTkbForm();
     }
@@ -266,25 +278,24 @@ function openAddTkbModal(triggerAuthModal = false, presetSlot = null) {
 }
 
 window.toggleUnifiedTkbForm = function() {
-    if (!$('#uTkbInlineFormCard').hasClass('d-none') && window.uTkbFormMode === 'add') {
+    if (!$('#uTkbInlineFormCard').hasClass('d-none')) {
         closeUnifiedTkbForm();
         return;
     }
     prepareAddUnifiedTkbForm(null);
-    $('#uTkbInlineFormCard').removeClass('d-none');
+    setUTkbFormVisibility(true);
     $('#unifiedTkbModal .modal-body').animate({ scrollTop: 0 }, 200);
     setTimeout(() => $('#uTkbMon').focus(), 200);
 };
 
 window.closeUnifiedTkbForm = function() {
-    $('#uTkbInlineFormCard').addClass('d-none').removeClass('is-editing');
+    setUTkbFormVisibility(false);
     $('#uTkbOverlapAlert').addClass('d-none');
     window.uTkbFormMode = 'add';
     window.uTkbEditingGroupKey = '';
     window.uTkbDeletedSessions = [];
     updateUTkbDeletedBanner();
 };
-
 function updateUTkbListFilterBadgesStyle() {
     $('#lblUTkbFilterAll').toggleClass('active', window.uTkbListFilterMode === 'all');
     $('#lblUTkbFilterTruong').toggleClass('active', window.uTkbListFilterMode === 'truong');
@@ -413,7 +424,8 @@ window.openEditTkbGroup = function(groupKey, highlightRowIndex = null) {
     $('#uTkbOverlapAlert').addClass('d-none');
     $('#uTkbFormLegend').text(`Chỉnh sửa lịch: ${headerLabel}`);
     $('#uTkbFormHintText').html('Bạn đang chỉnh sửa tất cả các buổi của môn này (gồm Chính khóa, Kiểm tra, Tự học...). Mỗi buổi có cơ sở, phòng, link và tuần riêng.');
-    $('#uTkbInlineFormCard').addClass('is-editing').removeClass('d-none');
+   $('#uTkbInlineFormCard').addClass('is-editing');
+    setUTkbFormVisibility(true);
     $('#btnSaveUnifiedTkb').addClass('is-edit').html('<i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi');
 
     $('#tkbSessionsContainer').empty();
@@ -1138,9 +1150,11 @@ window.saveUnifiedTkbForm = function() {
 
     if (!isValid) return;
 
-    // KIỂM TRA TRÙNG LỊCH THỰC TẾ (ĐÃ TRỪ NGÀY NGOẠI LỆ)
+  
+// KIỂM TRA TRÙNG LỊCH THỰC TẾ (ĐÃ TRỪ NGÀY NGOẠI LỆ)
     let allPending = [...updates, ...additions];
-    let overlapWarnings = [];
+    let conflictItems = [];
+    let seenConflicts = new Set();
 
     allPending.forEach(newSlot => {
         if (parseInt(newSlot.thu, 10) === 99) return;
@@ -1160,25 +1174,150 @@ window.saveUnifiedTkbForm = function() {
             let isExamEx = String(ex.mon || '').toLowerCase().includes('kiểm tra');
             if (isExamNew !== isExamEx && getBaseSubjectName(newSlot.mon) === getBaseSubjectName(ex.mon)) return;
 
-            let thuTxt = newSlot.thu === 8 ? 'Chủ nhật' : `Thứ ${newSlot.thu}`;
-            let line = `• ${thuTxt} (Tiết ${newSlot.tietBd}-${newEndTiet}) trùng với "${ex.mon}"`;
-            if (!overlapWarnings.includes(line)) overlapWarnings.push(line);
+            let dedupeKey = `${newSlot.thu}_${newSlot.tietBd}_${newEndTiet}_${ex.sheetRowIndex}_${ex.mon}`;
+            if (seenConflicts.has(dedupeKey)) return;
+            seenConflicts.add(dedupeKey);
+
+            let rawHT = ex.hinhThuc || '';
+            let extUrl = checkAndExtractUrl(rawHT);
+            let cleanCampus = (extUrl ? rawHT.replace(extUrl, '') : rawHT).replace(/#[^\s]+/g, '').trim();
+
+            conflictItems.push({
+                thuTxt: newSlot.thu === 8 ? 'Chủ nhật' : `Thứ ${newSlot.thu}`,
+                newTietRange: `Tiết ${newSlot.tietBd}-${newEndTiet}`,
+                exMon: ex.mon || 'Lịch đã có',
+                exTietRange: `Tiết ${ex.tietBd}-${exEndTiet}`,
+                exTime: ex.thoiGian || '',
+                exPhong: ex.phong || '',
+                exCampus: cleanCampus
+            });
         });
     });
 
-    if (overlapWarnings.length > 0) {
-        let forceSave = confirm(`Cảnh báo trùng lịch:\n${overlapWarnings.join('\n')}\n\nBạn vẫn muốn lưu các buổi học này chứ?`);
-        if (!forceSave) {
-            $('#uTkbOverlapMessage').html(`Trùng lịch: ${overlapWarnings.join(' | ')}`);
-            $('#uTkbOverlapAlert').removeClass('d-none');
-            return;
-        }
-        $('#uTkbOverlapAlert').addClass('d-none');
+    if (conflictItems.length > 0) {
+        showUTkbConflictDialog(
+            conflictItems,
+            function onForceSave() {
+                $('#uTkbOverlapAlert').addClass('d-none');
+                executeBatchSyncTkb(updates, additions, deletions);
+            },
+            function onCancelEdit() {
+                let inlineSummary = conflictItems
+                    .map(it => `<b>${it.thuTxt} (${it.newTietRange})</b> trùng với <b>"${escapeUTkbHtml(it.exMon)}"</b>`)
+                    .join(' &nbsp;•&nbsp; ');
+                $('#uTkbOverlapMessage').html(`Phát hiện trùng lịch: ${inlineSummary}`);
+                $('#uTkbOverlapAlert').removeClass('d-none');
+                $('#unifiedTkbModal .modal-body').animate({ scrollTop: 0 }, 200);
+            }
+        );
+        return;
     }
 
+    $('#uTkbOverlapAlert').addClass('d-none');
     executeBatchSyncTkb(updates, additions, deletions);
 };
 
+function escapeUTkbHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function showUTkbConflictDialog(conflictItems, onConfirm, onCancel) {
+    $('#uTkbConflictOverlay').remove();
+    $(document).off('keydown.utkbConflict');
+
+    let itemsHtml = conflictItems.map(it => {
+        let metaParts = [`<span><i class="fa-regular fa-clock me-1"></i>Đang có: <b>${it.exTietRange}</b>${it.exTime ? ' (' + escapeUTkbHtml(it.exTime) + ')' : ''}</span>`];
+        if (it.exPhong && it.exPhong !== '-') {
+            metaParts.push(`<span><i class="fa-solid fa-door-open me-1"></i>${escapeUTkbHtml(it.exPhong)}</span>`);
+        }
+        if (it.exCampus) {
+            metaParts.push(`<span><i class="fa-solid fa-location-dot me-1"></i>${escapeUTkbHtml(it.exCampus)}</span>`);
+        }
+
+        return `
+        <div class="utkb-cf-item">
+            <div class="utkb-cf-time-pill">
+                <span>${it.thuTxt}</span>
+                <small>${it.newTietRange}</small>
+            </div>
+            <div class="utkb-cf-item-info">
+                <div class="utkb-cf-course">${escapeUTkbHtml(it.exMon)}</div>
+                <div class="utkb-cf-meta">${metaParts.join('')}</div>
+            </div>
+        </div>`;
+    }).join('');
+
+    let overlayHtml = `
+    <div id="uTkbConflictOverlay" class="utkb-cf-overlay" role="dialog" aria-modal="true">
+        <div class="utkb-cf-dialog">
+            <div class="utkb-cf-header">
+                <div class="utkb-cf-header-left">
+                    <div class="utkb-cf-icon">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h6 class="utkb-cf-title">Cảnh báo trùng lịch học</h6>
+                        <div class="utkb-cf-sub">Phát hiện ${conflictItems.length} buổi bị cấn khung giờ trên Thời khóa biểu</div>
+                    </div>
+                </div>
+                <button type="button" class="utkb-cf-close" id="btnCloseUTkbConflict" title="Đóng">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="utkb-cf-body">
+                <div class="utkb-cf-lead">
+                    Buổi học bạn sắp lưu đang trùng thời gian với các lịch sau:
+                </div>
+                <div class="utkb-cf-list">
+                    ${itemsHtml}
+                </div>
+                <div class="utkb-cf-tip">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Bạn có thể quay lại điều chỉnh thứ/tiết hoặc chọn <b>Vẫn lưu lịch này</b> (hệ thống sẽ hiển thị nhãn trùng lịch trên TKB).</span>
+                </div>
+            </div>
+
+            <div class="utkb-cf-footer">
+                <button type="button" class="utkb-cf-btn-cancel" id="btnCancelUTkbConflict">
+                    <i class="fa-solid fa-pen-to-square"></i> Quay lại chỉnh sửa
+                </button>
+                <button type="button" class="utkb-cf-btn-force" id="btnForceUTkbConflict">
+                    <i class="fa-solid fa-floppy-disk"></i> Vẫn lưu lịch này
+                </button>
+            </div>
+        </div>
+    </div>`;
+
+    $('body').append(overlayHtml);
+
+    const closeDialog = (runCancel) => {
+        $('#uTkbConflictOverlay').fadeOut(120, function() { $(this).remove(); });
+        $(document).off('keydown.utkbConflict');
+        if (runCancel && typeof onCancel === 'function') onCancel();
+    };
+
+    $('#btnCloseUTkbConflict, #btnCancelUTkbConflict').on('click', () => closeDialog(true));
+    $('#uTkbConflictOverlay').on('click', function(e) {
+        if (e.target === this) closeDialog(true);
+    });
+    $('#btnForceUTkbConflict').on('click', function() {
+        closeDialog(false);
+        if (typeof onConfirm === 'function') onConfirm();
+    });
+
+    $(document).on('keydown.utkbConflict', function(e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeDialog(true);
+        }
+    });
+}
 function executeBatchSyncTkb(updates, additions, deletions) {
     let loaderMsg = window.uTkbFormMode === 'edit'
         ? "Đang lưu thay đổi các buổi học lên Thời khóa biểu..."
