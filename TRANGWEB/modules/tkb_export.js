@@ -128,7 +128,17 @@ let isRootAdmin = (currentUser && String(currentUser.mssv).trim() === "51.01.108
             </button>
         `;
     }
-
+	$('#cbReplaceOldSyncWrap').remove();
+    if (isRootAdmin) {
+        $('#exportCalendarModal .modal-footer').before(`
+            <div id="cbReplaceOldSyncWrap" class="form-check form-switch mt-2 mb-2 px-3 py-2 rounded border bg-light" style="padding-left: 2.8rem !important;">
+                <input class="form-check-input" type="checkbox" id="cbReplaceOldSync" checked style="cursor: pointer;">
+                <label class="form-check-label fw-bold text-success small" for="cbReplaceOldSync" style="cursor: pointer;">
+                    Tự động xóa lịch cũ đã đồng bộ (trong khoảng ngày này) trước khi chép mới
+                </label>
+            </div>
+        `);
+    }
     // Tự động render lại phần chân Modal (.modal-footer) cho phù hợp với phân quyền
     let modalFooterHtml = `
         <button type="button" class="btn btn-light fw-bold px-4" data-bs-dismiss="modal" style="border-radius: 50px;">Hủy</button>
@@ -461,6 +471,7 @@ function buildExportCalendarEvents(config) {
 
                     timedOccurrences.push({
                         seriesKey: seriesKey,
+                        itemKey: String(c.mon || "").trim(),
                         type: "TIMED",
                         title: eventTitle,
                         start: startDT,
@@ -510,13 +521,18 @@ function buildExportCalendarEvents(config) {
         }
         chunks.push(currentChunk);
 
-        chunks.forEach(chunk => {
+       chunks.forEach(chunk => {
             let first = chunk[0];
+            let last = chunk[chunk.length - 1];
             finalEvents.push({
                 type: chunk.length > 1 ? "RECURRING" : "TIMED",
+                category: "tkb",
+                itemKey: first.itemKey,
                 title: first.title,
                 start: first.start,
                 end: first.end,
+                seriesStartMs: first.start.getTime(),
+                seriesEndMs: last.end.getTime(),
                 count: chunk.length,
                 location: first.location,
                 description: first.description,
@@ -541,14 +557,18 @@ function buildExportCalendarEvents(config) {
             let endDateObj = parseDateString(d.dateEnd) || startDateObj;
 
             if (startDateObj && endDateObj >= fromDate && startDateObj <= toDate) {
-                alldayEvents.push({
+               alldayEvents.push({
                     type: "ALLDAY",
+                    category: "deadline",
+                    itemKey: title,
                     title: title,
                     startDate: startDateObj,
                     endDate: endDateObj,
+                    seriesStartMs: startDateObj.getTime(),
+                    seriesEndMs: endDateObj.getTime(),
                     location: (extLinkTitle || extLinkTag || "").trim(),
                     description: `Hạn chót: ${d.duration || d.dateStart}\nHình thức: ${(d.tag || "").replace(/(https?:\/\/[^\s]+)/g, "").trim()}`,
-                    colorId: "11", // Deadline tô đỏ tươi cho dễ chú ý (đổi thành "" nếu muốn giữ màu mặc định)
+                    colorId: "11",
                     icsColor: "tomato",
                     reminders: [-330]
                 });
@@ -572,11 +592,23 @@ window.processDirectCalendarSync = function() {
     let events = buildExportCalendarEvents(config);
     if (events.length === 0) { alert("Không tìm thấy sự kiện nào trong khoảng thời gian đã chọn!"); return; }
 
+    let totalCheckboxCount = $(".sync-item-cb").length;
+    let checkedCheckboxCount = $(".sync-item-cb:checked").length;
+
+    let syncMeta = {
+        replaceOld: $("#cbReplaceOldSync").length ? $("#cbReplaceOldSync").is(":checked") : true,
+        fromDate: fromDate.toISOString(),
+        toDate: toDate.toISOString(),
+        option: config.option,
+        selectedItems: config.selectedItems,
+        clearAllSyncedInRange: totalCheckboxCount > 0 && checkedCheckboxCount === totalCheckboxCount
+    };
+
     let btn = $("#btnDirectSync");
     let originalHtml = btn.html();
     btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang đồng bộ...').prop("disabled", true);
 
-    postToGAS({ action: "syncToGoogleCalendar", events: events }, function(res) {
+    postToGAS({ action: "syncToGoogleCalendar", events: events, syncMeta: syncMeta }, function(res) {
         alert(res);
         $("#exportCalendarModal").modal("hide");
         btn.html(originalHtml).prop("disabled", false);
@@ -585,7 +617,6 @@ window.processDirectCalendarSync = function() {
         btn.html(originalHtml).prop("disabled", false);
     });
 };
-
 // 4. XUẤT FILE .ICS
 window.processExportCalendar = function() {
     let config = getSyncConfig();
