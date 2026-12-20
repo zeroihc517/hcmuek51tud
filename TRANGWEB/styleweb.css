@@ -8616,3 +8616,32 @@ body.dark-mode .utkb-cf-btn-cancel:hover {
     padding-left: 12px !important;
     overflow: hidden;
 }
+/* Tên cơ sở (không đóng khung tròn) */
+#tkbSection .tkb-card-campus {
+    margin-bottom: 5px;
+    line-height: 1.35;
+}
+
+#tkbSection .tkb-card-campus a,
+#tkbSection .tkb-card-campus .tkb-campus-pill {
+    display: inline;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    color: #0369a1;
+    font-size: 14.5px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+#tkbSection .tkb-card-campus i {
+    margin-right: 4px;
+    font-size: 13px;
+}
+
+#tkbSection .tkb-card-campus a:hover {
+    background: transparent !important;
+    color: #0f4c81;
+    text-decoration: underline;
+}
