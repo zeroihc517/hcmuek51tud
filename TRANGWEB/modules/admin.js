@@ -860,41 +860,78 @@ window.adminFetchUserData = function() {
     });
 };
 
-// 3. Logic Quản lý tính năng Gán Sinh Viên vào MasterTKB
+// =========================================================================
+// TÍCH HỢP QUẢN LÝ MASTERTKB & CHỈ ĐỊNH SINH VIÊN VÀO BẢNG ĐỒNG BỘ (#systemTkbModal)
+// =========================================================================
+
+// Fix xếp lớp modal con (Chỉ định SV / Hàng chờ lưu) trên nền #systemTkbModal
+$(document).on('show.bs.modal', '#assignStudentModal, #pendingMasterEditsModal', function() {
+    setTimeout(() => {
+        $('.modal-backdrop').last().css('z-index', 1080);
+    }, 10);
+});
+$(document).on('hidden.bs.modal', '#assignStudentModal, #pendingMasterEditsModal', function() {
+    if ($('#systemTkbModal').hasClass('show')) {
+        $('body').addClass('modal-open');
+    }
+});
+
+// 1. Chỉ định sinh viên (có tìm kiếm & chọn nhanh)
 window.openAssignStudentModal = function(courseId) {
     $('#assignCourseId').val(courseId);
-    $('#assignStudentList').html('<div class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu sinh viên...</div>');
+    $('#assignCourseTitleBadge').text(courseId);
+    $('#assignStudentSearch').val('');
+    $('#assignSelectedCount').text('Đang tải...');
+    $('#assignStudentList').html('<div class="col-12 text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải danh sách sinh viên...</div>');
     $('#assignStudentModal').modal('show');
-    
-    // Gọi API lấy toàn bộ Users và danh sách đã được tích gán
+
     $.ajax({
         url: SCRIPT_URL + "?action=getCourseAssignees&courseId=" + encodeURIComponent(courseId),
         method: "GET",
         dataType: "json",
         success: function(res) {
-            let users = res.users;
-            let assigned = res.assigned;
+            let users = res.users || [];
+            let assigned = res.assigned || [];
             let html = '';
-            
+
             users.forEach(u => {
-                // Tích ô checked sẵn cho sinh viên đã có trong lớp
                 let isChecked = assigned.includes(u.mssv) ? 'checked' : '';
+                let searchText = `${u.mssv} ${u.name || ''}`.toLowerCase().replace(/"/g, '&quot;');
                 html += `
-                <div class="col-md-6">
-                    <div class="form-check p-2 border rounded bg-light">
-                        <input class="form-check-input ms-1 cb-assign-student" type="checkbox" value="${u.mssv}" id="cb_${u.mssv}" ${isChecked}>
-                        <label class="form-check-label fw-bold ms-2" style="font-size: 14px;" for="cb_${u.mssv}">
-                            ${u.mssv} - ${u.name}
-                        </label>
-                    </div>
+                <div class="col-md-6 assign-student-item" data-search="${searchText}">
+                    <label class="form-check p-2 px-3 border rounded-3 bg-light d-flex align-items-center gap-2 m-0" style="cursor: pointer;">
+                        <input class="form-check-input m-0 cb-assign-student" type="checkbox" value="${u.mssv}" id="cb_${u.mssv}" ${isChecked} onchange="updateAssignSelectedCount()">
+                        <span class="fw-bold text-dark" style="font-size: 13.5px;">
+                            <span class="text-primary">${u.mssv}</span> - ${u.name || ''}
+                        </span>
+                    </label>
                 </div>`;
             });
-            $('#assignStudentList').html(html);
+            $('#assignStudentList').html(html || '<div class="col-12 text-center text-muted py-3">Chưa có sinh viên nào.</div>');
+            updateAssignSelectedCount();
         },
         error: function() {
-            $('#assignStudentList').html('<div class="text-danger">Lỗi kết nối khi tải danh sách!</div>');
+            $('#assignStudentList').html('<div class="col-12 text-danger text-center py-3">Lỗi kết nối khi tải danh sách!</div>');
         }
     });
+};
+
+window.updateAssignSelectedCount = function() {
+    let count = $('.cb-assign-student:checked').length;
+    $('#assignSelectedCount').text(`Đã chọn: ${count}`);
+};
+
+window.filterAssignStudentList = function() {
+    let kw = ($('#assignStudentSearch').val() || '').trim().toLowerCase();
+    $('.assign-student-item').each(function() {
+        let text = $(this).attr('data-search') || '';
+        $(this).toggleClass('d-none', kw !== '' && !text.includes(kw));
+    });
+};
+
+window.toggleAllAssignStudents = function(checkAll) {
+    $('.assign-student-item:not(.d-none) .cb-assign-student').prop('checked', checkAll);
+    updateAssignSelectedCount();
 };
 
 window.saveAssignedStudents = function() {
@@ -907,168 +944,401 @@ window.saveAssignedStudents = function() {
         showSystemSyncFullLoader(`Đang cập nhật chỉ định lớp ${courseId}...`, 6);
     }
 
-    postToGAS({ 
-        action: "assignStudentsToCourse", 
-        courseId: courseId, 
-        assignedMssvList: selectedMssv.join(',') 
+    postToGAS({
+        action: "assignStudentsToCourse",
+        courseId: courseId,
+        assignedMssvList: selectedMssv.join(',')
     }, function(res) {
         if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
-        alert(res); 
-    }, function() { 
+        alert(res);
+        if (typeof reloadSystemTkbDataSilent === 'function') reloadSystemTkbDataSilent();
+    }, function() {
         if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
-        alert("Lỗi kết nối máy chủ!"); 
+        alert("Lỗi kết nối máy chủ!");
     });
 };
 
-// 1. Hiển thị trang MasterTKB và ẩn các phân hệ khác
+// 2. Mở MasterTKB từ Menu Dropdown Admin -> nhảy thẳng vào Tab MasterTKB trong #systemTkbModal
 function loadAdminMasterTkbView() {
-    document.title = "Quản lý MasterTKB | Admin";
-    resetNavActive();
-    
     let dropdownMenu = document.querySelector('#sidebarUserInfo .dropdown-menu');
-    if(dropdownMenu) dropdownMenu.classList.remove('show');
-    
-    $('#adminMasterTkbSection').removeClass('d-none');
-    if(window.innerWidth < 992) { sidebar.classList.remove('show'); overlay.classList.remove('show'); }
-    
-    fetchAdminMasterTkb();
+    if (dropdownMenu) dropdownMenu.classList.remove('show');
+    if (window.innerWidth < 992 && typeof sidebar !== 'undefined') {
+        sidebar.classList.remove('show');
+        if (typeof overlay !== 'undefined') overlay.classList.remove('show');
+    }
+    if (typeof openSystemTkbModal === 'function') {
+        openSystemTkbModal('master_tkb');
+    }
 }
 
-// Chèn lệnh ẩn vào hàm reset mặc định
-const originalResetNavMaster = resetNavActive;
-
-resetNavActive = function() {
-    originalResetNavMaster();
-    $('#adminMasterTkbSection').addClass('d-none');
-};
-
-// Hiện nút bấm điều hướng khi xác thực Admin thành công[cite: 1]
+// Hiện nút Admin MasterTKB khi xác thực quyền Admin thành công
 const originalVerifyAdmin = verifyAdmin;
-
 verifyAdmin = function() {
     originalVerifyAdmin();
-    if(isAdmin) {
+    if (isAdmin) {
         $('#btnAdminMasterTkb').removeClass('d-none').addClass('d-flex');
+        $('#lblRegModeMaster').removeClass('d-none');
     }
 };
 
-// Hiện nút bấm điều hướng khi tải lại trang nếu phiên đăng nhập Admin còn giữ
 if (localStorage.getItem('isAdmin') === 'true') {
     $('#btnAdminMasterTkb').removeClass('d-none').addClass('d-flex');
 }
 
+// 3. Biến trạng thái & Helpers MasterTKB
 let currentEditMasterRowIndex = -1;
-
 let adminMasterGroupedSubjects = {};
-
 let currentAdminMasterSubjectKey = "";
+window.adminMasterCatFilter = 'all';
+window.pendingMasterEdits = [];
 
+const MASTER_TIME_MAP = {
+    1:  { start: "06:30", end: "07:20" }, 2:  { start: "07:20", end: "08:10" },
+    3:  { start: "08:10", end: "09:00" }, 4:  { start: "09:10", end: "10:00" },
+    5:  { start: "10:00", end: "10:50" }, 6:  { start: "10:50", end: "11:40" },
+    7:  { start: "12:30", end: "13:20" }, 8:  { start: "13:20", end: "14:10" },
+    9:  { start: "14:10", end: "15:00" }, 10: { start: "15:10", end: "16:00" },
+    11: { start: "16:00", end: "16:50" }, 12: { start: "16:50", end: "17:40" },
+    13: { start: "17:40", end: "18:30" }, 14: { start: "18:30", end: "19:20" },
+    15: { start: "19:20", end: "20:10" }, 16: { start: "20:20", end: "21:10" }
+};
+
+function escapeMasterAttr(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+function updatePendingMasterUI() {
+    let count = window.pendingMasterEdits.length;
+    $('#pendingMasterCount').text(count);
+    $('#btnOpenPendingMasterModal').toggleClass('d-none', count === 0);
+}
+
+window.resetAdminMasterViewState = function() {
+    closeAdminMasterForm();
+    $('#adminMasterScreen2').addClass('d-none');
+    $('#adminMasterScreen1').removeClass('d-none');
+    currentAdminMasterSubjectKey = "";
+};
+
+window.closeAdminMasterForm = function() {
+    $('#adminMasterInlineForm').addClass('d-none').removeClass('is-editing');
+    $('#btnToggleAdminMasterForm').html('<i class="fa-solid fa-plus"></i> Thêm Học phần mới');
+    currentEditMasterRowIndex = -1;
+
+    if (currentAdminMasterSubjectKey && adminMasterGroupedSubjects[currentAdminMasterSubjectKey]) {
+        $('#adminMasterScreen1').addClass('d-none');
+        $('#adminMasterScreen2').removeClass('d-none');
+    } else {
+        $('#adminMasterScreen2').addClass('d-none');
+        $('#adminMasterScreen1').removeClass('d-none');
+    }
+};
+
+function populateMasterDatalists() {
+    if (typeof globalConfigHK === 'undefined' || !globalConfigHK.length) return;
+    let nhs = [...new Set(globalConfigHK.map(x => x[0]).filter(Boolean))];
+    let hks = [...new Set(globalConfigHK.map(x => x[1]).filter(Boolean))];
+    $('#admMasterNamHocDatalist').html(nhs.map(x => `<option value="${x}">`).join(''));
+    $('#admMasterHocKyDatalist').html(hks.map(x => `<option value="${x}">`).join(''));
+}
+
+function getFilteredAdminMasterRows() {
+    let data = window.cachedMasterTkb || [];
+    let filterNH = $('#sysNamHocFilter').val() || '';
+    let filterHK = $('#sysHocKyFilter').val() || '';
+    let kw = ($('#sysSearchCourseInput').val() || '').toLowerCase().trim();
+    let cat = window.adminMasterCatFilter || 'all';
+
+    return data.filter(c => {
+        let matchNH = filterNH === '' || c.namHoc === filterNH;
+        let matchHK = filterHK === '' || c.hocKy === filterHK;
+        let matchKw = kw === '' ||
+            String(c.mon || '').toLowerCase().includes(kw) ||
+            String(c.id || '').toLowerCase().includes(kw) ||
+            String(c.gv || '').toLowerCase().includes(kw) ||
+            String(c.phong || '').toLowerCase().includes(kw);
+
+        let loai = String(c.loaiDK || '').trim().toUpperCase();
+        let matchCat = true;
+        if (cat === 'KH-BB') matchCat = (loai === '' || loai.includes('KH-BB') || (loai.includes('KH') && !loai.includes('NKH') && !loai.includes('TC')));
+        else if (cat === 'KH-TC') matchCat = (loai.includes('KH-TC') || (!loai.includes('NKH') && loai.includes('TC')));
+        else if (cat === 'NKH') matchCat = loai.includes('NKH');
+        else if (cat === 'GDQP') matchCat = loai.includes('GDQP') || String(c.id || '').toUpperCase().includes('MILI');
+
+        return matchNH && matchHK && matchKw && matchCat;
+    });
+}
+
+window.updateAdminMasterBadgeCount = function() {
+    let data = window.cachedMasterTkb || [];
+    let filterNH = $('#sysNamHocFilter').val() || '';
+    let filterHK = $('#sysHocKyFilter').val() || '';
+    let setSub = new Set();
+    data.forEach(c => {
+        if ((filterNH === '' || c.namHoc === filterNH) && (filterHK === '' || c.hocKy === filterHK)) {
+            let k = typeof getBaseSubjectName === 'function' ? getBaseSubjectName(c.mon) : String(c.mon || 'KHÁC').trim().toUpperCase();
+            setSub.add(k);
+        }
+    });
+    $('#badgeCountMaster').text(setSub.size);
+};
+
+window.setAdminMasterCatFilter = function(cat, btnEl) {
+    window.adminMasterCatFilter = cat;
+    $('#admMasterCatFilterBar .adm-cat-chip').removeClass('active');
+    if (btnEl) $(btnEl).addClass('active');
+    renderAdminMasterTkbTable();
+};
+
+// 4. Tải dữ liệu MasterTKB từ Google Sheet
 function fetchAdminMasterTkb() {
-    $('#adminMasterSubjectsBody').html('<tr><td colspan="4" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu học phần...</td></tr>');
+    $('#adminMasterSubjectsBody').html('<tr><td colspan="7" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải dữ liệu MasterTKB...</td></tr>');
     $.ajax({
-        url: SCRIPT_URL + "?action=getAdminMasterTkb",
+        url: SCRIPT_URL + "?action=getAdminMasterTkb&_=" + new Date().getTime(),
         method: "GET",
         dataType: "json",
+        cache: false,
         success: function(data) {
             window.cachedMasterTkb = data || [];
-
-            let prevNH = $('#adminMasterTkbNamHoc').val();
-            let prevHK = $('#adminMasterTkbHocKy').val();
-
-            let namHocs = [...new Set(window.cachedMasterTkb.map(item => item.namHoc).filter(Boolean))].sort().reverse();
-            let hocKys = [...new Set(window.cachedMasterTkb.map(item => item.hocKy).filter(Boolean))].sort();
-
-            let nhHtml = '<option value="">-- Tất cả Năm học --</option>';
-            namHocs.forEach(nh => nhHtml += `<option value="${nh}">${nh}</option>`);
-            $('#adminMasterTkbNamHoc').html(nhHtml).val(prevNH || '');
-
-            let hkHtml = '<option value="">-- Tất cả Học kỳ --</option>';
-            hocKys.forEach(hk => hkHtml += `<option value="${hk}">${hk}</option>`);
-            $('#adminMasterTkbHocKy').html(hkHtml).val(prevHK || '');
-
+            populateMasterDatalists();
+            updateAdminMasterBadgeCount();
             renderAdminMasterTkbTable();
+
             if (currentAdminMasterSubjectKey && adminMasterGroupedSubjects[currentAdminMasterSubjectKey] && !$('#adminMasterScreen2').hasClass('d-none')) {
                 openAdminMasterSubjectDetail(currentAdminMasterSubjectKey);
             }
+        },
+        error: function() {
+            $('#adminMasterSubjectsBody').html('<tr><td colspan="7" class="text-center text-danger py-4 fw-bold"><i class="fa-solid fa-triangle-exclamation me-1"></i>Lỗi tải dữ liệu MasterTKB!</td></tr>');
         }
     });
 }
 
-// MÀN HÌNH 1: GOM NHÓM THEO TÊN HỌC PHẦN GIỐNG BẢNG ĐỒNG BỘ
+// 5. MÀN HÌNH 1: DANH SÁCH HỌC PHẦN
 window.renderAdminMasterTkbTable = function() {
-    let data = window.cachedMasterTkb || [];
-    let filterNH = $('#adminMasterTkbNamHoc').val();
-    let filterHK = $('#adminMasterTkbHocKy').val();
-    let kw = ($('#adminMasterSearchInput').val() || '').toLowerCase().trim();
-
-    let filteredData = data.filter(c => {
-        let matchNH = filterNH === "" || c.namHoc === filterNH;
-        let matchHK = filterHK === "" || c.hocKy === filterHK;
-        let matchKw = kw === "" ||
-            String(c.mon || "").toLowerCase().includes(kw) ||
-            String(c.id || "").toLowerCase().includes(kw) ||
-            String(c.gv || "").toLowerCase().includes(kw);
-        return matchNH && matchHK && matchKw;
-    });
-
+    let filteredData = getFilteredAdminMasterRows();
     adminMasterGroupedSubjects = {};
+
+    let totalClassIds = new Set();
     filteredData.forEach(item => {
-        let subjectKey = typeof getBaseSubjectName === 'function' ? getBaseSubjectName(item.mon) : String(item.mon || "KHÁC").trim().toUpperCase();
+        let subjectKey = typeof getBaseSubjectName === 'function'
+            ? getBaseSubjectName(item.mon)
+            : String(item.mon || 'KHÁC').trim().toUpperCase();
+
         if (!adminMasterGroupedSubjects[subjectKey]) {
+            let meta = typeof getCourseCodeAndCredits === 'function'
+                ? getCourseCodeAndCredits(item.id, item.mon)
+                : { code: item.id, credits: 0 };
+
             adminMasterGroupedSubjects[subjectKey] = {
                 displayName: item.mon,
+                code: meta.code,
                 namHoc: item.namHoc,
                 hocKy: item.hocKy,
+                loaiSet: new Set(),
                 classes: {},
                 totalSessions: 0
             };
         }
+        if (item.loaiDK) adminMasterGroupedSubjects[subjectKey].loaiSet.add(String(item.loaiDK).trim().toUpperCase());
         if (!adminMasterGroupedSubjects[subjectKey].classes[item.id]) {
             adminMasterGroupedSubjects[subjectKey].classes[item.id] = [];
         }
         adminMasterGroupedSubjects[subjectKey].classes[item.id].push(item);
         adminMasterGroupedSubjects[subjectKey].totalSessions++;
+        totalClassIds.add(item.id);
     });
 
     let keys = Object.keys(adminMasterGroupedSubjects);
+    $('#admMasterStatSubjects').text(keys.length);
+    $('#admMasterStatClasses').text(totalClassIds.size);
+    $('#admMasterStatSessions').text(filteredData.length);
+    updateAdminMasterBadgeCount();
+
     if (keys.length === 0) {
-        $('#adminMasterSubjectsBody').html('<tr><td colspan="4" class="text-center text-muted py-4">Chưa có học phần nào phù hợp điều kiện lọc.</td></tr>');
+        $('#adminMasterSubjectsBody').html('<tr><td colspan="7" class="text-center text-muted py-5"><i class="fa-regular fa-folder-open fs-3 mb-2 d-block"></i>Chưa có học phần nào phù hợp bộ lọc.</td></tr>');
         return;
     }
 
+    const renderLoaiBadges = (loaiSet) => {
+        if (!loaiSet || loaiSet.size === 0) return '<span class="badge bg-light text-muted border">Mặc định</span>';
+        return Array.from(loaiSet).map(l => {
+            if (l.includes('GDQP')) return `<span class="badge bg-success me-1">${l}</span>`;
+            if (l.includes('NKH')) return `<span class="badge bg-warning text-dark me-1">${l}</span>`;
+            if (l.includes('TC')) return `<span class="badge bg-info text-dark me-1">${l}</span>`;
+            return `<span class="badge bg-primary me-1">${l}</span>`;
+        }).join('');
+    };
+
     let html = '';
-    keys.forEach(key => {
+    keys.forEach((key, idx) => {
         let sub = adminMasterGroupedSubjects[key];
         let classCount = Object.keys(sub.classes).length;
+        let hasPendingInSub = Object.values(sub.classes).flat().some(it =>
+            window.pendingMasterEdits.some(p => p.rowIndex === it.rowIndex)
+        );
+        let pendingTag = hasPendingInSub
+            ? `<span class="badge bg-warning text-dark ms-2"><i class="fa-solid fa-clock me-1"></i>Có mục chờ lưu</span>`
+            : '';
+
+        let safeKey = escapeMasterAttr(key);
         html += `
-        <tr style="cursor: pointer;" onclick="openAdminMasterSubjectDetail('${key.replace(/'/g, "\\'")}')">
-            <td class="text-start fw-bold text-primary align-middle" style="font-size: 15px; border-left: 4px solid #0f4c81;">
-                <i class="fa-solid fa-folder-open text-warning me-2"></i> ${sub.displayName}
-                <br><small class="text-muted fw-normal">${sub.namHoc || ''} ${sub.hocKy ? '- ' + sub.hocKy : ''}</small>
+        <tr style="cursor: pointer;" onclick="openAdminMasterSubjectDetail('${safeKey}')">
+            <td class="text-center fw-bold">${idx + 1}</td>
+            <td class="text-start fw-semibold font-monospace">${sub.code || '-'}</td>
+            <td class="text-start">
+                <span class="fw-bold text-dark">${sub.displayName}</span>${pendingTag}
+                <div class="small text-muted">${[sub.namHoc, sub.hocKy].filter(Boolean).join(' • ')}</div>
             </td>
-            <td class="text-center align-middle"><span class="badge bg-secondary" style="font-size: 13px;">${classCount} lớp</span></td>
-            <td class="text-center align-middle"><span class="badge bg-info-subtle text-primary border">${sub.totalSessions} buổi</span></td>
-            <td class="text-center align-middle">
-                <button class="btn btn-sm btn-light border text-primary fw-bold">Quản lý lớp <i class="fa-solid fa-chevron-right ms-1"></i></button>
+            <td class="text-center">${renderLoaiBadges(sub.loaiSet)}</td>
+            <td class="text-center fw-bold text-primary">${classCount}</td>
+            <td class="text-center fw-semibold">${sub.totalSessions}</td>
+            <td class="text-center">
+                <button type="button" class="btn-portal-navy" style="padding: 4px 14px; font-size: 13px;">
+                    Quản lý <i class="fa-solid fa-chevron-right ms-1"></i>
+                </button>
             </td>
         </tr>`;
     });
+
     $('#adminMasterSubjectsBody').html(html);
 };
 
 window.backToAdminMasterScreen1 = function() {
+    currentAdminMasterSubjectKey = "";
+    $('#adminMasterInlineForm').addClass('d-none');
     $('#adminMasterScreen2').addClass('d-none');
     $('#adminMasterScreen1').removeClass('d-none');
+    renderAdminMasterTkbTable();
 };
 
-// Hàm tìm cấu hình học kỳ linh hoạt (khớp cả "Học kỳ" lẫn "Học kì")
+// 6. MÀN HÌNH 2: CHI TIẾT CÁC LỚP & BUỔI HỌC
+window.openAdminMasterSubjectDetail = function(subjectKey) {
+    currentAdminMasterSubjectKey = subjectKey;
+    let sub = adminMasterGroupedSubjects[subjectKey];
+    if (!sub) return;
+
+    let classCount = Object.keys(sub.classes).length;
+    $('#adminMasterDetailSubjectName').html(`<i class="fa-solid fa-book-open me-2 text-primary"></i>${sub.code ? sub.code + ' - ' : ''}${sub.displayName}`);
+    $('#adminMasterDetailMeta').text(`${[sub.namHoc, sub.hocKy].filter(Boolean).join(' • ')} — ${classCount} lớp mở • ${sub.totalSessions} buổi học`);
+
+    const getLoaiBadge = (loai) => {
+        let l = String(loai || '').trim().toUpperCase();
+        if (!l) return '<span class="badge bg-light text-muted border">KH-BB</span>';
+        if (l.includes('GDQP')) return `<span class="badge bg-success">${l}</span>`;
+        if (l.includes('NKH')) return `<span class="badge bg-warning text-dark">${l}</span>`;
+        if (l.includes('TC')) return `<span class="badge bg-info text-dark">${l}</span>`;
+        return `<span class="badge bg-primary">${l}</span>`;
+    };
+
+    const thuMap = { 2: 'Thứ Hai', 3: 'Thứ Ba', 4: 'Thứ Tư', 5: 'Thứ Năm', 6: 'Thứ Sáu', 7: 'Thứ Bảy', 8: 'Chủ Nhật' };
+
+    let html = '';
+    for (let classId in sub.classes) {
+        let items = sub.classes[classId];
+        let rowSpan = items.length;
+
+        items.forEach((item, idx) => {
+            let pendingItem = window.pendingMasterEdits.find(p => p.rowIndex === item.rowIndex);
+            let v = pendingItem || item;
+            let rowBg = pendingItem ? 'background-color: #fffbeb;' : '';
+            let pendingBadge = pendingItem
+                ? `<span class="badge bg-warning text-dark ms-1"><i class="fa-solid fa-clock me-1"></i>Chờ lưu</span>`
+                : '';
+
+            let tietBd = parseInt(v.tietBd, 10) || 0;
+            let soTiet = parseInt(v.soTiet, 10) || 1;
+            let isVle = tietBd <= 0 || String(v.hinhThuc || '').toUpperCase().includes('VLE') || String(v.phong || '').toUpperCase().includes('VLE');
+            let isOnline = !isVle && (String(v.hinhThuc || '') + ' ' + String(v.phong || '')).toLowerCase().match(/online|meet|zoom|teams/);
+
+            let thuNum = parseInt(v.thu, 10);
+            let thuLabel = thuMap[thuNum] || (v.thu ? `Thứ ${v.thu}` : 'VLE');
+            let timeTitle = isVle
+                ? `<i class="fa-solid fa-laptop me-1"></i>VLE`
+                : `<i class="fa-solid ${isOnline ? 'fa-video' : 'fa-clock'} me-1"></i>${thuLabel}, Tiết ${tietBd}-${tietBd + soTiet - 1}${v.thoiGian ? ' (' + v.thoiGian + ')' : ''}`;
+
+            let dateBadge = (v.ngayBatDau && v.ngayKetThuc)
+                ? (v.ngayBatDau === v.ngayKetThuc ? v.ngayBatDau : `${v.ngayBatDau} → ${v.ngayKetThuc}`)
+                : (v.ngayBatDau || '');
+
+            let ngoaiLeHtml = v.ngayNgoaiLe
+                ? `<div class="w-100 text-danger fw-semibold" style="font-size: 12px;"><i class="fa-regular fa-calendar-xmark me-1"></i>Nghỉ: ${v.ngayNgoaiLe}</div>`
+                : '';
+
+            let isPersonalSync = String(v.ghiChu || '').toLowerCase().includes('[cn]') || String(v.ghiChu || '').toLowerCase().includes('lịch cá nhân');
+            let cleanNote = String(v.ghiChu || '').replace(/\[(cn|lịch cá nhân|lich ca nhan)\]/ig, '').trim();
+            let cnBadge = isPersonalSync
+                ? `<span class="badge bg-success-subtle text-success border border-success-subtle ms-1" title="Khi đồng bộ sẽ lưu vào Lịch cá nhân">Lịch cá nhân</span>`
+                : '';
+
+            let schedItemClass = isVle ? 'is-vle' : (isOnline ? 'is-online' : '');
+            let schedHtml = `
+                <div class="portal-sched-item ${schedItemClass}">
+                    <div class="portal-sched-main">
+                        <span class="portal-sched-time">${timeTitle}</span>
+                        ${pendingBadge}
+                    </div>
+                    ${dateBadge ? `<span class="portal-sched-date"><i class="fa-regular fa-calendar"></i>${dateBadge}</span>` : ''}
+                    ${ngoaiLeHtml}
+                </div>`;
+
+            let safeClassId = escapeMasterAttr(classId);
+
+            html += `<tr style="${rowBg}">`;
+
+            if (idx === 0) {
+                html += `
+                <td rowspan="${rowSpan}" class="text-center align-middle bg-white">
+                    <span class="adm-class-code-pill">${classId}</span>
+                </td>`;
+            }
+
+            html += `
+                <td class="portal-schedule-cell">${schedHtml}</td>
+                <td class="text-center align-middle">
+                    <div class="fw-bold text-dark"><span class="adm-color-dot" style="background: ${v.color || '#e0f2fe'};"></span>${v.phong || '-'}</div>
+                    ${v.hinhThuc ? `<div class="small text-muted mt-1">${v.hinhThuc}</div>` : ''}
+                </td>
+                <td class="text-start align-middle fw-semibold">${v.gv || '-'}</td>
+                <td class="text-center align-middle">
+                    <div>${getLoaiBadge(v.loaiDK)}${cnBadge}</div>
+                    ${cleanNote ? `<div class="small text-secondary mt-1">${cleanNote}</div>` : ''}
+                </td>`;
+
+            if (idx === 0) {
+                html += `
+                <td rowspan="${rowSpan}" class="text-center align-middle bg-white">
+                    <button type="button" class="btn-portal-pill" onclick="openAssignStudentModal('${safeClassId}')" title="Chỉ định sinh viên theo học lớp này">
+                        <i class="fa-solid fa-user-plus text-success"></i> Chỉ định
+                    </button>
+                </td>`;
+            }
+
+            html += `
+                <td class="text-center align-middle">
+                    <div class="d-flex justify-content-center gap-1">
+                        <button type="button" class="btn btn-sm btn-warning fw-bold shadow-sm" onclick="openEditMasterTkbModal(${item.rowIndex})" title="Sửa buổi này"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" class="btn btn-sm btn-danger fw-bold shadow-sm" onclick="deleteMasterTkbRow(${item.rowIndex})" title="Xóa buổi này"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+    }
+
+    $('#adminMasterClassesBody').html(html);
+    $('#adminMasterInlineForm').addClass('d-none');
+    $('#adminMasterScreen1').addClass('d-none');
+    $('#adminMasterScreen2').removeClass('d-none');
+    $('#systemTkbModal .modal-body').animate({ scrollTop: 0 }, 180);
+};
+
+// 7. Chọn tuần & Tự động tính ngày cho từng buổi học MasterTKB
 function findMasterSemesterConfig(nh, hk) {
     if (typeof globalConfigHK === 'undefined' || !globalConfigHK.length) return null;
     const norm = s => String(s || '').trim().toLowerCase().replace(/kì/g, 'kỳ');
     return globalConfigHK.find(item => norm(item[0]) === norm(nh) && norm(item[1]) === norm(hk)) || null;
 }
 
-// Tạo danh sách checkbox tuần cho 1 buổi học
 window.renderMasterSlotWeeks = function(slotId, presetData = null) {
     let slotEl = $(`#${slotId}`);
     if (!slotEl.length) return;
@@ -1092,7 +1362,6 @@ window.renderMasterSlotWeeks = function(slotId, presetData = null) {
     let acadWk = 1, calWk = 1;
     let fmtShort = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-    // Nếu đang ở chế độ Sửa (có dữ liệu ngày cũ) -> tự động tick đúng các tuần cũ
     let hasPreset = presetData && presetData.ngayBatDau && presetData.ngayKetThuc;
     let pStart = hasPreset ? parseDateString(presetData.ngayBatDau) : null;
     let pEnd = hasPreset ? parseDateString(presetData.ngayKetThuc) : null;
@@ -1102,7 +1371,7 @@ window.renderMasterSlotWeeks = function(slotId, presetData = null) {
         : [2];
     if (presetThuList.length === 0) presetThuList = [2];
 
-    let html = '';
+    let html = '<div class="utkb-week-grid">';
     while (acadWk <= numAcademicWeeks && calWk <= 52) {
         let m = new Date(startMon); m.setDate(m.getDate() + ((calWk - 1) * 7));
         let s = new Date(m); s.setDate(s.getDate() + 6);
@@ -1116,27 +1385,21 @@ window.renderMasterSlotWeeks = function(slotId, presetData = null) {
                 return d >= pStart && d <= pEnd && !pExceptions.includes(formatDateDDMMYYYY(d));
             });
         } else {
-            // Thêm mới: mặc định tick tất cả tuần học bình thường, bỏ qua tuần nghỉ lễ
             isChecked = !isBreak;
         }
 
-        let cbId = `${slotId}_wk_${calWk}`;
-        if (isBreak) {
-            html += `
-            <div class="form-check form-check-inline border bg-white px-2 py-1 rounded m-0" style="border-color: #fca5a5 !important; font-size: 12.5px;">
-                <input class="form-check-input ms-week-cb is-break" type="checkbox" value="${m.getTime()}" id="${cbId}" ${isChecked ? 'checked' : ''} onchange="syncMasterSlotDatesFromWeeks('${slotId}')" style="cursor: pointer; border-color: #ef4444;">
-                <label class="form-check-label text-danger fw-bold" for="${cbId}" style="cursor: pointer;">Nghỉ lễ (${fmtShort(m)}-${fmtShort(s)})</label>
-            </div>`;
-        } else {
-            html += `
-            <div class="form-check form-check-inline border bg-white px-2 py-1 rounded m-0" style="font-size: 12.5px;">
-                <input class="form-check-input ms-week-cb is-normal" type="checkbox" value="${m.getTime()}" id="${cbId}" ${isChecked ? 'checked' : ''} onchange="syncMasterSlotDatesFromWeeks('${slotId}')" style="cursor: pointer;">
-                <label class="form-check-label text-dark fw-semibold" for="${cbId}" style="cursor: pointer;">T${acadWk} <small class="text-muted">(${fmtShort(m)}-${fmtShort(s)})</small></label>
-            </div>`;
-            acadWk++;
-        }
+        let labelText = isBreak ? 'Nghỉ lễ' : `Tuần ${acadWk}`;
+        html += `
+        <label class="utkb-week-chip ${isBreak ? 'is-break' : 'is-normal'} ${isChecked ? 'is-checked' : ''}">
+            <input type="checkbox" class="ms-week-cb ${isBreak ? 'is-break' : 'is-normal'}" value="${m.getTime()}" ${isChecked ? 'checked' : ''} onchange="onToggleMasterWeekChip(this, '${slotId}')">
+            <span>${labelText}</span>
+            <small>${fmtShort(m)}-${fmtShort(s)}</small>
+        </label>`;
+
+        if (!isBreak) acadWk++;
         calWk++;
     }
+    html += '</div>';
 
     container.html(html);
     if (!hasPreset) {
@@ -1144,14 +1407,18 @@ window.renderMasterSlotWeeks = function(slotId, presetData = null) {
     }
 };
 
-// Tự động tính Ngày BĐ, Ngày KT và Ngày ngoại lệ mỗi khi tick/bỏ tick tuần hoặc đổi Thứ
+window.onToggleMasterWeekChip = function(cbEl, slotId) {
+    $(cbEl).closest('.utkb-week-chip').toggleClass('is-checked', $(cbEl).is(':checked'));
+    syncMasterSlotDatesFromWeeks(slotId);
+};
+
 window.syncMasterSlotDatesFromWeeks = function(slotId) {
     let slotEl = $(`#${slotId}`);
     if (!slotEl.length) return;
 
     let thuRaw = slotEl.find('.ms-thu').val().trim();
     let thuList = thuRaw.split(',').map(x => parseInt(x.trim(), 10)).filter(x => !isNaN(x) && x >= 2 && x <= 8);
-    if (thuList.length === 0) thuList = [2]; // Tạm tính theo Thứ 2 nếu Admin chưa nhập Thứ
+    if (thuList.length === 0) thuList = [2];
 
     let checkedWeekMs = [];
     slotEl.find('.ms-week-cb:checked').each(function() {
@@ -1201,213 +1468,286 @@ window.syncMasterSlotDatesFromWeeks = function(slotId) {
     slotEl.find('.ms-ngoaile').val(exceptions.join(', '));
 };
 
-// Chọn / Bỏ chọn tất cả tuần học bình thường trong 1 buổi
 window.toggleAllMasterSlotWeeks = function(slotId) {
     let normalCbs = $(`#${slotId} .ms-week-cb.is-normal`);
     let allChecked = normalCbs.filter(':checked').length === normalCbs.length;
-    normalCbs.prop('checked', !allChecked);
+    normalCbs.prop('checked', !allChecked).each(function() {
+        $(this).closest('.utkb-week-chip').toggleClass('is-checked', !allChecked);
+    });
     syncMasterSlotDatesFromWeeks(slotId);
 };
 
-// Khi Admin đổi Năm học hoặc Học kỳ trên form -> tự cập nhật lại danh sách tuần của tất cả các buổi
 $(document).on('change input', '#mNamHoc, #mHocKy', function() {
     $('.master-session-slot').each(function() {
         renderMasterSlotWeeks($(this).attr('id'), null);
     });
 });
 
-// TẠO KHUNG 1 BUỔI HỌC (CÓ CHỌN TUẦN TỰ ĐỘNG ĐIỀN NGÀY)
+window.pickMasterSlotColor = function(slotId, hex) {
+    let slot = $('#' + slotId);
+    slot.find('.ms-color').val(hex);
+    slot.find('.ms-color-btn').css('box-shadow', 'none');
+    slot.find(`.ms-color-btn[data-color="${hex.toLowerCase()}"]`).css('box-shadow', '0 0 0 2px #0f4c81');
+};
+
+window.autoFillMasterSlotTime = function(slotId) {
+    let slot = $('#' + slotId);
+    let tietBd = parseInt(slot.find('.ms-tietbd').val(), 10);
+    let soTiet = parseInt(slot.find('.ms-sotiet').val(), 10);
+    if (!isNaN(tietBd) && !isNaN(soTiet) && tietBd >= 1 && soTiet >= 1) {
+        let tietKt = tietBd + soTiet - 1;
+        if (MASTER_TIME_MAP[tietBd] && MASTER_TIME_MAP[tietKt]) {
+            slot.find('.ms-thoigian').val(`${MASTER_TIME_MAP[tietBd].start}-${MASTER_TIME_MAP[tietKt].end}`);
+            return true;
+        }
+    }
+    alert("Vui lòng nhập Tiết BĐ và Số tiết hợp lệ trước!");
+    return false;
+};
+
+window.autoFillAllMasterSlotTimes = function() {
+    let count = 0;
+    $('.master-session-slot').each(function() {
+        let tietBd = parseInt($(this).find('.ms-tietbd').val(), 10);
+        let soTiet = parseInt($(this).find('.ms-sotiet').val(), 10);
+        if (!isNaN(tietBd) && !isNaN(soTiet) && tietBd >= 1 && soTiet >= 1) {
+            let tietKt = tietBd + soTiet - 1;
+            if (MASTER_TIME_MAP[tietBd] && MASTER_TIME_MAP[tietKt]) {
+                $(this).find('.ms-thoigian').val(`${MASTER_TIME_MAP[tietBd].start}-${MASTER_TIME_MAP[tietKt].end}`);
+                count++;
+            }
+        }
+    });
+    if (count > 0) alert(`Đã tự điền giờ cho ${count} buổi học!`);
+    else alert("Vui lòng nhập Tiết BĐ và Số tiết hợp lệ trước!");
+};
+
+window.applyMasterSlotVlePreset = function(slotId) {
+    let slot = $('#' + slotId);
+    slot.find('.ms-thu, .ms-tietbd').val('');
+    slot.find('.ms-sotiet').val(1);
+    slot.find('.ms-thoigian, .ms-phong, .ms-hinhthuc').val('VLE');
+    pickMasterSlotColor(slotId, '#fef9c3');
+};
+
+function renumberMasterSlots() {
+    let slots = $('#masterSessionsContainer .master-session-slot');
+    slots.each(function(idx) {
+        $(this).find('.ms-slot-idx').text(`Buổi #${idx + 1}`);
+    });
+    $('#masterSessionCountText').text(`Tổng: ${slots.length} buổi học`);
+}
+
+window.duplicateMasterSessionSlot = function(slotId) {
+    let slot = $('#' + slotId);
+    let rawNote = slot.find('.ms-ghichu').val().trim();
+    if (slot.find('.ms-is-cn').is(':checked')) rawNote = `[CN] ${rawNote}`.trim();
+
+    addMasterSessionSlot({
+        thu: slot.find('.ms-thu').val().trim(),
+        tietBd: slot.find('.ms-tietbd').val(),
+        soTiet: slot.find('.ms-sotiet').val(),
+        thoiGian: slot.find('.ms-thoigian').val().trim(),
+        phong: slot.find('.ms-phong').val().trim(),
+        hinhThuc: slot.find('.ms-hinhthuc').val().trim(),
+        color: slot.find('.ms-color').val(),
+        ngayBatDau: slot.find('.ms-ngaybd').val().trim(),
+        ngayKetThuc: slot.find('.ms-ngaykt').val().trim(),
+        ngayNgoaiLe: slot.find('.ms-ngoaile').val().trim(),
+        ghiChu: rawNote
+    }, false);
+};
+
+// 8. TẠO THẺ BUỔI HỌC TRONG FORM INLINE
 window.addMasterSessionSlot = function(data = null, isSingleEdit = false) {
-    let slotId = 'mslot_' + Math.random().toString(36).substr(2, 9);
-    let removeBtn = isSingleEdit ? '' : `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 fw-bold" onclick="$('#${slotId}').remove()"><i class="fa-solid fa-xmark"></i> Xóa buổi</button>`;
+    let slotId = 'mslot_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+    let colorVal = (data && data.color ? data.color : '#e0f2fe').toLowerCase();
+
+    let rawNote = data ? String(data.ghiChu || '') : '';
+    let isCnChecked = rawNote.toLowerCase().includes('[cn]') || rawNote.toLowerCase().includes('lịch cá nhân');
+    let cleanNoteVal = rawNote.replace(/\[(cn|lịch cá nhân|lich ca nhan)\]/ig, '').trim();
+
+    const presetColors = [
+        { hex: '#e0f2fe', title: 'An Dương Vương (ADV)' },
+        { hex: '#e6f9ef', title: 'Lê Văn Sỹ (LVS)' },
+        { hex: '#fff3e0', title: 'Lạc Long Quân (LLQ)' },
+        { hex: '#fff5fb', title: 'Phân hiệu Long An (PHLA)' },
+        { hex: '#fef9c3', title: 'Phú Thọ / CVLTR / VLE' },
+        { hex: '#f3e8ff', title: 'Học Online' }
+    ];
+    let presetBtns = presetColors.map(p => {
+        let ring = colorVal === p.hex ? 'box-shadow: 0 0 0 2px #0f4c81;' : '';
+        return `<button type="button" class="btn btn-sm p-0 border ms-color-btn" data-color="${p.hex}" title="${p.title}" style="width: 20px; height: 20px; border-radius: 50%; background: ${p.hex}; ${ring}" onclick="pickMasterSlotColor('${slotId}', '${p.hex}')"></button>`;
+    }).join('');
+
+    let headerBtns = isSingleEdit
+        ? `<button type="button" class="btn-portal-pill" style="padding: 2px 10px; font-size: 12px;" onclick="applyMasterSlotVlePreset('${slotId}')"><i class="fa-solid fa-laptop text-warning"></i> Đặt làm VLE</button>`
+        : `
+            <button type="button" class="btn-portal-pill" style="padding: 2px 10px; font-size: 12px;" onclick="applyMasterSlotVlePreset('${slotId}')"><i class="fa-solid fa-laptop text-warning"></i> VLE</button>
+            <button type="button" class="btn-portal-pill" style="padding: 2px 10px; font-size: 12px;" onclick="duplicateMasterSessionSlot('${slotId}')"><i class="fa-regular fa-copy text-primary"></i> Nhân bản</button>
+            <button type="button" class="btn-portal-pill btn-cancel" style="padding: 2px 10px; font-size: 12px;" onclick="if($('#masterSessionsContainer .master-session-slot').length>1){$('#${slotId}').remove(); renumberMasterSlots();}"><i class="fa-solid fa-trash text-danger"></i> Xóa</button>`;
 
     let html = `
-    <div class="p-3 bg-light border rounded master-session-slot" id="${slotId}">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="badge bg-primary">Buổi học</span>
-            ${removeBtn}
-        </div>
-        <div class="row g-2">
-            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Thứ (2-8) *</label><input type="text" class="form-control form-control-sm ms-thu" placeholder="VD: 2, 4" value="${data ? (data.thu || '') : ''}" oninput="syncMasterSlotDatesFromWeeks('${slotId}')"></div>
-            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Tiết BĐ</label><input type="number" class="form-control form-control-sm ms-tietbd" value="${data ? (data.tietBd || '') : ''}"></div>
-            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Số tiết</label><input type="number" class="form-control form-control-sm ms-sotiet" value="${data ? (data.soTiet || 3) : 3}"></div>
-            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Giờ học</label><input type="text" class="form-control form-control-sm ms-thoigian" placeholder="13:00-15:30" value="${data ? (data.thoiGian || '') : ''}"></div>
-            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Phòng</label><input type="text" class="form-control form-control-sm ms-phong" placeholder="VD: B.112" value="${data ? (data.phong || '') : ''}"></div>
-            <div class="col-md-2"><label class="form-label small fw-bold mb-1">Cơ sở / Hình thức</label><input type="text" class="form-control form-control-sm ms-hinhthuc" placeholder="VD: ADV, LVS..." value="${data ? (data.hinhThuc || '') : ''}"></div>
-            <div class="col-md-1"><label class="form-label small fw-bold mb-1">Màu</label><input type="color" class="form-control form-control-color form-control-sm w-100 ms-color" value="${data ? (data.color || '#e0f2fe') : '#e0f2fe'}"></div>
-            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Ngày BĐ (Tự động)</label><input type="text" class="form-control form-control-sm ms-ngaybd bg-white" placeholder="DD/MM/YYYY" value="${data ? (data.ngayBatDau || '') : ''}"></div>
-            <div class="col-md-3"><label class="form-label small fw-bold mb-1">Ngày KT (Tự động)</label><input type="text" class="form-control form-control-sm ms-ngaykt bg-white" placeholder="DD/MM/YYYY" value="${data ? (data.ngayKetThuc || '') : ''}"></div>
-            <div class="col-md-3"><label class="form-label small fw-bold mb-1 text-danger">Ngày ngoại lệ (Tự động)</label><input type="text" class="form-control form-control-sm ms-ngoaile bg-white" placeholder="DD/MM/YYYY, ..." value="${data ? (data.ngayNgoaiLe || '') : ''}"></div>
-<div class="col-12">
-                <label class="form-label small fw-bold mb-1 text-secondary"><i class="fa-regular fa-note-sticky me-1"></i>Ghi chú buổi học (Cột P)</label>
-                <input type="text" class="form-control form-control-sm ms-ghichu bg-white" placeholder="VD: Học phòng máy, Lớp chất lượng cao..." value="${data ? (data.ghiChu || '') : ''}">
+    <div class="utkb-session-card master-session-slot" id="${slotId}">
+        <div class="utkb-session-header">
+            <div class="utkb-session-title">
+                <i class="fa-regular fa-calendar-check"></i>
+                <span class="ms-slot-idx">Buổi #1</span>
             </div>
-            <!-- KHUNG CHỌN TUẦN -->
-            <div class="col-12 mt-2">
-                <div class="p-2 bg-white border border-primary-subtle rounded">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="small fw-bold text-primary"><i class="fa-solid fa-calendar-week me-1"></i>Tick chọn tuần học (tự cập nhật Ngày BĐ / KT / Ngoại lệ):</span>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" style="font-size: 11.5px;" onclick="toggleAllMasterSlotWeeks('${slotId}')">Chọn / Bỏ chọn tất cả</button>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2 ms-weeks-container"></div>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                ${headerBtns}
+            </div>
+        </div>
+
+        <div class="utkb-session-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="gs-portal-label">Thứ (2-8) *</label>
+                    <input type="text" class="form-control form-control-sm fw-bold ms-thu" placeholder="VD: 2, 4" value="${escapeMasterAttr(data ? data.thu : '')}" oninput="syncMasterSlotDatesFromWeeks('${slotId}')">
                 </div>
+                <div class="col-6 col-md-1">
+                    <label class="gs-portal-label">Tiết BĐ</label>
+                    <input type="number" class="form-control form-control-sm fw-bold ms-tietbd" value="${data ? (data.tietBd || '') : ''}">
+                </div>
+                <div class="col-6 col-md-1">
+                    <label class="gs-portal-label">Số tiết</label>
+                    <input type="number" class="form-control form-control-sm fw-bold ms-sotiet" value="${data ? (data.soTiet || 3) : 3}">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="gs-portal-label">Giờ học</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control ms-thoigian" placeholder="13:00-15:30" value="${escapeMasterAttr(data ? data.thoiGian : '')}">
+                        <button type="button" class="btn btn-outline-primary" onclick="autoFillMasterSlotTime('${slotId}')" title="Tự điền giờ theo tiết">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="gs-portal-label">Phòng</label>
+                    <input type="text" class="form-control form-control-sm ms-phong" placeholder="VD: B.112" value="${escapeMasterAttr(data ? data.phong : '')}">
+                </div>
+                <div class="col-md-3">
+                    <label class="gs-portal-label">Cơ sở / Hình thức</label>
+                    <input type="text" class="form-control form-control-sm ms-hinhthuc" placeholder="VD: ADV, LVS, Online..." value="${escapeMasterAttr(data ? data.hinhThuc : '')}">
+                </div>
+            </div>
+
+            <div class="row g-2 align-items-end mt-1">
+                <div class="col-md-4">
+                    <label class="gs-portal-label">Màu đổ TKB</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="color" class="form-control form-control-color form-control-sm p-1 ms-color" style="width: 42px; height: 31px;" value="${colorVal}">
+                        <div class="d-flex flex-wrap gap-1">${presetBtns}</div>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <label class="gs-portal-label">Ghi chú buổi học (Cột P)</label>
+                    <input type="text" class="form-control form-control-sm ms-ghichu" placeholder="VD: Học phòng máy, Lớp chất lượng cao..." value="${escapeMasterAttr(cleanNoteVal)}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-check form-switch m-0 p-2 px-3 border rounded-3 bg-light d-flex align-items-center justify-content-between" style="cursor: pointer;">
+                        <span class="small fw-bold text-success"><i class="fa-solid fa-user-tag me-1"></i>Lịch cá nhân [CN]</span>
+                        <input type="checkbox" class="form-check-input m-0 ms-is-cn" ${isCnChecked ? 'checked' : ''} style="cursor: pointer;">
+                    </label>
+                </div>
+            </div>
+
+            <div class="row g-2 mt-1">
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1 text-muted">Ngày BĐ (Tự động)</label>
+                    <input type="text" class="form-control form-control-sm ms-ngaybd bg-white" placeholder="DD/MM/YYYY" value="${escapeMasterAttr(data ? data.ngayBatDau : '')}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1 text-muted">Ngày KT (Tự động)</label>
+                    <input type="text" class="form-control form-control-sm ms-ngaykt bg-white" placeholder="DD/MM/YYYY" value="${escapeMasterAttr(data ? data.ngayKetThuc : '')}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1 text-danger">Ngày ngoại lệ / Nghỉ (Tự động)</label>
+                    <input type="text" class="form-control form-control-sm ms-ngoaile bg-white" placeholder="DD/MM/YYYY, ..." value="${escapeMasterAttr(data ? data.ngayNgoaiLe : '')}">
+                </div>
+            </div>
+
+            <!-- KHUNG CHỌN TUẦN -->
+            <div class="utkb-slot-scope-box">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <span class="small fw-bold text-primary"><i class="fa-solid fa-calendar-week me-1"></i>Tick chọn tuần học (tự cập nhật Ngày BĐ / KT / Ngoại lệ):</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" style="font-size: 11.5px; border-radius: 50px;" onclick="toggleAllMasterSlotWeeks('${slotId}')">Chọn / Bỏ chọn tất cả</button>
+                </div>
+                <div class="ms-weeks-container"></div>
             </div>
         </div>
     </div>`;
+
     $('#masterSessionsContainer').append(html);
     renderMasterSlotWeeks(slotId, data);
+    renumberMasterSlots();
 };
 
-// Tự động cập nhật mã màu của đúng buổi đó khi Admin gõ tên Cơ sở
 $(document).on('input', '.ms-hinhthuc', function() {
     let slotEl = $(this).closest('.master-session-slot');
     let text = $(this).val() || '';
     if (typeof detectSmartTkbColor === 'function') {
         let matchedColor = detectSmartTkbColor(text);
-        if (matchedColor) {
-            slotEl.find('.ms-color').val(matchedColor);
-        }
+        if (matchedColor) pickMasterSlotColor(slotEl.attr('id'), matchedColor);
     }
 });
 
-window.pendingMasterEdits = [];
-
-function updatePendingMasterUI() {
-    let count = window.pendingMasterEdits.length;
-    $('#pendingMasterCount').text(count);
-    $('#btnOpenPendingMasterModal').toggleClass('d-none', count === 0);
-}
-
-window.openAdminMasterSubjectDetail = function(subjectKey) {
-    currentAdminMasterSubjectKey = subjectKey;
-    let sub = adminMasterGroupedSubjects[subjectKey];
-    if (!sub) return;
-
-    $('#adminMasterDetailSubjectName').html(`<i class="fa-solid fa-book-open me-2"></i> ${sub.displayName}`);
-
-    const getLoaiBadge = (loai) => {
-        let l = String(loai || '').trim().toUpperCase();
-        if (!l) return '<span class="badge bg-light text-muted border">Chưa phân loại</span>';
-        if (l.includes('GDQP')) return `<span class="badge bg-success">${l}</span>`;
-        if (l.includes('NKH')) return `<span class="badge bg-warning text-dark">${l}</span>`;
-        if (l.includes('TC')) return `<span class="badge bg-info text-dark">${l}</span>`;
-        return `<span class="badge bg-primary">${l}</span>`;
-    };
-
-    let html = '';
-    for (let classId in sub.classes) {
-        let items = sub.classes[classId];
-        let rowSpan = items.length;
-
-        items.forEach((item, idx) => {
-            let pendingItem = window.pendingMasterEdits.find(p => p.rowIndex === item.rowIndex);
-            let viewData = pendingItem || item;
-            let rowBg = pendingItem ? 'background-color: #fffbeb;' : '';
-            let pendingBadge = pendingItem ? `<div class="mt-1"><span class="badge bg-warning text-dark"><i class="fa-solid fa-clock me-1"></i>Chờ lưu</span></div>` : '';
-
-            let tietBd = parseInt(viewData.tietBd) || 0;
-            let soTiet = parseInt(viewData.soTiet) || 1;
-            let thuLabel = parseInt(viewData.thu) === 8 ? 'Chủ nhật' : `Thứ ${viewData.thu}`;
-            let tietStr = tietBd > 0 ? `${thuLabel} • Tiết ${tietBd}-${tietBd + soTiet - 1}` : 'VLE';
-            let dateStr = (viewData.ngayBatDau && viewData.ngayKetThuc)
-                ? `<span class="fw-semibold text-dark">${viewData.ngayBatDau}</span><br><small class="text-muted">đến ${viewData.ngayKetThuc}</small>`
-                : (viewData.ngayBatDau || '-');
-            let ngoaiLeHtml = viewData.ngayNgoaiLe ? `<div class="mt-1"><small class="text-danger fw-bold"><i class="fa-solid fa-calendar-xmark me-1"></i>Nghỉ: ${viewData.ngayNgoaiLe}</small></div>` : '';
-            let ghiChuHtml = viewData.ghiChu ? `<div class="small text-secondary mt-1">${viewData.ghiChu}</div>` : '';
-
-            html += `<tr style="${rowBg}">`;
-
-            if (idx === 0) {
-                html += `
-                <td rowspan="${rowSpan}" class="text-center align-middle border-end bg-white">
-                    <span class="badge bg-light text-primary border border-primary-subtle font-monospace fs-6 px-2 py-1">${classId}</span>
-                </td>`;
-            }
-
-            html += `
-                <td class="text-center align-middle">
-                    <span class="fw-bold text-dark">${tietStr}</span>
-                    ${viewData.thoiGian ? `<br><small class="text-primary fw-semibold">${viewData.thoiGian}</small>` : ''}
-                    ${pendingBadge}
-                </td>
-                <td class="text-center align-middle">
-                    <span class="fw-bold text-dark">${viewData.phong || '-'}</span>
-                    ${viewData.hinhThuc ? `<br><small class="text-muted">${viewData.hinhThuc}</small>` : ''}
-                </td>
-                <td class="text-center align-middle" style="font-size: 13px;">${dateStr}${ngoaiLeHtml}</td>
-                <td class="text-center align-middle fw-semibold text-warning-emphasis">${viewData.gv || '-'}</td>
-                <td class="text-center align-middle">
-                    ${getLoaiBadge(viewData.loaiDK)}
-                    ${ghiChuHtml}
-                </td>`;
-
-            if (idx === 0) {
-                html += `
-                <td rowspan="${rowSpan}" class="text-center align-middle border-start border-end bg-white">
-                    <button class="btn btn-sm btn-outline-success fw-bold py-1 px-2 shadow-sm" onclick="openAssignStudentModal('${classId}')" title="Chỉ định sinh viên">
-                        <i class="fa-solid fa-user-plus"></i>
-                    </button>
-                </td>`;
-            }
-
-            html += `
-                <td class="text-center align-middle">
-                    <div class="d-flex justify-content-center gap-1">
-                        <button class="btn btn-sm btn-warning shadow-sm" onclick="openEditMasterTkbModal(${item.rowIndex})" title="Sửa buổi này"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn btn-sm btn-danger shadow-sm" onclick="deleteMasterTkbRow(${item.rowIndex})" title="Xóa buổi này"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                </td>
-            </tr>`;
-        });
+// 9. MỞ FORM THÊM / SỬA INLINE
+function openAddMasterTkbModal(prefillCurrentSubject = false) {
+    if (!$('#adminMasterInlineForm').hasClass('d-none') && currentEditMasterRowIndex === -1 && !prefillCurrentSubject) {
+        closeAdminMasterForm();
+        return;
     }
 
-    $('#adminMasterClassesBody').html(html);
-    $('#adminMasterScreen1').addClass('d-none');
-    $('#adminMasterScreen2').removeClass('d-none');
-};
-
-function openAddMasterTkbModal(prefillCurrentSubject = false) {
     currentEditMasterRowIndex = -1;
-    $('#masterTkbFormModal input:not([type="color"])').val('');
+    $('#adminMasterInlineForm input:not([type="color"]):not([type="checkbox"])').val('');
     $('#mId').prop('readonly', false);
-    $('#mColor').val('#e0f2fe');
+    $('#mLoaiDK').val('KH-BB');
     $('#mEffectiveDateGroup').addClass('d-none');
     $('#btnAddMasterSessionRow').removeClass('d-none');
     $('#btnQueueMasterEdit').addClass('d-none');
-$('#mLoaiDK').val('KH-BB');
+
     if (prefillCurrentSubject && currentAdminMasterSubjectKey && adminMasterGroupedSubjects[currentAdminMasterSubjectKey]) {
         let sub = adminMasterGroupedSubjects[currentAdminMasterSubjectKey];
         $('#mMon').val(sub.displayName || '');
         $('#mNamHoc').val(sub.namHoc || '');
         $('#mHocKy').val(sub.hocKy || '');
+        let firstLoai = Array.from(sub.loaiSet || [])[0];
+        if (firstLoai) $('#mLoaiDK').val(firstLoai);
     }
-// Nếu chưa có Năm học / Học kỳ -> tự lấy từ bộ lọc đang chọn để hiện ngay danh sách tuần
-    if (!$('#mNamHoc').val()) $('#mNamHoc').val($('#adminMasterTkbNamHoc').val() || $('#namHocSelect').val() || '');
-    if (!$('#mHocKy').val()) $('#mHocKy').val($('#adminMasterTkbHocKy').val() || $('#hocKySelect').val() || '');
-    $('#masterSessionsContainer').html('');
+
+    if (!$('#mNamHoc').val()) $('#mNamHoc').val($('#sysNamHocFilter').val() || $('#namHocSelect').val() || '');
+    if (!$('#mHocKy').val()) $('#mHocKy').val($('#sysHocKyFilter').val() || $('#hocKySelect').val() || '');
+
+    populateMasterDatalists();
+    $('#masterSessionsContainer').empty();
     addMasterSessionSlot(null, false);
-    $('#masterTkbModalTitle').text('Thêm Học phần MasterTKB (Hỗ trợ nhiều buổi)');
-    $('#masterTkbFormModal').modal('show');
+
+    $('#masterTkbModalTitle').text(prefillCurrentSubject ? `Thêm lớp / buổi cho: ${$('#mMon').val()}` : 'Thêm Học phần mới vào MasterTKB');
+    $('#adminMasterInlineForm').removeClass('d-none is-editing');
+    $('#adminMasterScreen1, #adminMasterScreen2').addClass('d-none');
+    $('#btnToggleAdminMasterForm').html('<i class="fa-solid fa-arrow-left"></i> Quay lại danh sách');
+    $('#systemTkbModal .modal-body').animate({ scrollTop: 80 }, 200);
 }
 
 function openEditMasterTkbModal(rowIndex) {
-    // Nếu buổi này đã nằm trong danh sách chờ -> nạp dữ liệu mới nhất trong danh sách chờ
     let pending = window.pendingMasterEdits.find(item => item.rowIndex === rowIndex);
     let c = pending || (window.cachedMasterTkb || []).find(item => item.rowIndex === rowIndex);
     if (!c) return;
 
     currentEditMasterRowIndex = rowIndex;
-
     $('#mId').val(c.id).prop('readonly', true);
     $('#mMon').val(c.mon);
     $('#mNamHoc').val(c.namHoc);
     $('#mHocKy').val(c.hocKy);
     $('#mGv').val(c.gv);
-    $('#mColor').val(c.color || '#e0f2fe');
-$('#mLoaiDK').val(c.loaiDK || 'KH-BB');
+    $('#mLoaiDK').val(c.loaiDK || 'KH-BB');
+
     $('#btnAddMasterSessionRow').addClass('d-none');
     $('#btnQueueMasterEdit').removeClass('d-none');
-    $('#masterSessionsContainer').html('');
+
+    populateMasterDatalists();
+    $('#masterSessionsContainer').empty();
     addMasterSessionSlot(c, true);
 
     let today = new Date();
@@ -1415,11 +1755,20 @@ $('#mLoaiDK').val(c.loaiDK || 'KH-BB');
     $('#mEffectiveDate').val(c.effectiveDate || todayStr);
     $('#mEffectiveDateGroup').removeClass('d-none');
 
-    $('#masterTkbModalTitle').text('Chỉnh sửa Buổi học MasterTKB');
-    $('#masterTkbFormModal').modal('show');
+    $('#masterTkbModalTitle').text(`Chỉnh sửa buổi học: ${c.id} - ${c.mon}`);
+    $('#adminMasterInlineForm').removeClass('d-none').addClass('is-editing');
+    $('#adminMasterScreen1, #adminMasterScreen2').addClass('d-none');
+    $('#btnToggleAdminMasterForm').html('<i class="fa-solid fa-arrow-left"></i> Quay lại danh sách');
+    $('#systemTkbModal .modal-body').animate({ scrollTop: 80 }, 200);
 }
 
-// ĐỌC DỮ LIỆU 1 BUỔI ĐANG SỬA TRÊN FORM
+function readSlotGhiChuWithCn(slot) {
+    let note = slot.find('.ms-ghichu').val().trim();
+    let isCn = slot.find('.ms-is-cn').is(':checked');
+    note = note.replace(/\[(cn|lịch cá nhân|lich ca nhan)\]/ig, '').trim();
+    return isCn ? (note ? `[CN] ${note}` : '[CN]') : note;
+}
+
 function collectSingleMasterEditPayload() {
     let id = $('#mId').val().trim();
     let mon = $('#mMon').val().trim();
@@ -1433,7 +1782,7 @@ function collectSingleMasterEditPayload() {
         namHoc: $('#mNamHoc').val().trim(),
         hocKy: $('#mHocKy').val().trim(),
         gv: $('#mGv').val().trim(),
-       color: slot.find('.ms-color').val() || '#e0f2fe',
+        color: slot.find('.ms-color').val() || '#e0f2fe',
         thu: slot.find('.ms-thu').val().trim(),
         tietBd: slot.find('.ms-tietbd').val(),
         soTiet: slot.find('.ms-sotiet').val(),
@@ -1444,32 +1793,26 @@ function collectSingleMasterEditPayload() {
         ngayKetThuc: slot.find('.ms-ngaykt').val().trim(),
         ngayNgoaiLe: slot.find('.ms-ngoaile').val().trim(),
         effectiveDate: $('#mEffectiveDate').val().trim(),
-ghiChu: slot.find('.ms-ghichu').val().trim(),
-loaiDK: $('#mLoaiDK').val() || ''
+        ghiChu: readSlotGhiChuWithCn(slot),
+        loaiDK: $('#mLoaiDK').val() || ''
     };
 }
 
-// ĐẨY BUỔI VỪA SỬA VÀO DANH SÁCH CHỜ
+// 10. DANH SÁCH CHỜ LƯU (QUEUE)
 window.addMasterEditToQueue = function() {
     let payload = collectSingleMasterEditPayload();
     if (!payload) return;
 
     let existIdx = window.pendingMasterEdits.findIndex(p => p.rowIndex === payload.rowIndex);
-    if (existIdx !== -1) {
-        window.pendingMasterEdits[existIdx] = payload;
-    } else {
-        window.pendingMasterEdits.push(payload);
-    }
+    if (existIdx !== -1) window.pendingMasterEdits[existIdx] = payload;
+    else window.pendingMasterEdits.push(payload);
 
     updatePendingMasterUI();
-    $('#masterTkbFormModal').modal('hide');
-    if (currentAdminMasterSubjectKey && !$('#adminMasterScreen2').hasClass('d-none')) {
-        openAdminMasterSubjectDetail(currentAdminMasterSubjectKey);
-    }
+    closeAdminMasterForm();
+    if (currentAdminMasterSubjectKey) openAdminMasterSubjectDetail(currentAdminMasterSubjectKey);
     alert(`Đã thêm buổi học lớp ${payload.id} vào danh sách chờ lưu!`);
 };
 
-// MỞ & RENDER DANH SÁCH CHỜ LƯU
 window.openPendingMasterEditsModal = function() {
     let tbody = $('#pendingMasterEditsBody');
     if (window.pendingMasterEdits.length === 0) {
@@ -1477,20 +1820,20 @@ window.openPendingMasterEditsModal = function() {
     } else {
         let html = '';
         window.pendingMasterEdits.forEach((p, idx) => {
-            let tietBd = parseInt(p.tietBd) || 0;
-            let soTiet = parseInt(p.soTiet) || 1;
+            let tietBd = parseInt(p.tietBd, 10) || 0;
+            let soTiet = parseInt(p.soTiet, 10) || 1;
             let tietStr = tietBd > 0 ? `Thứ ${p.thu} (Tiết ${tietBd}-${tietBd + soTiet - 1})` : 'VLE';
 
             html += `
             <tr>
-                <td class="fw-bold text-secondary">${p.id}</td>
+                <td class="fw-bold text-secondary font-monospace">${p.id}</td>
                 <td class="text-start fw-bold text-primary">${p.mon}</td>
                 <td><span class="fw-bold">${tietStr}</span>${p.thoiGian ? `<br><small class="text-muted">${p.thoiGian}</small>` : ''}</td>
                 <td><b>${p.phong || '-'}</b> / ${p.hinhThuc || '-'}<br><small class="text-warning-emphasis fw-bold">GV: ${p.gv || '-'}</small></td>
                 <td><span class="badge bg-primary-subtle text-primary border">${p.effectiveDate || 'Hôm nay'}</span></td>
                 <td>
-                    <button class="btn btn-sm btn-outline-warning fw-bold me-1" onclick="$('#pendingMasterEditsModal').modal('hide'); setTimeout(() => openEditMasterTkbModal(${p.rowIndex}), 300);" title="Sửa lại"><i class="fa-solid fa-pen"></i></button>
-                    <button class="btn btn-sm btn-outline-danger fw-bold" onclick="removePendingMasterEdit(${idx})" title="Bỏ khỏi hàng chờ"><i class="fa-solid fa-trash"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-warning fw-bold me-1" onclick="$('#pendingMasterEditsModal').modal('hide'); setTimeout(() => openEditMasterTkbModal(${p.rowIndex}), 250);" title="Sửa lại"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="removePendingMasterEdit(${idx})" title="Bỏ khỏi hàng chờ"><i class="fa-solid fa-trash"></i></button>
                 </td>
             </tr>`;
         });
@@ -1519,7 +1862,6 @@ window.clearPendingMasterEdits = function() {
     }
 };
 
-// GỬI LƯU TOÀN BỘ DANH SÁCH CHỜ LÊN SERVER (KÈM LOADING TOÀN TRANG)
 window.submitPendingMasterEdits = function() {
     if (window.pendingMasterEdits.length === 0) { alert("Danh sách chờ đang trống!"); return; }
 
@@ -1535,20 +1877,20 @@ window.submitPendingMasterEdits = function() {
         if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert(res);
         fetchAdminMasterTkb();
+        if (typeof reloadSystemTkbDataSilent === 'function') reloadSystemTkbDataSilent();
     }, function() {
         if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert("Lỗi kết nối máy chủ khi lưu hàng loạt!");
     });
 };
 
-// LƯU NGAY (THÊM MỚI NHIỀU BUỔI HOẶC SỬA 1 BUỔI) — KÈM LOADING TOÀN TRANG
+// 11. LƯU NGAY (THÊM NHIỀU BUỔI / SỬA 1 BUỔI) & XÓA BUỔI
 function saveMasterTkbForm() {
     if (currentEditMasterRowIndex !== -1) {
         let payload = collectSingleMasterEditPayload();
         if (!payload) return;
         payload.action = "editMasterTkb";
 
-        $('#masterTkbFormModal').modal('hide');
         if (typeof showSystemSyncFullLoader === 'function') {
             showSystemSyncFullLoader(`Đang cập nhật buổi học lớp ${payload.id} & đồng bộ SV...`, 6);
         }
@@ -1556,9 +1898,11 @@ function saveMasterTkbForm() {
         postToGAS(payload, function(res) {
             window.pendingMasterEdits = window.pendingMasterEdits.filter(p => p.rowIndex !== payload.rowIndex);
             updatePendingMasterUI();
+            closeAdminMasterForm();
             if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
             alert(res);
             fetchAdminMasterTkb();
+            if (typeof reloadSystemTkbDataSilent === 'function') reloadSystemTkbDataSilent();
         }, function() {
             if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
             alert("Lỗi kết nối máy chủ!");
@@ -1569,43 +1913,46 @@ function saveMasterTkbForm() {
         if (!id || !mon) { alert("Vui lòng nhập Mã lớp HP và Tên học phần!"); return; }
 
         let common = {
-            id: id, mon: mon,
+            id: id,
+            mon: mon,
             namHoc: $('#mNamHoc').val().trim(),
             hocKy: $('#mHocKy').val().trim(),
             gv: $('#mGv').val().trim(),
-           		loaiDK: $('#mLoaiDK').val() || ''
+            loaiDK: $('#mLoaiDK').val() || ''
         };
 
         let sessions = [];
         $('.master-session-slot').each(function() {
-            let thuRaw = $(this).find('.ms-thu').val().trim();
+            let slot = $(this);
+            let thuRaw = slot.find('.ms-thu').val().trim();
             let thuList = thuRaw ? thuRaw.split(',').map(x => x.trim()).filter(Boolean) : [''];
             let baseSlot = Object.assign({
-                tietBd: $(this).find('.ms-tietbd').val(),
-                soTiet: $(this).find('.ms-sotiet').val(),
-                thoiGian: $(this).find('.ms-thoigian').val().trim(),
-                phong: $(this).find('.ms-phong').val().trim(),
-                hinhThuc: $(this).find('.ms-hinhthuc').val().trim(),
-                ngayBatDau: $(this).find('.ms-ngaybd').val().trim(),
-                ngayKetThuc: $(this).find('.ms-ngaykt').val().trim(),
-                ngayNgoaiLe: $(this).find('.ms-ngoaile').val().trim(),
-		ghiChu: $(this).find('.ms-ghichu').val().trim(),
-color: $(this).find('.ms-color').val() || '#e0f2fe'
+                tietBd: slot.find('.ms-tietbd').val(),
+                soTiet: slot.find('.ms-sotiet').val(),
+                thoiGian: slot.find('.ms-thoigian').val().trim(),
+                phong: slot.find('.ms-phong').val().trim(),
+                hinhThuc: slot.find('.ms-hinhthuc').val().trim(),
+                ngayBatDau: slot.find('.ms-ngaybd').val().trim(),
+                ngayKetThuc: slot.find('.ms-ngaykt').val().trim(),
+                ngayNgoaiLe: slot.find('.ms-ngoaile').val().trim(),
+                ghiChu: readSlotGhiChuWithCn(slot),
+                color: slot.find('.ms-color').val() || '#e0f2fe'
             }, common);
             thuList.forEach(t => sessions.push(Object.assign({ thu: t }, baseSlot)));
         });
 
         if (sessions.length === 0) { alert("Vui lòng thêm ít nhất 1 buổi học!"); return; }
 
-        $('#masterTkbFormModal').modal('hide');
         if (typeof showSystemSyncFullLoader === 'function') {
             showSystemSyncFullLoader(`Đang thêm ${sessions.length} buổi học vào MasterTKB...`, 6);
         }
 
         postToGAS({ action: "bulkAddMasterTkb", sessions: sessions }, function(res) {
+            closeAdminMasterForm();
             if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
             alert(res);
             fetchAdminMasterTkb();
+            if (typeof reloadSystemTkbDataSilent === 'function') reloadSystemTkbDataSilent();
         }, function() {
             if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
             alert("Lỗi kết nối máy chủ!");
@@ -1613,9 +1960,8 @@ color: $(this).find('.ms-color').val() || '#e0f2fe'
     }
 }
 
-// XÓA 1 BUỔI HỌC — KÈM LOADING TOÀN TRANG
 function deleteMasterTkbRow(rowIndex) {
-    if (!confirm("Bạn có chắc chắn muốn xóa buổi học này khỏi hệ thống?")) return;
+    if (!confirm("Bạn có chắc chắn muốn xóa buổi học này khỏi hệ thống (và tự động xóa khỏi TKB sinh viên)?")) return;
 
     if (typeof showSystemSyncFullLoader === 'function') {
         showSystemSyncFullLoader("Đang xóa buổi học khỏi MasterTKB...", 5);
@@ -1627,41 +1973,12 @@ function deleteMasterTkbRow(rowIndex) {
         if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert(res);
         fetchAdminMasterTkb();
+        if (typeof reloadSystemTkbDataSilent === 'function') reloadSystemTkbDataSilent();
     }, function() {
         if (typeof hideSystemSyncFullLoader === 'function') hideSystemSyncFullLoader();
         alert("Lỗi kết nối máy chủ!");
     });
 }
-
-window.adminShowHidden = false; // Mặc định ban đầu CHỈ hiện bài công khai (Góc nhìn Sinh viên)
-
-window.toggleAdminShowHidden = function() {
-    window.adminShowHidden = !window.adminShowHidden;
-    let btn = $('#btnToggleHiddenPosts');
-
-    if (window.adminShowHidden) {
-        // Đang BẬT xem tất cả -> Nút sẽ đề nghị chuyển về xem công khai
-        $('body').removeClass('hide-hidden-posts');
-        btn.html('<i class="fa-solid fa-eye-slash me-1"></i> Ẩn');
-        btn.removeClass('btn-secondary text-white').addClass('btn-info text-dark');
-    } else {
-        // Đang TẮT (Chỉ xem công khai) -> Nút sẽ đề nghị xem tất cả
-        $('body').addClass('hide-hidden-posts');
-        btn.html('<i class="fa-solid fa-eye me-1"></i> Hiện');
-        btn.removeClass('btn-info text-dark').addClass('btn-secondary text-white');
-    }
-
-    // Tự động ẩn/hiện tiêu đề khối nếu không còn bài viết nào bên trong
-    ['HocThuat', 'RenLuyen'].forEach(type => {
-        let visibleCount = $(`#tbItems${type} .tb-list-item:visible`).length;
-        if (visibleCount === 0) {
-            $(`#tbSection${type}`).addClass('d-none');
-        } else {
-            $(`#tbSection${type}`).removeClass('d-none');
-        }
-    });
-};
-
 // Thêm đoạn này vào dưới cùng của tệp Source 8
 window.isAdminActionsEnabled = false;
 

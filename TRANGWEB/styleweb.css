@@ -8645,3 +8645,175 @@ body.dark-mode .utkb-cf-btn-cancel:hover {
     color: #0f4c81;
     text-decoration: underline;
 }
+/* ==========================================================================
+   TÍCH HỢP QUẢN LÝ MASTERTKB (ADMIN) TRONG #systemTkbModal
+   ========================================================================== */
+.sys-reg-radio-item.adm-master-radio {
+    border-color: #fda4af;
+    background: #fff5f6;
+    color: #9f1239;
+    margin-left: auto;
+}
+.sys-reg-radio-item.adm-master-radio .sys-radio-dot {
+    border-color: #e11d48;
+}
+.sys-reg-radio-item.adm-master-radio .sys-radio-dot::after {
+    background: #e11d48;
+}
+.sys-reg-radio-item.adm-master-radio:hover {
+    border-color: #e11d48;
+    background: #ffe4e6;
+}
+.sys-reg-radio-item.adm-master-radio.active {
+    border-color: #be123c;
+    background: linear-gradient(135deg, #be123c, #e11d48);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+}
+.sys-reg-radio-item.adm-master-radio.active .sys-radio-dot {
+    border-color: #ffffff;
+}
+.sys-reg-radio-item.adm-master-radio.active .sys-radio-dot::after {
+    background: #ffffff;
+}
+.sys-reg-radio-item.adm-master-radio.active .badge {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.adm-master-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+}
+
+.adm-master-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    font-size: 13px;
+    color: #334155;
+    font-weight: 600;
+}
+
+.adm-btn-pending {
+    background: #fef3c7 !important;
+    border-color: #f59e0b !important;
+    color: #92400e !important;
+}
+.adm-btn-pending:hover {
+    background: #fde68a !important;
+    color: #78350f !important;
+}
+
+.adm-btn-queue {
+    background-color: #7c3aed !important;
+}
+.adm-btn-queue:hover {
+    background-color: #6d28d9 !important;
+}
+
+.adm-cat-chip {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+.adm-cat-chip:hover {
+    border-color: #0d4c73;
+    color: #0d4c73;
+    background: #eff6ff;
+}
+.adm-cat-chip.active {
+    background: #0d4c73;
+    border-color: #0d4c73;
+    color: #ffffff;
+}
+
+.adm-master-detail-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #0d4c73;
+    border-radius: 10px;
+}
+
+.adm-color-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(15, 23, 42, 0.28);
+    vertical-align: middle;
+    margin-right: 5px;
+}
+
+.adm-class-code-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #0d4c73;
+    border: 1px solid #bfdbfe;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+/* Dark Mode */
+body.dark-mode .sys-reg-radio-item.adm-master-radio {
+    background: #2b131b !important;
+    border-color: #9f1239 !important;
+    color: #fda4af !important;
+}
+body.dark-mode .sys-reg-radio-item.adm-master-radio.active {
+    background: linear-gradient(135deg, #be123c, #e11d48) !important;
+    color: #ffffff !important;
+}
+body.dark-mode .adm-master-toolbar,
+body.dark-mode .adm-master-detail-bar {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+}
+body.dark-mode .adm-master-stat-pill,
+body.dark-mode .adm-cat-chip {
+    background: #131c30 !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+body.dark-mode .adm-cat-chip.active {
+    background: #1d4ed8 !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .adm-class-code-pill {
+    background: #172554 !important;
+    color: #93c5fd !important;
+    border-color: #1d4ed8 !important;
+}
+
+@media (max-width: 767.98px) {
+    .sys-reg-radio-item.adm-master-radio {
+        margin-left: 0;
+    }
+}

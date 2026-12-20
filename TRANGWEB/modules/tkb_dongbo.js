@@ -417,12 +417,20 @@ function getClassRegistrationState(c, claimedRows = []) {
 }
 // 7. Chuyển đổi qua lại giữa các nút Radio
 window.onChangeSysRegMode = function(mode) {
+    let isAdminActive = (typeof isAdmin !== 'undefined' && isAdmin);
+    if (mode === 'master_tkb' && !isAdminActive) mode = 'theo_ke_hoach';
+
     currentSysRegMode = mode;
-	if (typeof resetGsScreenState === 'function') resetGsScreenState();
+    if (typeof resetGsScreenState === 'function') resetGsScreenState();
+    if (mode !== 'master_tkb' && typeof resetAdminMasterViewState === 'function') {
+        resetAdminMasterViewState();
+    }
+
     $('#lblRegModeKH').toggleClass('active', mode === 'theo_ke_hoach');
     $('#lblRegModeNKH').toggleClass('active', mode === 'ngoai_ke_hoach');
     $('#lblRegModeGDQP').toggleClass('active', mode === 'gdqp_an');
     $('#lblRegModeDLH').toggleClass('active', mode === 'dat_lich_hen');
+    $('#lblRegModeMaster').toggleClass('active', mode === 'master_tkb');
 
     if (mode === 'theo_ke_hoach') {
         $('#sysRegSectionTitle').text('Đăng ký theo kế hoạch');
@@ -432,6 +440,8 @@ window.onChangeSysRegMode = function(mode) {
         $('#sysRegSectionTitle').text('Giáo dục Quốc phòng - An ninh (GDQP-AN)');
     } else if (mode === 'dat_lich_hen') {
         $('#sysRegSectionTitle').text('Đặt lịch hẹn / Học nhóm');
+    } else if (mode === 'master_tkb') {
+        $('#sysRegSectionTitle').text('Quản lý dữ liệu MasterTKB (Quản trị viên)');
     }
 
     renderSystemCoursesList();
@@ -453,33 +463,45 @@ function buildSystemFilters() {
 function openSystemTkbModal(initialMode = 'theo_ke_hoach') {
     if (typeof updateTkbDetailedView === 'function') updateTkbDetailedView("Đồng bộ học phần");
 
+    let isAdminActive = (typeof isAdmin !== 'undefined' && isAdmin);
+    $('#lblRegModeMaster').toggleClass('d-none', !isAdminActive);
+
+    if (initialMode === 'master_tkb' && !isAdminActive) {
+        initialMode = 'theo_ke_hoach';
+    }
+
     $('#sysScreen2').addClass('d-none');
     $('#sysScreen1').removeClass('d-none');
     $('#sysSearchCourseInput').val('');
-	if (typeof resetGsScreenState === 'function') resetGsScreenState();
+    if (typeof resetGsScreenState === 'function') resetGsScreenState();
+    if (typeof resetAdminMasterViewState === 'function') resetAdminMasterViewState();
+
     currentSysRegMode = initialMode || 'theo_ke_hoach';
     $('input[name="sysRegMode"][value="' + currentSysRegMode + '"]').prop('checked', true);
     $('#lblRegModeKH').toggleClass('active', currentSysRegMode === 'theo_ke_hoach');
     $('#lblRegModeNKH').toggleClass('active', currentSysRegMode === 'ngoai_ke_hoach');
     $('#lblRegModeGDQP').toggleClass('active', currentSysRegMode === 'gdqp_an');
     $('#lblRegModeDLH').toggleClass('active', currentSysRegMode === 'dat_lich_hen');
+    $('#lblRegModeMaster').toggleClass('active', currentSysRegMode === 'master_tkb');
 
     const titleMap = {
         'theo_ke_hoach': 'Đăng ký theo kế hoạch',
         'ngoai_ke_hoach': 'Đăng ký ngoài kế hoạch',
         'gdqp_an': 'Giáo dục Quốc phòng - An ninh (GDQP-AN)',
-        'dat_lich_hen': 'Đặt lịch hẹn / Học nhóm'
+        'dat_lich_hen': 'Đặt lịch hẹn / Học nhóm',
+        'master_tkb': 'Quản lý dữ liệu MasterTKB (Quản trị viên)'
     };
     $('#sysRegSectionTitle').text(titleMap[currentSysRegMode] || 'Đăng ký theo kế hoạch');
 
-    $('#sysCoursesTableWrap').toggleClass('d-none', currentSysRegMode === 'dat_lich_hen');
+    $('#sysCoursesTableWrap').toggleClass('d-none', currentSysRegMode === 'dat_lich_hen' || currentSysRegMode === 'master_tkb');
     $('#sysGroupStudyArea').toggleClass('d-none', currentSysRegMode !== 'dat_lich_hen');
+    $('#sysAdminMasterArea').toggleClass('d-none', currentSysRegMode !== 'master_tkb');
+    $('#sysRegisteredSection').toggleClass('d-none', currentSysRegMode === 'master_tkb');
 
     $('#systemTkbModal').modal('show');
     $('#systemSubjectsContainer').html('<tr><td colspan="6" class="text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin fs-4 mb-2"></i><br>Đang tải danh sách học phần...</td></tr>');
     $('#sysRegisteredTableBody').html('<tr><td colspan="9" class="text-center text-muted py-3"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang kiểm tra các học phần đã đồng bộ...</td></tr>');
 
-    // Tải song song danh sách Đặt lịch hẹn & danh sách sinh viên (phục vụ xem danh sách ĐK)
     if (typeof loadGroupStudyList === 'function') {
         if (!window.allUsersDataForSearch || window.allUsersDataForSearch.length === 0) {
             $.ajax({
@@ -492,7 +514,7 @@ function openSystemTkbModal(initialMode = 'theo_ke_hoach') {
         loadGroupStudyList(true);
     }
 
-  let reqSystem = $.ajax({
+    let reqSystem = $.ajax({
         url: SCRIPT_URL + "?action=getSystemTKBList&mssv=" + currentUser.mssv + "&_=" + new Date().getTime(),
         method: "GET",
         dataType: "json",
@@ -526,13 +548,31 @@ function openSystemTkbModal(initialMode = 'theo_ke_hoach') {
         if (currentMainNH) $('#sysNamHocFilter').val(currentMainNH);
         if (currentMainHK) $('#sysHocKyFilter').val(currentMainHK);
 
+        if (isAdminActive && typeof fetchAdminMasterTkb === 'function') {
+            fetchAdminMasterTkb();
+        }
         renderSystemCoursesList();
     }).fail(function() {
         $('#systemSubjectsContainer').html('<tr><td colspan="6"><div class="alert alert-danger m-0 text-center">Lỗi khi tải dữ liệu hệ thống! Vui lòng thử lại sau.</div></td></tr>');
         $('#sysRegisteredTableBody').html('<tr><td colspan="9" class="text-center text-danger py-3">Không thể tải dữ liệu đã đồng bộ.</td></tr>');
     });
 }
-// 8. Render Màn hình 1 (Danh sách học phần giống ảnh 1) + Bảng Đã đồng bộ bên dưới (giống ảnh 3)
+
+// Tải ngầm lại dữ liệu Đồng bộ + TKB sau khi Admin sửa MasterTKB
+window.reloadSystemTkbDataSilent = function() {
+    if (!currentUser) return;
+    $.when(
+        $.ajax({ url: SCRIPT_URL + "?action=getSystemTKBList&mssv=" + currentUser.mssv + "&_=" + new Date().getTime(), method: "GET", dataType: "json", cache: false }),
+        $.ajax({ url: SCRIPT_URL + "?action=getTKBUser&mssv=" + currentUser.mssv + "&_=" + new Date().getTime(), method: "GET", dataType: "json", cache: false })
+    ).done(function(sysRes, tkbRes) {
+        let data = sysRes[0] || {};
+        let tkbRaw = tkbRes[0];
+        if (Array.isArray(tkbRaw) && typeof processTKBData === 'function') processTKBData(tkbRaw);
+        globalSystemCourses = data.allCourses || [];
+        userRegisteredCourseIds = (data.registeredIds || []).map(id => String(id).trim());
+        renderRegisteredCoursesTable();
+    });
+};// 8. Render Màn hình 1 (Danh sách học phần giống ảnh 1) + Bảng Đã đồng bộ bên dưới (giống ảnh 3)
 function renderSystemCoursesList() {
     let container = $('#systemSubjectsContainer');
     let filterNH = $('#sysNamHocFilter').val();
@@ -606,6 +646,30 @@ function renderSystemCoursesList() {
     }
 
     // Nếu đang ở mục Đặt lịch hẹn -> ẩn bảng học phần, hiện bảng Đặt lịch hẹn
+   // Cập nhật badge đếm số học phần cho tab Admin MasterTKB
+    let isAdminActive = (typeof isAdmin !== 'undefined' && isAdmin);
+    if (isAdminActive && typeof updateAdminMasterBadgeCount === 'function') {
+        updateAdminMasterBadgeCount();
+    }
+
+    // Chế độ Quản lý MasterTKB (Chỉ Admin)
+    if (currentSysRegMode === 'master_tkb' && isAdminActive) {
+        $('#sysCoursesTableWrap, #sysGroupStudyArea, #sysRegisteredSection').addClass('d-none');
+        $('#sysAdminMasterArea').removeClass('d-none');
+        if (typeof renderAdminMasterTkbTable === 'function') {
+            if (!window.cachedMasterTkb || window.cachedMasterTkb.length === 0) {
+                fetchAdminMasterTkb();
+            } else {
+                renderAdminMasterTkbTable();
+            }
+        }
+        return;
+    }
+
+    $('#sysAdminMasterArea').addClass('d-none');
+    $('#sysRegisteredSection').removeClass('d-none');
+
+    // Chế độ Đặt lịch hẹn
     if (currentSysRegMode === 'dat_lich_hen') {
         $('#sysCoursesTableWrap').addClass('d-none');
         $('#sysGroupStudyArea').removeClass('d-none');
