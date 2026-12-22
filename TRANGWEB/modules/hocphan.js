@@ -340,7 +340,6 @@ for (const [groupName, html] of Object.entries(groupHtml)) {
         'Cấu trúc đại số', 
         'Cấu trúc dữ liệu', 
    
-        'Tư tưởng Hồ Chí Minh',
     'Năm 1',
 	 'Hình học cao cấp hai chiều và ba chiều',
 	
