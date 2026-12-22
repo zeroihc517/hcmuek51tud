@@ -299,7 +299,7 @@ function closeAndOpenEditDeadline(sheetRowIndex) {
 // =========================================================================
 // QUẢN LÝ PHIÊN ĐĂNG NHẬP & CHỐT CHỐNG TRẮNG TRANG (CHỈ CHẠY TRÊN PORTAL)
 // =========================================================================
-const IDLE_TIMEOUT_MS = 14400000; // 4 tiếng
+const IDLE_TIMEOUT_MS = 10800000; // 4 tiếng
 let inactivityTimer;
 let lastActiveWriteAt = 0;
 
@@ -399,7 +399,7 @@ function autoLogoutStudent(isSilent = false) {
         let toastEl = document.getElementById('autoToast');
         let toastBody = document.getElementById('autoToastMessage');
         if (toastEl && toastBody) {
-            toastBody.innerText = "Phiên làm việc đã hết hạn do không hoạt động. Vui lòng đăng nhập lại!";
+            toastBody.innerText = "Phiên làm việc đã hết hạn do 3 tiếng không hoạt động. Vui lòng đăng nhập lại!";
             toastEl.classList.remove('bg-success', 'bg-primary');
             toastEl.classList.add('bg-danger');
             let toast = new bootstrap.Toast(toastEl, { delay: 3000 });
