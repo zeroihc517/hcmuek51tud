@@ -297,7 +297,7 @@ function closeAndOpenEditDeadline(sheetRowIndex) {
 }
 
 // =========================================================================
-// QUẢN LÝ PHIÊN ĐĂNG NHẬP & TỰ ĐỘNG ĐĂNG XUẤT (CHỈ CHẠY TRÊN TRANG PORTAL)
+// QUẢN LÝ PHIÊN ĐĂNG NHẬP & CHỐT CHỐNG TRẮNG TRANG (CHỈ CHẠY TRÊN PORTAL)
 // =========================================================================
 const IDLE_TIMEOUT_MS = 14400000; // 4 tiếng
 let inactivityTimer;
@@ -307,6 +307,18 @@ function isMainPortalPage() {
     const path = (window.location.pathname || "").toLowerCase();
     if (path.includes("login") || path.includes("webduphong")) return false;
     return path.includes("portal") || document.querySelector(".app-container") !== null;
+}
+
+function safeGetCurrentUser() {
+    const raw = localStorage.getItem('currentUser');
+    if (!raw) return null;
+    try {
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.mssv) ? parsed : null;
+    } catch (e) {
+        localStorage.removeItem('currentUser');
+        return null;
+    }
 }
 
 function redirectToLoginSafe() {
@@ -364,12 +376,34 @@ function resetInactivityTimer(forceWrite = false) {
     inactivityTimer = setTimeout(() => autoLogoutStudent(false), IDLE_TIMEOUT_MS);
 }
 
+// Chốt an toàn: không bao giờ để lộ nền xám trống trên portal
+function ensurePortalVisible() {
+    if (!isMainPortalPage()) return;
+
+    currentUser = safeGetCurrentUser();
+    if (!currentUser) {
+        window.location.replace("login.html");
+        return;
+    }
+
+    const appEl = document.querySelector('.app-container');
+    if (appEl && window.getComputedStyle(appEl).display === 'none') {
+        $('.app-container, .mobile-header').css('display', '');
+        $('#globalScreenLoader').fadeOut(200);
+
+        if (typeof initGlobalApp === 'function' && !window.__portalRecovered) {
+            window.__portalRecovered = true;
+            try { initGlobalApp(); } catch (e) { console.error("Khôi phục initGlobalApp lỗi:", e); }
+            try { if (typeof renderUserInfo === 'function') renderUserInfo(); } catch (e) {}
+            try { if (typeof fetchAndRenderCategories === 'function') fetchAndRenderCategories(); } catch (e) {}
+        }
+    }
+}
+
 function checkSessionExpiryOnLoad() {
     if (!isMainPortalPage()) return;
 
-    currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
-
-    // Nếu mất phiên trên portal1/portal2 -> chuyển về login.html thay vì hiện nền xám
+    currentUser = safeGetCurrentUser();
     if (!currentUser) {
         window.location.replace("login.html");
         return;
@@ -397,7 +431,13 @@ function initInactivityTracker() {
     document.addEventListener('visibilitychange', function() {
         if (document.visibilityState === 'visible') {
             checkSessionExpiryOnLoad();
+            setTimeout(ensurePortalVisible, 300);
         }
+    });
+
+    window.addEventListener('pageshow', function() {
+        checkSessionExpiryOnLoad();
+        setTimeout(ensurePortalVisible, 300);
     });
 }
 
@@ -415,6 +455,11 @@ $(document).ready(function() {
         setTimeout(function() {
             clearInterval(checkInitialLoad);
         }, 8000);
+    }
+
+    // Chốt kiểm tra lại ngay sau khi loader 5 giây tắt
+    if (isMainPortalPage()) {
+        setTimeout(ensurePortalVisible, 5600);
     }
 });
 
