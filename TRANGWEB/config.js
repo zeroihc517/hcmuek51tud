@@ -18,7 +18,12 @@
 
         let globalDeadlineData = [];
 
-       let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+       let currentUser = null;
+try {
+    currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+} catch (e) {
+    localStorage.removeItem('currentUser');
+}
 
         let pendingEventAction = {}; // Lưu trữ hành động cho Lịch (Edit/Delete Scope)
 

@@ -408,6 +408,17 @@ function autoLogoutStudent(isSilent = false) {
             alert("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại!");
         }
 
+        try {
+            let toastEl = document.getElementById('autoToast');
+            let toastBody = document.getElementById('autoToastMessage');
+            if (toastEl && toastBody && typeof bootstrap !== 'undefined') {
+                toastBody.innerText = "Phiên làm việc đã hết hạn do không hoạt động. Vui lòng đăng nhập lại!";
+                toastEl.classList.remove('bg-success', 'bg-primary');
+                toastEl.classList.add('bg-danger');
+                new bootstrap.Toast(toastEl, { delay: 3000 }).show();
+            }
+        } catch (e) {}
+
         setTimeout(redirectToLoginSafe, 1500);
     } else {
         redirectToLoginSafe();
