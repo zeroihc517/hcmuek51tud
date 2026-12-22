@@ -865,10 +865,11 @@ window.adminFetchUserData = function() {
 // =========================================================================
 
 // Fix xếp lớp modal con (Chỉ định SV / Hàng chờ lưu) trên nền #systemTkbModal
-$(document).on('show.bs.modal', '#assignStudentModal, #pendingMasterEditsModal', function() {
+$(document).on('show.bs.modal shown.bs.modal', '#assignStudentModal, #pendingMasterEditsModal', function() {
+    $(this).css('z-index', 1085);
     setTimeout(() => {
         $('.modal-backdrop').last().css('z-index', 1080);
-    }, 10);
+    }, 20);
 });
 $(document).on('hidden.bs.modal', '#assignStudentModal, #pendingMasterEditsModal', function() {
     if ($('#systemTkbModal').hasClass('show')) {
@@ -876,14 +877,68 @@ $(document).on('hidden.bs.modal', '#assignStudentModal, #pendingMasterEditsModal
     }
 });
 
+// Tự tạo #assignStudentModal nếu portal1.html lỡ bị xóa mất hoặc thiếu
+function ensureAssignStudentModal() {
+    if ($('#assignStudentModal').length > 0) {
+        $('#assignStudentModal').css('z-index', 1085);
+        return;
+    }
+    $('body').append(`
+        <div class="modal fade" id="assignStudentModal" tabindex="-1" aria-hidden="true" style="z-index: 1085;">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+                    <div class="modal-header text-white" style="background-color: #0d4c73;">
+                        <h6 class="modal-title m-0 fw-bold">
+                            <i class="fa-solid fa-users me-2"></i>Chỉ định Sinh viên lớp <span id="assignCourseTitleBadge" class="badge bg-warning text-dark ms-1"></span>
+                        </h6>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="assignCourseId" value="">
+                        <p class="text-muted small mb-3">
+                            Tích chọn các sinh viên tham gia lớp học phần này. Hệ thống sẽ tự động sao chép (hoặc gỡ bỏ khi bỏ tích) khỏi TKB cá nhân của sinh viên.
+                        </p>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div class="input-group input-group-sm" style="max-width: 320px;">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                                <input type="text" id="assignStudentSearch" class="form-control fw-semibold" placeholder="Tìm MSSV hoặc họ tên..." oninput="filterAssignStudentList()">
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary-subtle text-primary border" id="assignSelectedCount">Đã chọn: 0</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="toggleAllAssignStudents(true)">Chọn tất cả</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" onclick="toggleAllAssignStudents(false)">Bỏ chọn</button>
+                            </div>
+                        </div>
+                        <div class="row g-2" id="assignStudentList" style="max-height: 380px; overflow-y: auto;"></div>
+                    </div>
+                    <div class="modal-footer border-0 bg-light">
+                        <button type="button" class="btn btn-light border fw-bold px-3" data-bs-dismiss="modal">Đóng</button>
+                        <button type="button" class="btn text-white px-4 fw-bold" style="background-color: #0d4c73;" onclick="saveAssignedStudents()">
+                            <i class="fa-solid fa-floppy-disk me-1"></i> Lưu chỉ định
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
 // 1. Chỉ định sinh viên (có tìm kiếm & chọn nhanh)
 window.openAssignStudentModal = function(courseId) {
+    ensureAssignStudentModal();
+
     $('#assignCourseId').val(courseId);
     $('#assignCourseTitleBadge').text(courseId);
     $('#assignStudentSearch').val('');
     $('#assignSelectedCount').text('Đang tải...');
     $('#assignStudentList').html('<div class="col-12 text-center text-muted py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải danh sách sinh viên...</div>');
-    $('#assignStudentModal').modal('show');
+
+    const modalEl = document.getElementById('assignStudentModal');
+    if (window.bootstrap && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl, { focus: false }).show();
+    } else {
+        $('#assignStudentModal').modal('show');
+    }
 
     $.ajax({
         url: SCRIPT_URL + "?action=getCourseAssignees&courseId=" + encodeURIComponent(courseId),
@@ -891,18 +946,19 @@ window.openAssignStudentModal = function(courseId) {
         dataType: "json",
         success: function(res) {
             let users = res.users || [];
-            let assigned = res.assigned || [];
+            let assignedSet = new Set((res.assigned || []).map(x => String(x).trim()));
             let html = '';
 
-            users.forEach(u => {
-                let isChecked = assigned.includes(u.mssv) ? 'checked' : '';
-                let searchText = `${u.mssv} ${u.name || ''}`.toLowerCase().replace(/"/g, '&quot;');
+            users.forEach((u, idx) => {
+                let mssvStr = String(u.mssv || '').trim();
+                let isChecked = assignedSet.has(mssvStr) ? 'checked' : '';
+                let searchText = `${mssvStr} ${u.name || ''}`.toLowerCase().replace(/"/g, '&quot;');
                 html += `
                 <div class="col-md-6 assign-student-item" data-search="${searchText}">
                     <label class="form-check p-2 px-3 border rounded-3 bg-light d-flex align-items-center gap-2 m-0" style="cursor: pointer;">
-                        <input class="form-check-input m-0 cb-assign-student" type="checkbox" value="${u.mssv}" id="cb_${u.mssv}" ${isChecked} onchange="updateAssignSelectedCount()">
+                        <input class="form-check-input m-0 cb-assign-student" type="checkbox" value="${mssvStr}" id="cb_assign_${idx}" ${isChecked} onchange="updateAssignSelectedCount()">
                         <span class="fw-bold text-dark" style="font-size: 13.5px;">
-                            <span class="text-primary">${u.mssv}</span> - ${u.name || ''}
+                            <span class="text-primary">${mssvStr}</span> - ${u.name || ''}
                         </span>
                     </label>
                 </div>`;
@@ -939,7 +995,13 @@ window.saveAssignedStudents = function() {
     let selectedMssv = [];
     $('.cb-assign-student:checked').each(function() { selectedMssv.push($(this).val()); });
 
-    $('#assignStudentModal').modal('hide');
+    const modalEl = document.getElementById('assignStudentModal');
+    if (modalEl && window.bootstrap && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+    } else {
+        $('#assignStudentModal').modal('hide');
+    }
+
     if (typeof showSystemSyncFullLoader === 'function') {
         showSystemSyncFullLoader(`Đang cập nhật chỉ định lớp ${courseId}...`, 6);
     }
