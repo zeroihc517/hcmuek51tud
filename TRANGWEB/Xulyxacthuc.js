@@ -330,51 +330,7 @@ function redirectToLoginSafe() {
     }
 }
 
-function autoLogoutStudent(isSilent = false) {
-    if (!isMainPortalPage()) return;
 
-    if (localStorage.getItem('currentUser')) {
-        localStorage.removeItem('currentUser');
-        localStorage.removeItem('isAdmin');
-        localStorage.removeItem('lastActiveTime');
-        currentUser = null;
-        isAdmin = false;
-
-        if (isSilent) {
-            redirectToLoginSafe();
-            return;
-        }
-
-        let toastEl = document.getElementById('autoToast');
-        let toastBody = document.getElementById('autoToastMessage');
-        if (toastEl && toastBody) {
-            toastBody.innerText = "Phiên làm việc đã hết hạn do không hoạt động. Vui lòng đăng nhập lại!";
-            toastEl.classList.remove('bg-success', 'bg-primary');
-            toastEl.classList.add('bg-danger');
-            let toast = new bootstrap.Toast(toastEl, { delay: 3000 });
-            toast.show();
-        } else {
-            alert("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại!");
-        }
-
-        setTimeout(redirectToLoginSafe, 1500);
-    } else {
-        redirectToLoginSafe();
-    }
-}
-
-function resetInactivityTimer(forceWrite = false) {
-    if (!isMainPortalPage() || !currentUser) return;
-
-    const now = Date.now();
-    if (forceWrite || (now - lastActiveWriteAt > 30000)) {
-        localStorage.setItem('lastActiveTime', now.toString());
-        lastActiveWriteAt = now;
-    }
-
-    clearTimeout(inactivityTimer);
-    inactivityTimer = setTimeout(() => autoLogoutStudent(false), IDLE_TIMEOUT_MS);
-}
 
 // Chốt an toàn: không bao giờ để lộ nền xám trống trên portal
 function ensurePortalVisible() {
@@ -420,6 +376,67 @@ function checkSessionExpiryOnLoad() {
     resetInactivityTimer(true);
 }
 
+function autoLogoutStudent(isSilent = false) {
+    if (!isMainPortalPage()) return;
+
+    // Nếu tab đang ẩn ở nền thì chuyển thẳng về login, không chờ toast 1.5 giây
+    if (document.visibilityState !== 'visible') {
+        isSilent = true;
+    }
+
+    if (localStorage.getItem('currentUser')) {
+        localStorage.removeItem('currentUser');
+        localStorage.removeItem('isAdmin');
+        localStorage.removeItem('lastActiveTime');
+        currentUser = null;
+        isAdmin = false;
+
+        if (isSilent) {
+            redirectToLoginSafe();
+            return;
+        }
+
+        let toastEl = document.getElementById('autoToast');
+        let toastBody = document.getElementById('autoToastMessage');
+        if (toastEl && toastBody) {
+            toastBody.innerText = "Phiên làm việc đã hết hạn do không hoạt động. Vui lòng đăng nhập lại!";
+            toastEl.classList.remove('bg-success', 'bg-primary');
+            toastEl.classList.add('bg-danger');
+            let toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+            toast.show();
+        } else {
+            alert("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại!");
+        }
+
+        setTimeout(redirectToLoginSafe, 1500);
+    } else {
+        redirectToLoginSafe();
+    }
+}
+
+function resetInactivityTimer(forceWrite = false) {
+    if (!isMainPortalPage() || !currentUser) return;
+
+    const now = Date.now();
+
+    // Chặn lỗi: máy ngủ dậy / quay lại cửa sổ vừa nhích chuột đã bị reset ngược thời gian
+    if (!forceWrite) {
+        const lastActive = parseInt(localStorage.getItem('lastActiveTime') || '0', 10);
+        if (lastActive && (now - lastActive > IDLE_TIMEOUT_MS)) {
+            autoLogoutStudent(true);
+            return;
+        }
+    }
+
+    if (forceWrite || (now - lastActiveWriteAt > 30000)) {
+        localStorage.setItem('lastActiveTime', now.toString());
+        lastActiveWriteAt = now;
+    }
+
+    clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(() => autoLogoutStudent(false), IDLE_TIMEOUT_MS);
+}
+
 function initInactivityTracker() {
     if (!isMainPortalPage()) return;
 
@@ -428,17 +445,17 @@ function initInactivityTracker() {
         document.addEventListener(event, () => resetInactivityTimer(false), { passive: true });
     });
 
-    document.addEventListener('visibilitychange', function() {
-        if (document.visibilityState === 'visible') {
-            checkSessionExpiryOnLoad();
-            setTimeout(ensurePortalVisible, 300);
-        }
-    });
-
-    window.addEventListener('pageshow', function() {
+    const recheckOnReturn = () => {
         checkSessionExpiryOnLoad();
         setTimeout(ensurePortalVisible, 300);
+    };
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') recheckOnReturn();
     });
+
+    window.addEventListener('focus', recheckOnReturn);
+    window.addEventListener('pageshow', recheckOnReturn);
 }
 
 $(document).ready(function() {
