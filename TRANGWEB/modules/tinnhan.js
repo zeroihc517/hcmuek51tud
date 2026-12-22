@@ -174,35 +174,7 @@ window.openPersonalNotifications = function() {
     } else {
         $('#btnAdminSendPrivateMsgModal').addClass('d-none');
     }
-// LỊCH KIỂM TRA SẮP DIỄN RA (NHẮC TRƯỚC 4 NGÀY)
-    let upcomingExams = (typeof getUpcomingExamNotifs === 'function') ? getUpcomingExamNotifs() : [];
-    if (upcomingExams.length > 0) {
-        upcomingExams.forEach(ex => {
-            let isToday = ex.diffDays === 0;
-            let badgeText = isToday ? 'Thi hôm nay' : `Còn ${ex.diffDays} ngày`;
-            let badgeClass = isToday ? 'bg-danger' : (ex.diffDays === 1 ? 'bg-danger' : 'bg-warning text-dark');
-            let bgColor = isToday ? '#fef2f2' : '#fff7ed';
 
-            html += `
-            <div class="p-3 border-bottom position-relative" style="cursor: pointer; background: ${bgColor}; transition: 0.2s;"
-                 onclick="$('#personalNotificationModal').modal('hide'); if(typeof jumpToTKBFromNotice === 'function') jumpToTKBFromNotice('${ex.dateStr}', 'tkb-card-${ex.sheetRowIndex}');">
-                <div class="d-flex align-items-start gap-3">
-                    <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; font-size: 18px;">
-                        ✍️
-                    </div>
-                    <div>
-                        <div class="fw-bold text-danger mb-1" style="font-size: 14.5px;">
-                            Nhắc Lịch Kiểm Tra <span class="badge ${badgeClass} ms-1">${badgeText}</span>
-                        </div>
-                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">${ex.mon}</div>
-                        <div class="text-muted small mt-1">
-                            <i class="fa-regular fa-calendar-check me-1"></i>Ngày: <b>${ex.dateStr}</b>${ex.timeInfo ? ` (${ex.timeInfo})` : ''}${ex.roomInfo}
-                        </div>
-                    </div>
-                </div>
-            </div>`;
-        });
-    }
 // 1. DEADLINE SẮP ĐẾN HẠN (TRƯỚC 1 NGÀY / HÔM NAY)
     let upcomingDls = (typeof getUpcomingDeadlineNotifs === 'function') ? getUpcomingDeadlineNotifs() : [];
     if (upcomingDls.length > 0) {
@@ -780,40 +752,55 @@ window.insertEmojiToSpm = function(emoji) {
     txtArea.focus();
 };
 
+window.nearestUpcomingExamStartMs = null;
+
 window.updatePersonalNotificationBell = function() {
-    // 1. Chỉ đếm những thông báo Q&A thực sự chưa đọc (cột 7 === 'UNREAD')
     let unreadQACount = 0;
     if (window.personalUnreadQA && window.personalUnreadQA.length > 0) {
         unreadQACount = window.personalUnreadQA.filter(row => row[7] === 'UNREAD').length;
     }
-    
-    // 2. Chỉ đếm những thông báo ShareCode thực sự chưa đọc (cột 7 === 'UNREAD')
+
     let unreadSCCount = 0;
     if (window.personalUnreadShareCode && window.personalUnreadShareCode.length > 0) {
         unreadSCCount = window.personalUnreadShareCode.filter(row => row[7] === 'UNREAD').length;
     }
 
-    // 3. Tin nhắn riêng (PM) đã được filter UNREAD sẵn ở hàm checkPrivateMessages
     let unreadPMCount = (window.unreadPrivateMessages && window.unreadPrivateMessages.length > 0) ? window.unreadPrivateMessages.length : 0;
-    
-    // 4. Tổng số tin nhắn thực sự chưa đọc
-  // 4. Tổng số tin nhắn thực sự chưa đọc + Deadline sắp đến hạn (trước 1 ngày / hôm nay)
-  let upcomingDlCount = (typeof getUpcomingDeadlineNotifs === 'function') ? getUpcomingDeadlineNotifs().length : 0;
-    let upcomingExamCount = (typeof getUpcomingExamNotifs === 'function') ? getUpcomingExamNotifs().length : 0;
-    let totalUnread = unreadQACount + unreadSCCount + unreadPMCount + upcomingDlCount + upcomingExamCount;
-    
-    // 5. Cập nhật giao diện chuông và huy hiệu số
+    let upcomingDlCount = (typeof getUpcomingDeadlineNotifs === 'function') ? getUpcomingDeadlineNotifs().length : 0;
+
+    let totalUnread = unreadQACount + unreadSCCount + unreadPMCount + upcomingDlCount;
+
     let badge = $('#personalNotificationBadge');
-    let bellIcon = $('#bellIconUI'); 
-    
+    let bellIcon = $('#bellIconUI');
+    let notifBtn = $('#btnOpenPersonalNotif');
+    let notifSub = $('#personalNotifSubStatus');
+
+    badge.attr('data-count', totalUnread);
+
     if (totalUnread > 0) {
-        badge.text(totalUnread).removeClass('d-none');
-        // Tô đỏ chuông và thêm hiệu ứng rung
-        bellIcon.removeClass('text-secondary').addClass('text-danger fa-shake');
+        badge.text(totalUnread > 99 ? '99+' : totalUnread).removeClass('d-none');
+        bellIcon.removeClass('text-secondary').addClass('fa-shake');
+        notifBtn.addClass('has-alert');
+
+        if (notifSub.length) {
+            let parts = [];
+            if (upcomingDlCount > 0) parts.push(`${upcomingDlCount} deadline`);
+            let msgCount = unreadQACount + unreadSCCount + unreadPMCount;
+            if (msgCount > 0) parts.push(`${msgCount} tin mới`);
+            notifSub.text(parts.length ? `Có ${parts.join(' • ')}` : `Có ${totalUnread} thông báo mới`);
+        }
     } else {
         badge.text(0).addClass('d-none');
-        // Trả chuông về màu xám, tắt hiệu ứng rung
-        bellIcon.removeClass('text-danger fa-shake').addClass('text-secondary');
+        bellIcon.removeClass('text-danger fa-shake');
+        notifBtn.removeClass('has-alert');
+        if (notifSub.length) notifSub.text('Không có thông báo mới');
+    }
+
+    // Tự đồng bộ luôn nút & khung đếm ngược Lịch thi khi TKB vừa tải xong hoặc chỉnh sửa
+    if (typeof window.refreshExamCountdownUI === 'function') {
+        window.refreshExamCountdownUI();
+    } else if (typeof window.updateNavThongBaoBadge === 'function') {
+        window.updateNavThongBaoBadge();
     }
 };
 
@@ -958,15 +945,139 @@ window.completeDeadlineFromBell = function(dlKey, event) {
     }
     openPersonalNotifications();
 };
-// Quét các Lịch Kiểm tra trong TKB diễn ra trong vòng 4 ngày tới (0 -> 4 ngày)
-window.getUpcomingExamNotifs = function() {
-    if (!currentUser || currentUser.isGuest) return [];
-    if (typeof globalTkbData === 'undefined' || !Array.isArray(globalTkbData) || globalTkbData.length === 0) return [];
+// =========================================================================
+// MỤC RIÊNG: ĐẾM NGƯỢC LỊCH THI / KIỂM TRA TRONG HỌC KỲ HIỆN TẠI
+// - Đếm ngược tất cả lịch thi/kiểm tra sắp tới trong học kỳ
+// - Chỉ tô đỏ khi còn <= 4 ngày và tự tắt tô đỏ + ẩn đi đúng giờ bắt đầu thi
+// =========================================================================
+window.isExamCountdownPanelOpen = false;
+window.urgentExam4dCount = 0;
+window.nearestSemesterExamStartMs = null;
 
-    let todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    let nowTime = todayStart.getTime();
-    let maxFutureTime = nowTime + 4 * 24 * 60 * 60 * 1000; // Trước 4 ngày
+const EXAM_PERIOD_START_MAP = {
+    1:  { h: 6,  m: 30 }, 2:  { h: 7,  m: 20 }, 3:  { h: 8,  m: 10 }, 4:  { h: 9,  m: 10 },
+    5:  { h: 10, m: 0  }, 6:  { h: 10, m: 50 }, 7:  { h: 12, m: 30 }, 8:  { h: 13, m: 20 },
+    9:  { h: 14, m: 10 }, 10: { h: 15, m: 10 }, 11: { h: 16, m: 0  }, 12: { h: 16, m: 50 },
+    13: { h: 17, m: 40 }, 14: { h: 18, m: 30 }, 15: { h: 19, m: 20 }, 16: { h: 20, m: 20 }
+};
+
+function getMondayOfDateSafe(dateObj) {
+    let d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    let day = d.getDay();
+    let diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    d.setDate(diff);
+    d.setHours(0, 0, 0, 0);
+    return d;
+}
+
+function escapeExamHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function parseExamStartHourMinute(thoiGian, tietBd) {
+    let raw = String(thoiGian || '').trim();
+    let mFull = raw.match(/(\d{1,2})\s*[:hg]\s*(\d{2})/i);
+    if (mFull) {
+        let h = parseInt(mFull[1], 10), m = parseInt(mFull[2], 10);
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return { h, m };
+    }
+    let mHourOnly = raw.match(/(\d{1,2})\s*[hg]\b/i);
+    if (mHourOnly) {
+        let h = parseInt(mHourOnly[1], 10);
+        if (h >= 0 && h <= 23) return { h, m: 0 };
+    }
+    let p = parseInt(tietBd, 10);
+    if (EXAM_PERIOD_START_MAP[p]) return EXAM_PERIOD_START_MAP[p];
+    return { h: 7, m: 0 };
+}
+
+// Xác định khung thời gian của học kỳ hiện tại từ globalConfigHK
+function getCurrentSemesterExamWindow(nowMs) {
+    let fallbackEnd = nowMs + 150 * 24 * 60 * 60 * 1000;
+    if (typeof globalConfigHK === 'undefined' || !Array.isArray(globalConfigHK) || globalConfigHK.length === 0) {
+        return { label: 'Học kỳ hiện tại', startMs: nowMs, endMs: fallbackEnd };
+    }
+
+    let semesters = [];
+    globalConfigHK.forEach(conf => {
+        let sDate = (typeof parseDateString === 'function') ? parseDateString(conf[2]) : null;
+        let numWeeks = parseInt(conf[3], 10);
+        if (!sDate || !numWeeks) return;
+
+        let breakWeeks = String(conf[4] || '').split(',').map(w => parseInt(w.trim(), 10)).filter(w => !isNaN(w));
+        let startMon = getMondayOfDateSafe(sDate);
+        let acadWk = 1, calWk = 1;
+        while (acadWk <= numWeeks && calWk <= 52) {
+            if (!breakWeeks.includes(calWk)) acadWk++;
+            calWk++;
+        }
+        let endSun = new Date(startMon);
+        endSun.setDate(endSun.getDate() + ((calWk - 1) * 7) - 1);
+        endSun.setHours(23, 59, 59, 999);
+
+        semesters.push({
+            label: `${conf[1]} • ${conf[0]}`,
+            startMs: startMon.getTime(),
+            endMs: endSun.getTime()
+        });
+    });
+
+    if (semesters.length === 0) {
+        return { label: 'Học kỳ hiện tại', startMs: nowMs, endMs: fallbackEnd };
+    }
+
+    // 1. Học kỳ đang diễn ra tại thời điểm hiện tại
+    let active = semesters.find(s => nowMs >= s.startMs && nowMs <= s.endMs);
+    if (active) return active;
+
+    // 2. Nếu đang ở kỳ nghỉ giữa 2 học kỳ -> lấy học kỳ kế tiếp gần nhất
+    let upcoming = semesters.filter(s => s.startMs > nowMs).sort((a, b) => a.startMs - b.startMs);
+    if (upcoming.length > 0) return upcoming[0];
+
+    return semesters.sort((a, b) => b.endMs - a.endMs)[0];
+}
+
+function buildExamCountdownHtml(msLeft, isUrgent4d) {
+    if (msLeft <= 0) return '';
+    let totalSec = Math.floor(msLeft / 1000);
+    let days = Math.floor(totalSec / 86400);
+    let hours = Math.floor((totalSec % 86400) / 3600);
+    let mins = Math.floor((totalSec % 3600) / 60);
+    let secs = totalSec % 60;
+    let pad = n => String(n).padStart(2, '0');
+
+    let iconCls = isUrgent4d ? 'fa-solid fa-stopwatch fa-shake' : 'fa-regular fa-clock';
+
+    return `
+        <span class="exam-cd-label"><i class="${iconCls}"></i>Bắt đầu sau:</span>
+        <span class="exam-cd-units">
+            ${days > 0 ? `<span class="exam-cd-box">${days}<small>ngày</small></span>` : ''}
+            <span class="exam-cd-box">${pad(hours)}<small>giờ</small></span>
+            <span class="exam-cd-sep">:</span>
+            <span class="exam-cd-box">${pad(mins)}<small>phút</small></span>
+            <span class="exam-cd-sep">:</span>
+            <span class="exam-cd-box">${pad(secs)}<small>giây</small></span>
+        </span>`;
+}
+
+// Quét toàn bộ lịch kiểm tra / thi sắp tới trong HỌC KỲ HIỆN TẠI (chưa đến giờ bắt đầu)
+window.getSemesterUpcomingExams = function() {
+    let now = new Date();
+    let nowMs = now.getTime();
+    let semWin = getCurrentSemesterExamWindow(nowMs);
+
+    if (!currentUser || currentUser.isGuest) return { semLabel: semWin.label, exams: [] };
+    if (typeof globalTkbData === 'undefined' || !Array.isArray(globalTkbData) || globalTkbData.length === 0) {
+        return { semLabel: semWin.label, exams: [] };
+    }
+
+    let todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    let todayStartMs = todayStart.getTime();
 
     const parseVNDate = (str) => {
         if (!str || !String(str).trim()) return null;
@@ -976,45 +1087,53 @@ window.getUpcomingExamNotifs = function() {
     };
 
     let pad = (n) => String(n).padStart(2, '0');
-    let upcomingExams = [];
+    let exams = [];
     let seenKeys = new Set();
 
     globalTkbData.forEach(c => {
         let monName = String(c.mon || '').trim();
-        let isExam = /(kiểm tra giữa học phần|kiểm tra quá trình|kiểm tra kết thúc học phần|kiểm tra)/i.test(monName);
+        let isExam = /(kiểm tra giữa học phần|kiểm tra quá trình|kiểm tra kết thúc học phần|kiểm tra|thi cuối kỳ|thi giữa kỳ|thi kết thúc|lịch thi)/i.test(monName);
         if (!isExam || !c.ngayBatDau) return;
 
         let startRange = parseVNDate(c.ngayBatDau);
         if (!startRange) return;
         let endRange = parseVNDate(c.ngayKetThuc) || startRange;
-        if (endRange < nowTime || startRange > maxFutureTime) return;
+        if (endRange < todayStartMs || startRange > semWin.endMs) return;
 
         let skipDates = String(c.ngayNgoaiLe || '').split(',').map(x => x.trim()).filter(Boolean);
         let thuNum = parseInt(c.thu, 10);
         if (isNaN(thuNum) || thuNum < 2 || thuNum > 8) return;
         let targetDayOfWeek = thuNum === 8 ? 0 : thuNum - 1;
 
-        let curDate = new Date(Math.max(nowTime, startRange));
-        let lastDate = new Date(Math.min(maxFutureTime, endRange));
+        let hm = parseExamStartHourMinute(c.thoiGian, c.tietBd);
+        let curDate = new Date(Math.max(todayStartMs, startRange));
+        let lastDate = new Date(Math.min(semWin.endMs, endRange));
 
         while (curDate <= lastDate) {
             if (curDate.getDay() === targetDayOfWeek) {
                 let dateStr = `${pad(curDate.getDate())}/${pad(curDate.getMonth() + 1)}/${curDate.getFullYear()}`;
-                let uniqueKey = `${c.sheetRowIndex}_${dateStr}`;
+                let examDayStartMs = new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate(), 0, 0, 0, 0).getTime();
+                let examStartMs = new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate(), hm.h, hm.m, 0, 0).getTime();
+                let uniqueKey = `${c.sheetRowIndex}_${dateStr}_${examStartMs}`;
 
-                if (!skipDates.includes(dateStr) && !seenKeys.has(uniqueKey)) {
+                // Chỉ lấy sự kiện CHƯA bắt đầu giờ thi (examStartMs > nowMs)
+                if (examStartMs > nowMs && !skipDates.includes(dateStr) && !seenKeys.has(uniqueKey)) {
                     seenKeys.add(uniqueKey);
-                    let diffDays = Math.round((curDate.getTime() - nowTime) / (1000 * 60 * 60 * 24));
+                    let diffDays = Math.round((examDayStartMs - todayStartMs) / (1000 * 60 * 60 * 24));
+                    let isUrgent4d = (diffDays >= 0 && diffDays <= 4);
                     let timeInfo = c.thoiGian
                         ? c.thoiGian
-                        : (c.tietBd ? `Tiết ${c.tietBd}-${parseInt(c.tietBd, 10) + parseInt(c.soTiet || 1, 10) - 1}` : '');
-                    let roomInfo = c.phong ? ` • Phòng: ${c.phong}` : '';
+                        : (c.tietBd ? `${pad(hm.h)}:${pad(hm.m)} (Tiết ${c.tietBd}-${parseInt(c.tietBd, 10) + parseInt(c.soTiet || 1, 10) - 1})` : `${pad(hm.h)}:${pad(hm.m)}`);
+                    let roomInfo = c.phong ? `Phòng ${c.phong}` : '';
 
-                    upcomingExams.push({
+                    exams.push({
                         sheetRowIndex: c.sheetRowIndex,
                         mon: monName,
                         dateStr: dateStr,
+                        examDayStartMs: examDayStartMs,
+                        examStartMs: examStartMs,
                         diffDays: diffDays,
+                        isUrgent4d: isUrgent4d,
                         timeInfo: timeInfo,
                         roomInfo: roomInfo
                     });
@@ -1024,6 +1143,171 @@ window.getUpcomingExamNotifs = function() {
         }
     });
 
-    upcomingExams.sort((a, b) => a.diffDays - b.diffDays);
-    return upcomingExams;
+    exams.sort((a, b) => a.examStartMs - b.examStartMs);
+    return { semLabel: semWin.label, exams: exams };
 };
+
+// Giữ alias tương thích nếu chỗ khác có gọi
+window.getUpcomingExamNotifs = function() {
+    return getSemesterUpcomingExams().exams.filter(ex => ex.isUrgent4d);
+};
+
+// Bật / Tắt khung Lịch thi / Kiểm tra
+window.toggleExamCountdownPanel = function(forceState) {
+    let panel = $('#examCountdownPanel');
+    let btn = $('#btnToggleExamCountdown');
+    if (!panel.length) return;
+
+    let shouldOpen = (typeof forceState === 'boolean') ? forceState : !window.isExamCountdownPanelOpen;
+    window.isExamCountdownPanelOpen = shouldOpen;
+
+    if (shouldOpen) {
+        btn.addClass('is-open');
+        refreshExamCountdownUI(true);
+        panel.stop(true, true).slideDown(220);
+    } else {
+        btn.removeClass('is-open');
+        panel.stop(true, true).slideUp(180);
+    }
+};
+
+// Cập nhật nút ngoài + danh sách thẻ đếm ngược Lịch thi trong học kỳ
+window.refreshExamCountdownUI = function(forceRenderPanel) {
+    let result = getSemesterUpcomingExams();
+    let exams = result.exams || [];
+    let urgentExams = exams.filter(ex => ex.isUrgent4d);
+
+    window.urgentExam4dCount = urgentExams.length;
+    window.nearestSemesterExamStartMs = exams.length > 0 ? exams[0].examStartMs : null;
+
+    let btn = $('#btnToggleExamCountdown');
+    let icon = $('#examCountdownBtnIcon');
+    let badge = $('#examCountdownUrgentBadge');
+    let sub = $('#examCountdownSubStatus');
+
+    if (urgentExams.length > 0) {
+        // Chỉ tô đỏ khi có sự kiện sắp diễn ra trong vòng 4 ngày (và chưa tới giờ thi)
+        btn.addClass('has-alert');
+        icon.addClass('fa-shake');
+        badge.text(urgentExams.length > 99 ? '99+' : urgentExams.length).removeClass('d-none');
+        if (sub.length) {
+            let extra = exams.length > urgentExams.length ? ` • Tổng ${exams.length} trong kỳ` : '';
+            sub.text(`Có ${urgentExams.length} lịch thi trong 4 ngày tới${extra}`);
+        }
+    } else {
+        // Không có sự kiện trong 4 ngày -> dừng tô đỏ hoàn toàn
+        btn.removeClass('has-alert');
+        icon.removeClass('fa-shake');
+        badge.text('0').addClass('d-none');
+        if (sub.length) {
+            sub.text(exams.length > 0
+                ? `Còn ${exams.length} lịch thi trong học kỳ`
+                : 'Không có lịch thi sắp tới');
+        }
+    }
+
+    if (typeof window.updateNavThongBaoBadge === 'function') {
+        window.updateNavThongBaoBadge();
+    }
+
+    // Vẽ danh sách thẻ nếu khung đang tồn tại và đang mở (hoặc được yêu cầu ép vẽ)
+    let grid = $('#examCountdownCardsGrid');
+    if (!grid.length) return;
+    if (!forceRenderPanel && !window.isExamCountdownPanelOpen && !$('#examCountdownPanel').is(':visible')) return;
+
+    $('#examCountdownSemLabel').text(result.semLabel);
+
+    if (exams.length === 0) {
+        grid.html(`
+            <div class="text-center text-muted py-4" style="grid-column: 1 / -1;">
+                <i class="fa-regular fa-calendar-check fs-3 d-block mb-2 opacity-50"></i>
+                Hiện không còn lịch kiểm tra / thi nào sắp tới trong <b>${escapeExamHtml(result.semLabel)}</b>.
+            </div>`);
+        return;
+    }
+
+    let nowMs = Date.now();
+    let html = '';
+    exams.forEach(ex => {
+        let msLeft = ex.examStartMs - nowMs;
+        if (msLeft <= 0) return;
+
+        let tagText = ex.diffDays === 0
+            ? 'Thi hôm nay'
+            : (ex.diffDays === 1 ? 'Ngày mai' : `Còn ${ex.diffDays} ngày`);
+
+        let safeRowId = String(ex.sheetRowIndex || '').replace(/'/g, "\\'");
+
+        html += `
+        <div class="exam-cd-card ${ex.isUrgent4d ? 'is-urgent-4d' : ''}"
+             data-exam-start="${ex.examStartMs}"
+             data-exam-day-start="${ex.examDayStartMs}"
+             onclick="if(typeof jumpToTKBFromNotice === 'function') jumpToTKBFromNotice('${ex.dateStr}', 'tkb-card-${safeRowId}');">
+            <div class="exam-cd-card-top">
+                <span class="exam-cd-tag">
+                    ${ex.isUrgent4d ? '<i class="fa-solid fa-fire me-1"></i>' : '<i class="fa-regular fa-calendar me-1"></i>'}${tagText}
+                </span>
+                <span class="text-muted small fw-semibold"><i class="fa-regular fa-calendar-check me-1"></i>${ex.dateStr}</span>
+            </div>
+            <div class="exam-cd-title">${escapeExamHtml(ex.mon)}</div>
+            <div class="exam-cd-meta">
+                <span><i class="fa-regular fa-clock me-1 text-primary"></i><b>${escapeExamHtml(ex.timeInfo)}</b></span>
+                ${ex.roomInfo ? `<span><i class="fa-solid fa-location-dot me-1 text-danger"></i>${escapeExamHtml(ex.roomInfo)}</span>` : ''}
+            </div>
+            <div class="exam-bell-countdown" data-exam-start="${ex.examStartMs}">
+                ${buildExamCountdownHtml(msLeft, ex.isUrgent4d)}
+            </div>
+        </div>`;
+    });
+
+    grid.html(html);
+};
+
+// Vòng lặp đếm ngược 1 giây/lần: cập nhật đồng hồ & tự tắt tô đỏ + ẩn đúng giờ bắt đầu thi
+if (window.examBellCountdownTicker) clearInterval(window.examBellCountdownTicker);
+window.examBellCountdownTicker = setInterval(function() {
+    let now = new Date();
+    let nowMs = now.getTime();
+    let todayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+    let needFullRefresh = false;
+
+    // 1. Khi khung Lịch thi đang mở: cập nhật từng giây cho từng thẻ
+    if ($('#examCountdownPanel').is(':visible')) {
+        $('#examCountdownCardsGrid .exam-cd-card').each(function() {
+            let card = $(this);
+            let startMs = parseInt(card.attr('data-exam-start'), 10);
+            let dayStartMs = parseInt(card.attr('data-exam-day-start'), 10);
+            if (!startMs) return;
+
+            let msLeft = startMs - nowMs;
+            if (msLeft <= 0) {
+                // Đã đến đúng giờ bắt đầu thi -> tắt tô đỏ và ẩn khỏi danh sách ngay
+                needFullRefresh = true;
+                card.removeClass('is-urgent-4d').fadeOut(200, function() {
+                    $(this).remove();
+                });
+            } else {
+                let diffDays = Math.round((dayStartMs - todayStartMs) / (1000 * 60 * 60 * 24));
+                let isUrgent4d = (diffDays >= 0 && diffDays <= 4);
+                let wasUrgent = card.hasClass('is-urgent-4d');
+
+                if (isUrgent4d !== wasUrgent) {
+                    needFullRefresh = true;
+                }
+
+                card.toggleClass('is-urgent-4d', isUrgent4d);
+                card.find('.exam-bell-countdown').html(buildExamCountdownHtml(msLeft, isUrgent4d));
+            }
+        });
+    }
+
+    // 2. Ngay cả khi khung đang đóng: đúng giây bắt đầu buổi thi gần nhất -> tự tắt tô đỏ nút ngoài
+    if (window.nearestSemesterExamStartMs && nowMs >= window.nearestSemesterExamStartMs) {
+        window.nearestSemesterExamStartMs = null;
+        needFullRefresh = true;
+    }
+
+    if (needFullRefresh && typeof window.refreshExamCountdownUI === 'function') {
+        window.refreshExamCountdownUI(window.isExamCountdownPanelOpen);
+    }
+}, 1000);

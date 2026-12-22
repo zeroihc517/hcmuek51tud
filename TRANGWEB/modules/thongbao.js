@@ -71,10 +71,51 @@ window.sendThongBaoAdminReply = function(rowIndex) {
 // RENDER BẢNG THÔNG BÁO (PHÒNG CHAT TRÊN CÙNG + BẢNG TIN TÔNG NAVY SẠCH)
 // =========================================================================
 window.renderThongBaoSheet = function(data) {
-    let mainHtml = `
+   let mainHtml = `
     <div class="nt-shell">
-        <!-- 1. PHÒNG CHAT CHUNG ĐẶT TRÊN CÙNG -->
-        <div id="publicNoticeChatBox" class="notice-shoutbox-card nt-chat-card">
+        
+
+    
+<!-- 1. THANH 3 NÚT MỞ NHANH: PHÒNG CHAT | LỊCH THI | THÔNG BÁO CÁ NHÂN -->
+        <div id="ntQuickActionBar" class="nt-quick-bar">
+            <button type="button" id="btnToggleNoticeChat" class="nt-quick-btn" onclick="toggleNoticePublicChatPanel()">
+                <span class="nt-quick-icon-wrap">
+                    <i class="fa-solid fa-comments" id="noticeChatBtnIcon"></i>
+                    <span id="noticeChatUnreadBadge" class="nt-quick-badge d-none">0</span>
+                </span>
+                <span class="nt-quick-text">
+                    <span class="nt-quick-label">Phòng Chat chung</span>
+                    <span class="nt-quick-sub" id="noticeChatSubStatus">Nhấn để mở trao đổi chung</span>
+                </span>
+                <i class="fa-solid fa-chevron-down nt-quick-chevron" id="noticeChatChevron"></i>
+            </button>
+
+            <button type="button" id="btnToggleExamCountdown" class="nt-quick-btn" onclick="toggleExamCountdownPanel()">
+                <span class="nt-quick-icon-wrap">
+                    <i class="fa-solid fa-hourglass-half" id="examCountdownBtnIcon"></i>
+                    <span id="examCountdownUrgentBadge" class="nt-quick-badge d-none">0</span>
+                </span>
+                <span class="nt-quick-text">
+                    <span class="nt-quick-label">Lịch thi / Kiểm tra</span>
+                    <span class="nt-quick-sub" id="examCountdownSubStatus">Nhấn để xem đếm ngược học kỳ</span>
+                </span>
+                <i class="fa-solid fa-chevron-down nt-quick-chevron" id="examCountdownChevron"></i>
+            </button>
+
+            <button type="button" id="btnOpenPersonalNotif" class="nt-quick-btn" onclick="openPersonalNotifications()">
+                <span class="nt-quick-icon-wrap">
+                    <i class="fa-solid fa-bell" id="bellIconUI"></i>
+                    <span id="personalNotificationBadge" class="nt-quick-badge d-none">0</span>
+                </span>
+                <span class="nt-quick-text">
+                    <span class="nt-quick-label">Thông báo cá nhân</span>
+                    <span class="nt-quick-sub" id="personalNotifSubStatus">Nhấn để xem nhắc lịch &amp; tin riêng</span>
+                </span>
+                <i class="fa-solid fa-arrow-up-right-from-square nt-quick-chevron" style="font-size: 13px;"></i>
+            </button>
+        </div>
+		 <!-- KHUNG PHÒNG CHAT CHUNG (MẶC ĐỊNH ẨN - NHẤN NÚT MỚI HIỆN RA) -->
+        <div id="publicNoticeChatBox" class="notice-shoutbox-card nt-chat-card" style="display: none;">
             <div class="nt-chat-header">
                 <div class="nt-chat-brand">
                     <span class="nt-live-dot" title="Đang hoạt động"></span>
@@ -91,8 +132,8 @@ window.renderThongBaoSheet = function(data) {
                     <button type="button" class="nt-chat-iconbtn" onclick="loadNoticePublicChat(true)" title="Làm mới khung chat">
                         <i class="fa-solid fa-rotate-right"></i>
                     </button>
-                    <button type="button" class="nt-chat-iconbtn" onclick="$('#ntChatCollapsible').slideToggle(180); $(this).find('i').toggleClass('fa-chevron-up fa-chevron-down');" title="Thu gọn / Mở rộng">
-                        <i class="fa-solid fa-chevron-up"></i>
+                    <button type="button" class="nt-chat-iconbtn" onclick="toggleNoticePublicChatPanel(false)" title="Đóng khung chat">
+                        <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
             </div>
@@ -129,7 +170,28 @@ window.renderThongBaoSheet = function(data) {
                 </div>
             </div>
         </div>
-
+		<!-- KHUNG ĐẾM NGƯỢC LỊCH THI / KIỂM TRA HỌC KỲ (MẶC ĐỊNH ẨN - NHẤN NÚT MỚI HIỆN) -->
+        <div id="examCountdownPanel" class="nt-exam-panel" style="display: none;">
+            <div class="nt-exam-panel-header">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="nt-chat-title"><i class="fa-solid fa-file-signature me-1"></i>Đếm ngược Lịch thi &amp; Kiểm tra</span>
+                    <span class="nt-exam-sem-pill" id="examCountdownSemLabel">Học kỳ hiện tại</span>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <button type="button" class="nt-chat-iconbtn" onclick="refreshExamCountdownUI(true)" title="Cập nhật danh sách thi">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button type="button" class="nt-chat-iconbtn" onclick="toggleExamCountdownPanel(false)" title="Đóng khung lịch thi">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="examCountdownCardsGrid" class="nt-exam-grid">
+                <div class="text-center text-muted small py-3" style="grid-column: 1 / -1;">
+                    <i class="fa-solid fa-spinner fa-spin me-1"></i> Đang tải lịch thi học kỳ...
+                </div>
+            </div>
+        </div>
         <!-- 2. KHUNG TIN TỨC - THÔNG BÁO -->
         <section class="nt-board-card">
             <div class="nt-board-header">
@@ -951,6 +1013,8 @@ window.renderThongBaoSheet = function(data) {
     renderThongBaoPage('RenLuyen', 1);
     renderDeadlinesOnNoticePage();
     initNoticePublicChat();
+    if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell();
+    if (typeof refreshExamCountdownUI === 'function') refreshExamCountdownUI();
     applyKaTeX('customViewWrapper');
     $('#loadingStatus').addClass('d-none');
 
@@ -996,17 +1060,19 @@ setInterval(function() {
         
         let distance = deadline - now;
         if (distance < 0) {
-            // =====================================
-            // ĐÃ QUA DEADLINE
-            // =====================================
+            let parentCard = $(this).closest('.nt-item, .nt-pinned-card');
+            if (parentCard.length && parentCard.hasClass('is-new-item')) {
+                parentCard.removeClass('is-new-item');
+                parentCard.find('.nt-item-icon, .nt-pinned-icon').removeClass('is-new-icon');
+                parentCard.find('.nt-badge-new').remove();
+            }
+
             if ($(this).hasClass('tb-countdown-list')) {
-                // NẾU LÀ ĐỒNG HỒ Ở BÊN NGOÀI DANH SÁCH -> ẨN ĐI
-                $(this).hide(); 
+                $(this).hide();
             } else {
-                // NẾU LÀ ĐỒNG HỒ TRONG CHI TIẾT -> HIỂN THỊ CHỮ ĐÃ HẾT HẠN
                 $(this).html('<i class="fa-solid fa-circle-exclamation me-1"></i> Đã hết hạn');
                 $(this).removeClass('active-timer').addClass('expired-timer');
-                $(this).show(); // Đảm bảo luôn hiển thị
+                $(this).show();
             }
         } else {
             // =====================================

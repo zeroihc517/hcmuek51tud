@@ -455,11 +455,7 @@
 </div>
     </div>
         
-        <!-- Chuông thông báo cá nhân -->
-        <div class="position-absolute" style="top: 50%; right: 5px; transform: translateY(-50%); cursor: pointer; z-index: 10;" onclick="openPersonalNotifications()">
-            <i class="fa-solid fa-bell fs-5 text-secondary" id="bellIconUI"></i>
-            <span id="personalNotificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 9px; padding: 3px 5px;">0</span>
-        </div>
+  
         
       <!-- Dropdown Menu -->
         <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-3" style="width: 260px; border-radius: 16px; margin-top: 15px; z-index: 1050;">
@@ -490,7 +486,10 @@
     <!-- Các menu liên kết -->
     <div class="sidebar-content" id="navbarLinks">
         <div class="course-list">
-            <button class="btn-course active" id="btnNavThongBao" onclick="loadDataByHocPhan('Thông báo', this)"><i class="fa-solid fa-bell"></i> Thông báo</button>
+            <button class="btn-course active" id="btnNavThongBao" onclick="loadDataByHocPhan('Thông báo', this)">
+    <i class="fa-solid fa-bell"></i> Thông báo
+    <span id="navThongBaoAlertBadge" class="badge-new-qa d-none">0</span>
+</button>
             <button class="btn-course" id="btnNavTKB" onclick="loadTKBView()"><i class="fa-solid fa-calendar"></i> Lịch học</button>
             <div id="gpaNavContainer" class="d-flex flex-column gap-2">
     <button class="btn-course" id="btnNavGPA" onclick="loadGPAView()"><i class="fa-solid fa-clipboard-check"></i> Kết quả</button>
