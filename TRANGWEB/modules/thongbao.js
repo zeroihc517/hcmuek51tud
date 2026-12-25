@@ -324,8 +324,8 @@ window.renderThongBaoSheet = function(data) {
             c4_display = `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
         }
 
-        let now = new Date();
-        if (publishDate && publishDate > now && (!isAdmin || adminShowHidden)) return;
+       let now = new Date();
+        if (publishDate && publishDate > now && !isAdmin) return;
 
         let c4 = c4_display;
         let isNew = /^new$/i.test(c1) || c1.toLowerCase().includes('new');
@@ -1008,15 +1008,17 @@ window.renderThongBaoSheet = function(data) {
         `);
     }
 
+  if (typeof window.adminShowHidden === 'undefined') window.adminShowHidden = false;
     updateNoticeTabCounts();
     renderThongBaoPage('HocThuat', 1);
     renderThongBaoPage('RenLuyen', 1);
-    renderDeadlinesOnNoticePage();
-    initNoticePublicChat();
-    if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell();
-    if (typeof refreshExamCountdownUI === 'function') refreshExamCountdownUI();
-    applyKaTeX('customViewWrapper');
     $('#loadingStatus').addClass('d-none');
+
+    try { renderDeadlinesOnNoticePage(); } catch (e) { console.error(e); }
+    try { if (typeof initNoticePublicChat === 'function') initNoticePublicChat(); } catch (e) { console.error(e); }
+    try { if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell(); } catch (e) { console.error(e); }
+    try { if (typeof refreshExamCountdownUI === 'function') refreshExamCountdownUI(); } catch (e) { console.error(e); }
+    try { if (typeof applyKaTeX === 'function') applyKaTeX('customViewWrapper'); } catch (e) { console.error(e); }
 
     let urlTb = urlParamsTemp.get('tb');
     if (urlTb) {
@@ -1044,6 +1046,7 @@ let match = text.match(/(?:Hết hạn|DEADLINE\s*=\s*)(?:lúc\s*)?(\d{1,2}:\d{2
         let timeStr = match[1] || "23:59"; // Mặc định 23:59 nếu thầy cô không ghi giờ
         let dateStr = match[2];
         let [day, month, year] = dateStr.split('/');
+	if (year.length === 2) year = "20" + year;
         let [hour, minute] = timeStr.split(':');
         return new Date(year, month - 1, day, hour, minute, 0).getTime();
     }
@@ -1386,11 +1389,7 @@ window.applyQuickDeadline = function(targetCol, applyBtn, event) {
     pickerDiv.remove(); // Chèn xong tự động tắt popup
 };
 
-window.copyTBLink = function(url) {
-    navigator.clipboard.writeText(url).then(() => {
-        alert("Đã sao chép đường link thông báo thành công!");
-    });
-};
+
 
 function generateThongBaoID(rowIndex, totalRows, isRenLuyen) {
     let yearPrefix = new Date().getFullYear().toString().slice(-2); // Lấy "26" cho năm 2026

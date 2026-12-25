@@ -369,3 +369,37 @@ $(document).ready(function() {
     checkSessionExpiryOnLoad();  // Kiểm tra phiên đăng nhập ngay khi mở trang[cite: 1]
     initInactivityTracker();     // Lắng nghe thao tác để tính thời gian chờ 1 tiếng[cite: 1]
 });
+// Đồng hồ LED nội bộ (chạy ổn định, không phụ thuộc API ngoài)
+(function initSafeLedClock() {
+    function renderLedClock() {
+        const dateEl = document.getElementById('ledDate');
+        const mainEl = document.getElementById('ledTimeMain');
+        const secEl = document.getElementById('ledSeconds');
+        const ampmEl = document.getElementById('ledAmpm');
+        if (!dateEl || !mainEl || !secEl || !ampmEl) return;
+
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+
+        let hours = now.getHours();
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+
+        dateEl.textContent = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+        mainEl.textContent = `${pad(hours)}:${pad(now.getMinutes())}`;
+        secEl.textContent = pad(now.getSeconds());
+        ampmEl.textContent = ampm;
+    }
+
+    function startClock() {
+        if (window._apmaSafeLedClockTimer) clearInterval(window._apmaSafeLedClockTimer);
+        renderLedClock();
+        window._apmaSafeLedClockTimer = setInterval(renderLedClock, 1000);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startClock);
+    } else {
+        startClock();
+    }
+})();
