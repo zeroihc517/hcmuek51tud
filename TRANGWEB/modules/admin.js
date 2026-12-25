@@ -58,73 +58,186 @@ function submitRowBottomData() {
 
 let insertRowIndexVar = -1;
 
-function openInsertRowModal(sheetRowIndex) { 
-    insertRowIndexVar = sheetRowIndex; 
-    $('#insertCol1, #insertCol2, #insertCol4, #insertCol5, #insertCol6, #insertCol7').val(''); 
-    if (tinymce.get('insertCol3')) tinymce.get('insertCol3').setContent(''); else $('#insertCol3').val('');
-    
-    if (currentSheetName.toLowerCase() !== 'thông báo') {
-        $('#insertCol3').parent().css('order', '2');
-        $('#insertCol2').parent().css('order', '3');
+window.syncAdminRowFormsLayout = function(sheetName) {
+    let isThongBao = String(sheetName || currentSheetName || '').trim().toLowerCase() === 'thông báo';
+
+    const applyModalLayout = (prefix) => {
+        let p1 = $(`#${prefix}Col1`).parent();
+        let p2 = $(`#${prefix}Col2`).parent();
+        let p3 = $(`#${prefix}Col3`).parent();
+        let p4 = $(`#${prefix}Col4`).parent();
+        let p5 = $(`#${prefix}Col5`).parent();
+        let p6 = $(`#${prefix}Col6`).parent();
+        let p7 = $(`#${prefix}Col7`).parent();
+
+        if (isThongBao) {
+            p5.show(); p6.show(); p7.show();
+
+            $(`#${prefix}Col1`).prev('label').html('Cột A — STT / Trạng thái');
+            $(`#${prefix}Col2`).prev('label').html('Cột B — Tiêu đề');
+            $(`#${prefix}Col3`).prev('label').html('Cột C — Nội dung chi tiết <button type="button" class="btn btn-sm text-white py-0 px-2 ms-2 rounded-pill shadow-sm fw-bold" style="font-size: 11px; background-color: var(--accent-red);" onclick="insertDeadlineTag(\'c3\', this, event)"><i class="fa-solid fa-clock"></i> Hẹn giờ Đếm ngược</button>');
+            $(`#${prefix}Col4`).prev('label').html('Cột D — Ngày đăng');
+            $(`#${prefix}Col5`).prev('label').html('Cột E — Ngày cập nhật');
+            $(`#${prefix}Col6`).prev('label').html('Cột F — Đường link đính kèm');
+            $(`#${prefix}Col7`).prev('label').html('Cột G — Ghi chú <button type="button" class="btn btn-sm text-white py-0 px-2 ms-2 rounded-pill shadow-sm fw-bold" style="font-size: 11px; background-color: #6b7280;" onclick="insertDeadlineTag(\'c7\', this, event)"><i class="fa-solid fa-clock"></i> Hẹn giờ Ẩn bài</button>');
+
+            p1.attr('class', 'col-md-4').css('order', '1');
+            p2.attr('class', 'col-md-8').css('order', '2');
+            p3.attr('class', 'col-12').css('order', '3');
+            p4.attr('class', 'col-md-6').css('order', '4');
+            p5.attr('class', 'col-md-6').css('order', '5');
+            p6.attr('class', 'col-md-6').css('order', '6');
+            p7.attr('class', 'col-md-6').css('order', '7');
+        } else {
+            p5.show(); p6.hide(); p7.hide();
+
+            // Sắp xếp đúng thứ tự Sheet Học phần: Cột A -> B -> C -> D -> E
+            $(`#${prefix}Col1`).prev('label').text('Cột A — STT / Phần / Chương / Bài');
+            $(`#${prefix}Col3`).prev('label').text('Cột B — Tên bài học / Nội dung hiển thị');
+            $(`#${prefix}Col2`).prev('label').text('Cột C — Đường link tài liệu (hoặc [LOAD_WEB]/[LOAD_IFRAME])');
+            $(`#${prefix}Col4`).prev('label').text('Cột D — Ghi chú (ĐĂNG=..., UPDATE=..., Ảnh)');
+            $(`#${prefix}Col5`).prev('label').text('Cột E — Tải file (Gõ DOWNLOAD)');
+
+            p1.attr('class', 'col-12').css('order', '1');
+            p3.attr('class', 'col-12').css('order', '2');
+            p2.attr('class', 'col-12').css('order', '3');
+            p4.attr('class', 'col-md-7').css('order', '4');
+            p5.attr('class', 'col-md-5').css('order', '5');
+        }
+    };
+
+    applyModalLayout('insert');
+    applyModalLayout('edit');
+
+    // Đồng bộ luôn cho Bảng Thêm nhanh trên đầu trang (#adminAddFormContent)
+    if (isThongBao) {
+        $('#txtCol5, #txtCol6, #txtCol7').parent().show();
+        $('#txtCol1').prev('label').html('Cột A — STT / Trạng thái');
+        $('#txtCol2').prev('label').html('Cột B — Tiêu đề');
+        $('#txtCol3').prev('label').html('Cột C — Nội dung chi tiết <button type="button" class="btn btn-sm text-white py-0 px-2 ms-2 rounded-pill shadow-sm fw-bold" style="font-size: 11px; background-color: var(--accent-red);" onclick="insertDeadlineTag(\'c3\', this, event)"><i class="fa-solid fa-clock"></i> Hẹn giờ Đếm ngược</button>');
+        $('#txtCol4').prev('label').html('Cột D — Ngày đăng');
+        $('#txtCol5').prev('label').html('Cột E — Ngày cập nhật');
+        $('#txtCol6').prev('label').html('Cột F — Đường link đính kèm');
+        $('#txtCol7').prev('label').html('Cột G — Ghi chú <button type="button" class="btn btn-sm text-white py-0 px-2 ms-2 rounded-pill shadow-sm fw-bold" style="font-size: 11px; background-color: #6b7280;" onclick="insertDeadlineTag(\'c7\', this, event)"><i class="fa-solid fa-clock"></i> Hẹn giờ Ẩn bài</button>');
+
+        $('#txtCol1').parent().attr('class', 'col-md-2').css('order', '1');
+        $('#txtCol2').parent().attr('class', 'col-md-10').css('order', '2');
+        $('#txtCol3').parent().attr('class', 'col-12').css('order', '3');
+        $('#txtCol4').parent().attr('class', 'col-md-3').css('order', '4');
+        $('#txtCol5').parent().attr('class', 'col-md-3').css('order', '5');
+        $('#txtCol6').parent().attr('class', 'col-md-3').css('order', '6');
+        $('#txtCol7').parent().attr('class', 'col-md-3').css('order', '7');
     } else {
-        $('#insertCol2').parent().css('order', '2');
-        $('#insertCol3').parent().css('order', '3');
+        $('#txtCol5').parent().show();
+        $('#txtCol6, #txtCol7').parent().hide();
+        $('#txtCol1').prev('label').text('Cột A — STT / Phần / Chương / Bài');
+        $('#txtCol3').prev('label').text('Cột B — Tên bài học / Nội dung hiển thị');
+        $('#txtCol2').prev('label').text('Cột C — Đường link tài liệu');
+        $('#txtCol4').prev('label').text('Cột D — Ghi chú');
+        $('#txtCol5').prev('label').text('Cột E — Tải file (Gõ DOWNLOAD)');
+
+        $('#txtCol1').parent().attr('class', 'col-md-3').css('order', '1');
+        $('#txtCol3').parent().attr('class', 'col-md-9').css('order', '2');
+        $('#txtCol2').parent().attr('class', 'col-md-5').css('order', '3');
+        $('#txtCol4').parent().attr('class', 'col-md-4').css('order', '4');
+        $('#txtCol5').parent().attr('class', 'col-md-3').css('order', '5');
     }
-    $('#insertRowModal').modal('show'); 
+};
+
+function updateRowModalPreview(prefix) {
+    let isThongBao = String(currentSheetName || '').trim().toLowerCase() === 'thông báo';
+    let c1 = $(`#${prefix}Col1`).val().trim();
+    let c2 = $(`#${prefix}Col2`).val().trim();
+    let c4 = $(`#${prefix}Col4`).val().trim();
+    let c5 = $(`#${prefix}Col5`).val().trim();
+
+    if (isThongBao) {
+        $(`#${prefix}PreviewTitle`).text(c2 !== '' ? c2 : '[Tiêu đề sẽ hiển thị ở đây]');
+        $(`#${prefix}PreviewDate`).text(c4 !== '' ? c4 : 'Vừa xong');
+    } else {
+        let cleanC1 = c1.replace(/<[^>]*>?/gm, '').trim();
+        $(`#${prefix}PreviewTitle`).text(cleanC1 !== '' ? cleanC1 : (currentSheetName || '[STT / Mục học phần]'));
+        let metaParts = [];
+        if (c4) metaParts.push(`Ghi chú: ${c4}`);
+        if (/\bdownload\b/i.test(c5)) metaParts.push('Cho phép Tải file');
+        if (c2) metaParts.push(`Link: ${c2}`);
+        $(`#${prefix}PreviewDate`).text(metaParts.length ? metaParts.join(' | ') : 'Chưa có ghi chú / link');
+    }
+
+    let editor = tinymce.get(`${prefix}Col3`);
+    let contentHTML = editor ? editor.getContent() : $(`#${prefix}Col3`).val();
+    if (!contentHTML || !contentHTML.trim()) {
+        $(`#${prefix}PreviewContent`).html('<span class="text-muted fst-italic">[Nội dung bài đăng sẽ hiển thị ở đây]</span>');
+    } else {
+        let processed = contentHTML;
+        if (!/(<p>|<table>|<br>|<br\s*\/?>)/i.test(processed)) {
+            processed = processed.replace(/\n/g, '<br>');
+        }
+        $(`#${prefix}PreviewContent`).html(processed);
+        if (typeof applyKaTeX === 'function') applyKaTeX(`${prefix}PreviewContent`);
+    }
+}
+
+function openInsertRowModal(sheetRowIndex) {
+    insertRowIndexVar = sheetRowIndex;
+    $('#insertCol1, #insertCol2, #insertCol4, #insertCol5, #insertCol6, #insertCol7').val('');
+    if (tinymce.get('insertCol3')) tinymce.get('insertCol3').setContent(''); else $('#insertCol3').val('');
+
+    syncAdminRowFormsLayout(currentSheetName);
+    updateRowModalPreview('insert');
+    $('#insertRowModal').modal('show');
 }
 
 function saveInsertRow() {
-    let c1 = $('#insertCol1').val().trim(); 
+    let c1 = $('#insertCol1').val().trim();
     let c2_input = $('#insertCol2').val().trim();
     let c3_input = tinymce.get('insertCol3') ? tinymce.get('insertCol3').getContent().trim() : $('#insertCol3').val().trim();
-    
+
     let c2 = currentSheetName.toLowerCase() === 'thông báo' ? c2_input : c3_input;
     let c3 = currentSheetName.toLowerCase() === 'thông báo' ? c3_input : c2_input;
-    
-    // --- CODE MỚI: TỰ ĐỘNG TẠO NGÀY ĐĂNG NẾU ĐỂ TRỐNG ---
-    let c4 = $('#insertCol4').val().trim(); 
+
+    let c4 = $('#insertCol4').val().trim();
     if (currentSheetName.toLowerCase() === 'thông báo' && c4 === '') {
         let now = new Date();
         let pad = (n) => String(n).padStart(2, '0');
         c4 = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
     }
-    // ----------------------------------------------------
-    
+
     let c5 = $('#insertCol5').val().trim(); let c6 = $('#insertCol6').val().trim(); let c7 = $('#insertCol7').val().trim();
     if (!c1 && !c2) { alert("Vui lòng nhập nội dung!"); return; }
-    
+
     let btn = $('#btnSaveInsertRow'); btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...').prop('disabled', true);
-    postToGAS({ action: "insertSheetRowAfter", sheetName: currentSheetName, rowIndex: insertRowIndexVar, col1: c1, col2: c2, col3: c3, col4: c4, col5: c5, col6: c6, col7: c7 }, res => { 
-        alert(res); 
-        btn.html('Chèn nội dung').prop('disabled', false); 
-        $('#insertRowModal').modal('hide'); 
-        loadDataByHocPhan(currentSheetName); 
+    postToGAS({ action: "insertSheetRowAfter", sheetName: currentSheetName, rowIndex: insertRowIndexVar, col1: c1, col2: c2, col3: c3, col4: c4, col5: c5, col6: c6, col7: c7 }, res => {
+        alert(res);
+        btn.html('<i class="fa-solid fa-check me-1"></i> Chèn nội dung').prop('disabled', false);
+        $('#insertRowModal').modal('hide');
+        loadDataByHocPhan(currentSheetName);
     });
 }
 
 let editRowIndexVar = -1;
 
-function openEditRowModal(sheetRowIndex, c1, c2, c3, c4, c5, c6, c7) { 
-    editRowIndexVar = sheetRowIndex; 
-    $('#editCol1').val(c1); 
-    
-    if (currentSheetName.toLowerCase() === 'thông báo') {
-        $('#editCol2').val(c2); 
-        if (tinymce.get('editCol3')) tinymce.get('editCol3').setContent(c3); else $('#editCol3').val(c3);
-        $('#editCol2').parent().css('order', '2');
-        $('#editCol3').parent().css('order', '3');
-    } else {
-        // Đảo ngược vị trí hiển thị Modal Edit
-        $('#editCol2').val(c3); 
-        if (tinymce.get('editCol3')) tinymce.get('editCol3').setContent(c2); else $('#editCol3').val(c2);
-        $('#editCol3').parent().css('order', '2');
-        $('#editCol2').parent().css('order', '3');
-    }
-    
-    $('#editCol4').val(c4); $('#editCol5').val(c5); $('#editCol6').val(c6); $('#editCol7').val(c7); 
-    $('#editRowModal').modal('show'); 
-}
+function openEditRowModal(sheetRowIndex, c1, c2, c3, c4, c5, c6, c7) {
+    editRowIndexVar = sheetRowIndex;
+    syncAdminRowFormsLayout(currentSheetName);
 
+    $('#editCol1').val(c1);
+    if (currentSheetName.toLowerCase() === 'thông báo') {
+        $('#editCol2').val(c2);
+        if (tinymce.get('editCol3')) tinymce.get('editCol3').setContent(c3); else $('#editCol3').val(c3);
+    } else {
+        $('#editCol2').val(c3);
+        if (tinymce.get('editCol3')) tinymce.get('editCol3').setContent(c2); else $('#editCol3').val(c2);
+    }
+
+    $('#editCol4').val(c4);
+    $('#editCol5').val(c5);
+    $('#editCol6').val(c6);
+    $('#editCol7').val(c7);
+
+    updateRowModalPreview('edit');
+    $('#editRowModal').modal('show');
+}
 function saveEditRow() {
     let c1 = $('#editCol1').val(); 
     let c2_input = $('#editCol2').val(); 
@@ -2056,60 +2169,31 @@ window.toggleAdminActions = function() {
 };
 
 $(document).ready(function() {
-    // --- XỬ LÝ LIVE PREVIEW CHO MODAL CHÈN DÒNG (INSERT) ---
-    $('#insertCol2').on('input', function() {
-        let val = $(this).val().trim();
-        $('#insertPreviewTitle').text(val !== '' ? val : '[Tiêu đề sẽ hiển thị ở đây]');
+    $('#insertCol1, #insertCol2, #insertCol4, #insertCol5').on('input', function() {
+        updateRowModalPreview('insert');
     });
-    $('#insertCol4').on('input', function() {
-        let val = $(this).val().trim();
-        $('#insertPreviewDate').text(val !== '' ? val : 'Vừa xong');
+    $('#editCol1, #editCol2, #editCol4, #editCol5').on('input', function() {
+        updateRowModalPreview('edit');
     });
 
-    // --- XỬ LÝ LIVE PREVIEW CHO MODAL SỬA DÒNG (EDIT) ---
-    $('#editCol2').on('input', function() {
-        let val = $(this).val().trim();
-        $('#editPreviewTitle').text(val !== '' ? val : '[Tiêu đề sẽ hiển thị ở đây]');
-    });
-    $('#editCol4').on('input', function() {
-        let val = $(this).val().trim();
-        $('#editPreviewDate').text(val !== '' ? val : 'Vừa xong');
-    });
-
-    // --- HÀM CẬP NHẬT TINYMCE DÙNG CHUNG ---
-    function updateTinyMCEPreview(editorId, previewContentId) {
-        let editor = tinymce.get(editorId);
+    function bindTinyMCEPreview(prefix) {
+        let editor = tinymce.get(`${prefix}Col3`);
         if (editor) {
             editor.on('input keyup change', function() {
-                let contentHTML = editor.getContent();
-                if (!contentHTML.trim()) {
-                    $('#' + previewContentId).html('<span class="text-muted fst-italic">[Nội dung bài đăng sẽ hiển thị ở đây]</span>');
-                    return;
-                }
-                let processed = contentHTML;
-                if (!/(<p>|<table>|<br>|<br\s*\/?>)/i.test(processed)) {
-                    processed = processed.replace(/\n/g, '<br>');
-                }
-                $('#' + previewContentId).html(processed);
-                
-                if (typeof applyKaTeX === 'function') applyKaTeX(previewContentId);
+                updateRowModalPreview(prefix);
             });
         }
     }
 
-    // Đợi 2s để TinyMCE load xong rồi móc nối
     setTimeout(function() {
-        updateTinyMCEPreview('insertCol3', 'insertPreviewContent');
-        updateTinyMCEPreview('editCol3', 'editPreviewContent');
+        bindTinyMCEPreview('insert');
+        bindTinyMCEPreview('edit');
     }, 2000);
-    
-    // Khi Admin bấm nút Sửa, tự động ép chạy render dữ liệu cũ lên khung xem trước
+
+    $('#insertRowModal').on('shown.bs.modal', function () {
+        updateRowModalPreview('insert');
+    });
     $('#editRowModal').on('shown.bs.modal', function () {
-        $('#editCol2').trigger('input');
-        $('#editCol4').trigger('input');
-        let editor = tinymce.get('editCol3');
-        if(editor) {
-            editor.fire('change'); // Ép nạp dữ liệu cũ vào HTML
-        }
+        updateRowModalPreview('edit');
     });
 });
