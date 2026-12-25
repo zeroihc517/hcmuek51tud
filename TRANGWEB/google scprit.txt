@@ -224,7 +224,7 @@ case "deletePersonalWebLink":
       case "getAppDatabase": result = getAppDatabase(); break;
       case "saveSystemTkbSelection": result = saveSystemTkbSelection(payload.mssv, payload.courseIds); break;
       case "submitSurvey": 
-        result = submitSurvey(payload.mssv, payload.name, payload.q1_time, payload.q2_duration, payload.q3_method, payload.q3_method_detail, payload.q4_feedback, payload.q5_rewind); 
+        result = submitSurvey(payload); 
         break;
       case "submitShareCode": result = submitShareCode(payload.mssv, payload.codeData); break;
       case "replyToShareCode": result = replyToShareCode(payload.rowIndex, payload.replyText); break;
@@ -1514,22 +1514,85 @@ function saveUserGPAConfig(mssv, configData) {
   }
   return "Đã lưu cấu hình song ngành!";
 }
-function submitSurvey(mssv, name, q1, q2, q3, q3_text, q4, q5) {
-  var sheet = ss.getSheetByName("KhaoSat");
-  
-  // Nếu chưa có sheet "KhaoSat" (hoặc bạn xóa sheet cũ đi), tạo mới và thêm 9 cột tiêu đề
-  if (!sheet) {
-    sheet = ss.insertSheet("KhaoSat");
-    sheet.appendRow(["Thời gian", "MSSV", "Họ Tên", "Câu 1: Giờ kết thúc", "Câu 2: Tự học", "Câu 3: Học nhóm", "Chi tiết C3", "Câu 4: Góp ý", "Câu 5: Hối hận"]);
-    sheet.getRange("A1:I1").setFontWeight("bold").setBackground("#154c79").setFontColor("white");
+function submitSurvey(p) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return "Lỗi: Hệ thống đang bận, vui lòng bấm gửi lại sau vài giây!";
   }
-  
-  var timestamp = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss");
-  
-  // Lưu dữ liệu vào dòng mới với đầy đủ 9 cột
-  sheet.appendRow([timestamp, mssv, name, q1, q2, q3, q3_text, q4, q5]);
-  
-  return "Ghi nhận thành công";
+
+  try {
+    var sheet = ss.getSheetByName("KhaoSat");
+    var headers = [
+      "Thời gian", "MSSV", "Họ Tên",
+      "Thứ 2 - Sáng", "Thứ 2 - Chiều", "Thứ 2 - Tối",
+      "Thứ 3 - Sáng", "Thứ 3 - Chiều", "Thứ 3 - Tối",
+      "Thứ 4 - Sáng", "Thứ 4 - Chiều", "Thứ 4 - Tối",
+      "Thứ 5 - Sáng", "Thứ 5 - Chiều", "Thứ 5 - Tối",
+      "Thứ 6 - Sáng", "Thứ 6 - Chiều", "Thứ 6 - Tối",
+      "Thứ 7 - Sáng", "Thứ 7 - Chiều", "Thứ 7 - Tối",
+      "Chủ nhật - Sáng", "Chủ nhật - Chiều", "Chủ nhật - Tối",
+      "Tổng buổi rảnh",
+      "Tóm tắt lịch rảnh",
+      "Cải tiến / Thêm / Xóa tính năng Web"
+    ];
+
+    if (!sheet) {
+      sheet = ss.insertSheet("KhaoSat");
+    }
+
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(headers);
+      sheet.getRange(1, 1, 1, headers.length)
+           .setFontWeight("bold")
+           .setBackground("#0f5298")
+           .setFontColor("#ffffff")
+           .setHorizontalAlignment("center");
+      sheet.setFrozenRows(1);
+      sheet.setFrozenColumns(3);
+    }
+
+    var timestamp = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss");
+    var cleanMssv = String(p.mssv || "Khách").trim();
+    var cleanName = String(p.name || "Ẩn danh").trim();
+    var sc = p.schedule || {};
+
+    var rowData = [
+      timestamp,
+      cleanMssv,
+      cleanName,
+      sc.t2_sang  || "Bận", sc.t2_chieu || "Bận", sc.t2_toi || "Bận",
+      sc.t3_sang  || "Bận", sc.t3_chieu || "Bận", sc.t3_toi || "Bận",
+      sc.t4_sang  || "Bận", sc.t4_chieu || "Bận", sc.t4_toi || "Bận",
+      sc.t5_sang  || "Bận", sc.t5_chieu || "Bận", sc.t5_toi || "Bận",
+      sc.t6_sang  || "Bận", sc.t6_chieu || "Bận", sc.t6_toi || "Bận",
+      sc.t7_sang  || "Bận", sc.t7_chieu || "Bận", sc.t7_toi || "Bận",
+      sc.cn_sang  || "Bận", sc.cn_chieu || "Bận", sc.cn_toi || "Bận",
+      Number(p.tongSoBuoiRanh || 0),
+      String(p.tomTatLichRanh || "Bận cả tuần"),
+      String(p.webFeedback || "")
+    ];
+
+    // Nếu sinh viên này đã gửi khảo sát trước đó trong sheet hiện tại -> cập nhật đè dòng cũ tránh trùng lặp
+    var updated = false;
+    if (cleanMssv !== "" && cleanMssv !== "Khách" && sheet.getLastRow() > 1) {
+      var data = sheet.getRange(2, 2, sheet.getLastRow() - 1, 1).getDisplayValues();
+      for (var i = 0; i < data.length; i++) {
+        if (String(data[i][0]).trim() === cleanMssv) {
+          sheet.getRange(i + 2, 1, 1, rowData.length).setValues([rowData]);
+          updated = true;
+          break;
+        }
+      }
+    }
+
+    if (!updated) {
+      sheet.appendRow(rowData);
+    }
+
+    return "Ghi nhận khảo sát thành công!";
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function submitShareCode(mssv, codeData) {

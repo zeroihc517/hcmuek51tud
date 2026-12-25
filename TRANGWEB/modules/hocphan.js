@@ -55,69 +55,184 @@ window.openPersonalNoteModal = function(sheetName, rowIndex) {
     $('#personalNoteModal').modal('show');
 };
 
-// 2. Hàm Lưu Ghi chú cá nhân
+// Hàm gửi lưu / xóa riêng 1 ghi chú theo Mã bài lên sheet LearningNotes
+window.saveSingleNoteToServer = function(sheetName, maBai, noteData) {
+    if (!currentUser || currentUser.isGuest || !currentUser.mssv || !sheetName || !maBai) return;
+
+    postToGAS({
+        action: "saveSingleNote",
+        mssv: currentUser.mssv,
+        hocPhan: sheetName,
+        maBai: maBai,
+        content: noteData ? noteData.content : "",
+        updatedAt: noteData ? noteData.updatedAt : ""
+    }, function(res) {
+        if (typeof res === 'string' && res.toLowerCase().includes('lỗi')) {
+            alert(res);
+        } else {
+            console.log("[DEBUG] Lưu ghi chú đơn:", res);
+        }
+    }, function(err) {
+        console.error("[DEBUG] Lỗi lưu ghi chú đơn:", err);
+        alert("Lỗi kết nối máy chủ: Không thể lưu ghi chú!");
+    });
+};
+
+// 2. Hàm Lưu Ghi chú cá nhân (Lưu riêng từng Mã bài vào 1 ô trên LearningNotes)
 window.savePersonalNote = function() {
     let sheetName = $('#pnSheetName').val();
-    let rowIndex = $('#pnRowIndex').val();
-    
-    // Lấy nội dung từ TinyMCE
+    let rowIndex = $('#pnRowIndex').val(); // chính là stableKey (Mã bài)
+
     let content = "";
     if (tinymce.get('pnContentEditor')) {
         content = tinymce.get('pnContentEditor').getContent().trim();
     } else {
         content = $('#pnContentEditor').val().trim();
     }
-    
+
+    if (content.length > 49000) {
+        alert("Ghi chú bài này đang vượt quá 49.000 ký tự (giới hạn 1 ô Google Sheet). Vui lòng rút gọn hoặc bỏ ảnh dán trực tiếp!");
+        return;
+    }
+
     let mssv = (currentUser && currentUser.mssv) ? currentUser.mssv : 'guest';
     let now = new Date();
     let pad = (n) => String(n).padStart(2, '0');
     let timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())} ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
-    
+
     if (content && content !== "<p></p>") {
         let noteData = { content: content, updatedAt: timeStr };
         localStorage.setItem(`note_${mssv}_${sheetName}_${rowIndex}`, JSON.stringify(noteData));
         alert("Đã lưu ghi chú cá nhân thành công!");
-        
-       $(`#btnNote_${rowIndex}`)
-    .removeClass('btn-outline-secondary')
-    .addClass('btn-primary text-white')
-    .html('<i class="fa-solid fa-clipboard-check fs-6"></i>')
-    .attr('title', 'Xem ghi chú');
+
+        $(`#btnNote_${rowIndex}`)
+            .removeClass('btn-outline-secondary bg-white')
+            .addClass('btn-primary text-white')
+            .html('<i class="fa-solid fa-clipboard-check fs-6"></i>')
+            .attr('title', 'Xem ghi chú');
+
+        saveSingleNoteToServer(sheetName, rowIndex, noteData);
     } else {
         localStorage.removeItem(`note_${mssv}_${sheetName}_${rowIndex}`);
-        $(`#btnNote_${rowIndex}`).removeClass('btn-primary').addClass('btn-outline-secondary').html('<i class="fa-solid fa-clipboard"></i> Ghi chú');
+        $(`#btnNote_${rowIndex}`)
+            .removeClass('btn-primary text-white')
+            .addClass('btn-outline-secondary')
+            .html('<i class="fa-regular fa-clipboard fs-6"></i>')
+            .attr('title', 'Thêm ghi chú');
+
+        saveSingleNoteToServer(sheetName, rowIndex, null);
     }
     $('#personalNoteModal').modal('hide');
-    
-    if (typeof syncLearningDataToServer === 'function') syncLearningDataToServer(sheetName);
 };
 
-// 3. Hàm Xóa Ghi chú cá nhân
+// 3. Hàm Xóa Ghi chú cá nhân (Chỉ xóa đúng dòng của Mã bài đó)
 window.deletePersonalNote = function() {
     let sheetName = $('#pnSheetName').val();
     let rowIndex = $('#pnRowIndex').val();
     let mssv = (currentUser && currentUser.mssv) ? currentUser.mssv : 'guest';
-    
+
     if (confirm("Bạn có chắc chắn muốn xóa ghi chú này?")) {
         localStorage.removeItem(`note_${mssv}_${sheetName}_${rowIndex}`);
-        
+
         if (tinymce.get('pnContentEditor')) {
             tinymce.get('pnContentEditor').setContent('');
         } else {
             $('#pnContentEditor').val('');
         }
         $('#pnLastUpdated').addClass('d-none');
-       $(`#btnNote_${rowIndex}`)
-    .removeClass('btn-primary text-white')
-    .addClass('btn-outline-secondary')
-    .html('<i class="fa-regular fa-clipboard fs-6"></i>')
-    .attr('title', 'Thêm ghi chú');
+        $(`#btnNote_${rowIndex}`)
+            .removeClass('btn-primary text-white')
+            .addClass('btn-outline-secondary')
+            .html('<i class="fa-regular fa-clipboard fs-6"></i>')
+            .attr('title', 'Thêm ghi chú');
         $('#personalNoteModal').modal('hide');
-        
-    if (typeof syncLearningDataToServer === 'function') syncLearningDataToServer(sheetName);
+
+        saveSingleNoteToServer(sheetName, rowIndex, null);
     }
 };
 
+// =========================================================
+// XỬ LÝ TẢI TỆP TỪ LINK CỘT C KHI CỘT E CÓ CHỮ "DOWNLOAD"
+// =========================================================
+window.buildCourseDownloadUrl = function(rawColC) {
+    if (!rawColC) return '';
+    let clean = String(rawColC)
+        .replace(/\[LOAD_WEB\]|\[LOAD_IFRAME\]|\[LOAD_MINIGAME\]|\[MINIGAME\]/gi, '')
+        .trim();
+    if (!clean) return '';
+
+    let urlMatch = clean.match(/(https?:\/\/[^\s<"]+)/i);
+    let url = urlMatch ? urlMatch[1] : clean;
+
+    // Bỏ qua nếu Cột C là văn bản LaTeX/HTML chứ không phải đường dẫn file
+    if (!/^https?:\/\//i.test(url) && !/\.[a-z0-9]{2,5}(\?.*)?$/i.test(url)) {
+        return '';
+    }
+
+    // 1. Google Drive file -> Link tải trực tiếp
+    if (url.includes('drive.google.com')) {
+        let m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        let m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        let fileId = (m1 && m1[1]) || (m2 && m2[1]);
+        if (fileId) return `https://drive.google.com/uc?export=download&id=${fileId}`;
+    }
+
+    // 2. Google Docs / Sheets / Slides -> Link xuất file
+    if (url.includes('docs.google.com/document/d/')) {
+        let m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (m && m[1]) return `https://docs.google.com/document/d/${m[1]}/export?format=pdf`;
+    }
+    if (url.includes('docs.google.com/spreadsheets/d/')) {
+        let m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (m && m[1]) return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=xlsx`;
+    }
+    if (url.includes('docs.google.com/presentation/d/')) {
+        let m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (m && m[1]) return `https://docs.google.com/presentation/d/${m[1]}/export?format=pptx`;
+    }
+
+    return url;
+};
+
+window.triggerCourseFileDownload = function(rawUrl, fileName) {
+    let dlUrl = buildCourseDownloadUrl(rawUrl);
+    if (!dlUrl) {
+        alert("Không tìm thấy đường dẫn tệp hợp lệ để tải xuống!");
+        return;
+    }
+
+    let a = document.createElement('a');
+    a.href = dlUrl;
+    if (/^https?:\/\//i.test(dlUrl)) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+    } else if (fileName) {
+        a.download = fileName;
+    }
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+};
+
+window.setupDocViewerDownload = function(canDownload, rawUrl, title) {
+    let btn = $('#btnDownloadDocViewer');
+    if (!btn.length) return;
+
+    let dlUrl = canDownload ? buildCourseDownloadUrl(rawUrl) : '';
+    if (dlUrl) {
+        btn.removeClass('d-none').addClass('d-inline-flex').off('click').on('click', function() {
+            triggerCourseFileDownload(dlUrl, title || '');
+        });
+    } else {
+        btn.addClass('d-none').removeClass('d-inline-flex').off('click');
+    }
+};
+
+$(document).ready(function() {
+    $('#documentViewerModal').on('hidden.bs.modal', function() {
+        $('#btnDownloadDocViewer').addClass('d-none').removeClass('d-inline-flex').off('click');
+    });
+});
 window.saveSingleProgressToServer = function(sheetName, progKey, progVal, protectGreen = false) {
     if (!currentUser || currentUser.isGuest || !currentUser.mssv || !sheetName) return;
 
@@ -193,8 +308,23 @@ function fetchLearningDataFromServer() {
                     }
                 }
                 if (res.notes) {
+                    let mssv = currentUser.mssv;
                     for (let key in res.notes) {
                         localStorage.setItem(key, JSON.stringify(res.notes[key]));
+
+                        if (typeof currentSheetName !== 'undefined' && currentSheetName) {
+                            let prefix = `note_${mssv}_${currentSheetName}_`;
+                            if (key.startsWith(prefix)) {
+                                let stableKey = key.substring(prefix.length);
+                                let btn = $(`#btnNote_${stableKey}`);
+                                if (btn.length && res.notes[key] && res.notes[key].content) {
+                                    btn.removeClass('btn-outline-secondary bg-white')
+                                       .addClass('btn-primary text-white')
+                                       .html('<i class="fa-solid fa-clipboard-check fs-6"></i>')
+                                       .attr('title', 'Xem ghi chú');
+                                }
+                            }
+                        }
                     }
                 }
                 if (!$('#courseHubSection').hasClass('d-none') && typeof renderCourseHubCards === 'function') {
@@ -285,7 +415,7 @@ function renderSidebarCategories() {
         let lowerName = name.trim().toLowerCase();
         
         // Bỏ qua các sheet dữ liệu hệ thống ẩn
-if (lowerName === 'deadlines_admin' || lowerName === 'deadlines_status' || lowerName === 'tkb_admin' || lowerName === 'khaosat' || lowerName === 'weblinks_personal' || lowerName === 'userregisteredcourses' || lowerName === 'mastertkb' || lowerName === 'datlichhen' || lowerName === 'learningdata' || lowerName === 'groupstudybooking'  || lowerName === 'gpa_data'  || lowerName === 'mastertkbassignees' || lowerName === 'exercisequestions' || lowerName === 'sharecode' || lowerName === 'renLuyen_data' || lowerName === 'grouplinks' || lowerName === 'renluyen_data' || lowerName === 'exercise_status' || lowerName === 'privatemessages' || lowerName === 'chathistory'  || lowerName === 'mastertkbassignees' || lowerName === 'personalfolders' ) return;
+if (lowerName === 'deadlines_admin' || lowerName === 'deadlines_status' || lowerName === 'tkb_admin' || lowerName === 'khaosat' || lowerName === 'weblinks_personal' || lowerName === 'userregisteredcourses' || lowerName === 'mastertkb' || lowerName === 'datlichhen' || lowerName === 'learningdata' || lowerName === 'learningnotes' || lowerName === 'groupstudybooking'  || lowerName === 'gpa_data'  || lowerName === 'mastertkbassignees' || lowerName === 'exercisequestions' || lowerName === 'sharecode' || lowerName === 'renLuyen_data' || lowerName === 'grouplinks' || lowerName === 'renluyen_data' || lowerName === 'exercise_status' || lowerName === 'privatemessages' || lowerName === 'chathistory'  || lowerName === 'mastertkbassignees' || lowerName === 'personalfolders' ) return;
 
 
         if (lowerName !== 'thông báo') {
@@ -339,11 +469,8 @@ for (const [groupName, html] of Object.entries(groupHtml)) {
         'Hình học vi phân', 
         'Cấu trúc đại số', 
         'Cấu trúc dữ liệu', 
-   
     'Năm 1',
-	 'Hình học cao cấp hai chiều và ba chiều',
 	
-		
     ];
 
     // 2. Chỉ khi nào Admin bật "Dành cho bản quản trị" (isAdmin = true) mới load từ Sheet
@@ -570,28 +697,26 @@ if (isAdmin) {
         $('#txtCol3').parent().attr('class', 'col-12').css('order', '7');
 
     } else {
-        // ==========================================
-        // GIAO DIỆN CHỈNH SỬA DÀNH CHO "HỌC PHẦN"
-        // ==========================================
-        $('#btnToggleHiddenPosts').addClass('d-none');
-        
-        // 1. ẨN CÁC CỘT KHÔNG DÙNG ĐẾN (CỘT 5, 6, 7)
-        $('#txtCol5, #txtCol6, #txtCol7').parent().hide();
-        $('#insertCol5, #insertCol6, #insertCol7').parent().hide();
-        $('#editCol5, #editCol6, #editCol7').parent().hide();
-        
-        // 2. ĐỔI TÊN NHÃN CHO 4 CỘT CÒN LẠI 
-        // (Lưu ý: Input số 3 đang chứa TinyMCE nên sẽ đóng vai trò là "Nội dung chi tiết Cột 2")
+	$('#btnToggleHiddenPosts').addClass('d-none');
+       // 1. ẨN CÁC CỘT KHÔNG DÙNG ĐẾN (CHỈ ẨN CỘT 6, 7 - GIỮ CỘT 5 ĐỂ GHI DOWNLOAD)
+        $('#txtCol5, #insertCol5, #editCol5').parent().show();
+        $('#txtCol6, #txtCol7').parent().hide();
+        $('#insertCol6, #insertCol7').parent().hide();
+        $('#editCol6, #editCol7').parent().hide();
+
+        // 2. ĐỔI TÊN NHÃN CHO 5 CỘT
         $('#txtCol1, #insertCol1, #editCol1').prev('label').text('STT (Cột 1)');
-        $('#txtCol3, #insertCol3, #editCol3').prev('label').text('Nội dung chi tiết (Cột 2)'); // Khung TinyMCE
-        $('#txtCol2, #insertCol2, #editCol2').prev('label').text('Đường link (Cột 3)');       // Ô text thường
+        $('#txtCol3, #insertCol3, #editCol3').prev('label').text('Nội dung chi tiết (Cột 2)');
+        $('#txtCol2, #insertCol2, #editCol2').prev('label').text('Đường link (Cột 3)');
         $('#txtCol4, #insertCol4, #editCol4').prev('label').text('Ghi chú (Cột 4)');
-        
-        // 3. SẮP XẾP LẠI GIAO DIỆN BẢNG THÊM MỚI BÊN DƯỚI (Dùng Flexbox Order)
+        $('#txtCol5, #insertCol5, #editCol5').prev('label').text('Tải file (Cột E - Gõ DOWNLOAD)');
+
+        // 3. SẮP XẾP LẠI VỊ TRÍ
         $('#txtCol1').parent().attr('class', 'col-md-2').css('order', '1');
-        $('#txtCol3').parent().attr('class', 'col-md-10').css('order', '2'); // Khung nội dung rộng ra
-        $('#txtCol2').parent().attr('class', 'col-md-6').css('order', '3');
-        $('#txtCol4').parent().attr('class', 'col-md-6').css('order', '4');
+        $('#txtCol3').parent().attr('class', 'col-md-10').css('order', '2');
+        $('#txtCol2').parent().attr('class', 'col-md-5').css('order', '3');
+        $('#txtCol4').parent().attr('class', 'col-md-4').css('order', '4');
+        $('#txtCol5').parent().attr('class', 'col-md-3').css('order', '5');
     }
 } else {
     $('#adminAddRowArea').addClass('d-none');
@@ -784,7 +909,13 @@ if (isMinigame || isMockExam) {
     // Rút gọn để code đỡ dài
     let safeTopic = qaTopicForMinigame.replace(/'/g, "\\'").replace(/"/g, "&quot;").replace(/\n/g, " ").replace(/\r/g, "");
     let safeLessonNameQA = titleText.replace(/'/g, "\\'").replace(/"/g, "&quot;").replace(/\n/g, " ").replace(/\r/g, "");
-
+let rawColE = String(row[4] || '').trim();
+    let cardDownloadUrl = buildCourseDownloadUrl(rawColC);
+    let canDownloadCard = /\bdownload\b/i.test(rawColE) && !!cardDownloadUrl;
+    let safeCardDlUrl = cardDownloadUrl.replace(/'/g, "\\'");
+    let cardDownloadBtnHtml = canDownloadCard
+        ? `<button type="button" class="btn btn-sm btn-outline-success bg-white shadow-sm d-inline-flex align-items-center justify-content-center" style="border-radius: 8px; width: 30px; height: 26px; padding: 0;" onclick="event.stopPropagation(); triggerCourseFileDownload('${safeCardDlUrl}', '${safeTitle}')" title="Tải tài liệu"><i class="fa-solid fa-download" style="font-size: 13px;"></i></button>`
+        : '';
     let extraControls = `
     <div class="d-flex align-items-center justify-content-between mt-2 gap-2 w-100">
         <select class="form-select form-select-sm fw-bold border-secondary shadow-sm flex-grow-1" style="background-color: ${bgProgColor}; color: #334155; border-radius: 8px; font-size: 12px; cursor: pointer; padding: 2px 10px;" onchange="updateProgress(this, '${currentSheetName}', '${stableKey}')">
@@ -799,6 +930,8 @@ if (isMinigame || isMockExam) {
             <button id="btnQA_${stableKey}" class="btn btn-sm btn-outline-info bg-white shadow-sm d-inline-flex align-items-center justify-content-center" style="border-radius: 8px; width: 30px; height: 26px; padding: 0;" onclick="event.stopPropagation(); openCourseQAModal('${safeTopic}', '${safeLessonNameQA}')" title="Trao đổi, giải đáp đề này">
                 <i class="fa-solid fa-comments" style="font-size: 14px;"></i>
             </button>
+
+            ${cardDownloadBtnHtml}
         </div>
     </div>`;
 
@@ -809,7 +942,7 @@ if (isMinigame || isMockExam) {
     let cardHtml = `
     <div class="position-relative drag-handle-row d-flex flex-column h-100" ${dragAttrTb}>
         ${adminMinigameBtns}
-        <a href="javascript:void(0)" onclick="setDetailedView('${trackStr}'); openDocumentViewer('${linkUrl}', '${safeTitle}', '${currentSheetName}', '${stableKey}')" class="${boxClass} flex-grow-1" title="${titleText}" style="margin-bottom: 0;">
+        <a href="javascript:void(0)" onclick="setDetailedView('${trackStr}'); setupDocViewerDownload(${canDownloadCard}, '${safeCardDlUrl}', '${safeTitle}'); openDocumentViewer('${linkUrl}', '${safeTitle}', '${currentSheetName}', '${stableKey}')" class="${boxClass} flex-grow-1" title="${titleText}" style="margin-bottom: 0;">
             ${imgDisplayHtml}
             <div class="${titleClass}">${titleText}</div>
         </a>
@@ -993,7 +1126,7 @@ c2 = c2.replace(/\[POSTER:(.*?)\|(.*?)\]/g, function(match, pMssv, pName) {
 });
                     let c3 = String(row[2] || '').trim(); // Cột 3: Link
                     let c4 = String(row[3] || '').trim(); // Cột 4: Ghi chú
-                    
+                    	let c5 = String(row[4] || '').trim(); // Cột E: Ghi chú quyền DOWNLOAD
                     // --- BẮT ĐẦU: Xử lý tách Ngày đăng và Ngày cập nhật ---
                    let dangMatch = c4.match(/ĐĂNG=((?:\d{2}:\d{2}\s)?\d{2}\/\d{2}\/\d{4})/i);
 let updateMatch = c4.match(/UPDATE=((?:\d{2}:\d{2}\s)?\d{2}\/\d{2}\/\d{4})/i);
@@ -1073,40 +1206,43 @@ let safeTrackStr = trackStr.replace(/'/g, "\\'").replace(/"/g, "&quot;").replace
 // THÊM BIẾN NHẬN DIỆN TỪ KHÓA MINIGAME / LÀM ĐỀ THỰC CHIẾN
 let isMinigamePrompt = col2Html.toLowerCase().includes('hãy làm đề') || col2Html.toLowerCase().includes('minigame') || col2Html.toLowerCase().includes('hãy tiến hành làm đề') ;
 
+
+
+                   let downloadUrlForRow = buildCourseDownloadUrl(c3);
+let canDownloadRow = /\bdownload\b/i.test(c5) && !!downloadUrlForRow && !(isUpdating && !isAdmin);
+let safeDownloadUrl = downloadUrlForRow ? downloadUrlForRow.replace(/'/g, "\\'") : '';
+
+let downloadBtnHtml = canDownloadRow
+    ? `<button type="button" class="btn btn-sm btn-outline-success fw-bold shadow-sm d-inline-flex align-items-center gap-1 flex-shrink-0" style="border-radius: 8px; padding: 3px 12px; font-size: 13px;" onclick="event.stopPropagation(); triggerCourseFileDownload('${safeDownloadUrl}', '${safeTitle}')" title="Tải xuống tệp tài liệu"><i class="fa-solid fa-download"></i><span>Tải file</span></button>`
+    : '';
+
 if (isUpdating && !isAdmin) {
-    // Trường hợp đang cập nhật
     col2Html = `<span onclick="$('#updatingModal').modal('show'); event.stopPropagation();" style="cursor: pointer; color: #0f4c81; font-weight: 700; text-decoration: none;" title="Đang cập nhật">${lessonIcon}${col2Html || "Đang cập nhật"}</span>`;
 } else if (isMinigamePrompt || isLoadMinigame) {
-    // TRƯỜNG HỢP MỚI: Nếu chứa từ khóa "hãy làm đề", "minigame" HOẶC có tag [MINIGAME]
     col2Html = `<span onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); $('#collapseMinigames').collapse('show'); event.stopPropagation();" style="cursor: pointer; color: #ef4444; font-weight: 700; text-decoration: none;" title="Nhấn để về đầu trang và mở khung Minigame"><i class="fa-solid fa-gamepad me-2" style="color: #ef4444; font-size: 16px;"></i>${col2Html}</span>`;
 } else if (isLoadWeb) {
-    // LOAD_WEB: Chèn trực tiếp và phóng to full màn hình ẩn sidebar
     col2Html = `<span onclick="openDirectWeb('${webFileUrl}', '${safeTitle}', '${currentSheetName}', '${stableKey}'); event.stopPropagation();" style="cursor: pointer; color: #0f4c81; font-weight: 700; text-decoration: none;" title="Xem trực tiếp full màn hình">${lessonIcon}${col2Html || "Xem trực tiếp"}</span>`;
 } else if (isLoadIframe) {
-    // LOAD_IFRAME: Mở bảng Modal Iframe chuẩn y như ảnh mẫu của bạn
-    col2Html = `<span onclick="setDetailedView('${safeTrackStr}'); openDocumentViewer('${iframeFileUrl}', '${safeTitle}', '${currentSheetName}', '${stableKey}'); event.stopPropagation();" style="cursor: pointer; color: #0f4c81; font-weight: 700; text-decoration: none;" title="Xem bằng Iframe">${lessonIcon}${col2Html || "Xem Iframe"}</span>`;
+    col2Html = `<span onclick="setDetailedView('${safeTrackStr}'); setupDocViewerDownload(${canDownloadRow}, '${safeDownloadUrl}', '${safeTitle}'); openDocumentViewer('${iframeFileUrl}', '${safeTitle}', '${currentSheetName}', '${stableKey}'); event.stopPropagation();" style="cursor: pointer; color: #0f4c81; font-weight: 700; text-decoration: none;" title="Xem bằng Iframe">${lessonIcon}${col2Html || "Xem Iframe"}</span>`;
 } else if (isLinkOnly) {
-    // CỘT 3 CHỈ CHỨA LINK -> Mở File Drive/PDF như cũ
-    col2Html = `<span onclick="setDetailedView('${safeTrackStr}'); openDocumentViewer('${safeUrl}', '${safeTitle}', '${currentSheetName}', '${stableKey}'); event.stopPropagation();" style="cursor: pointer; color: #0f4c81; font-weight: 700; text-decoration: none;" title="Nhấn để xem tài liệu trực tiếp">${lessonIcon}${col2Html || "Xem tài liệu"}</span>`;
+    col2Html = `<span onclick="setDetailedView('${safeTrackStr}'); setupDocViewerDownload(${canDownloadRow}, '${safeDownloadUrl}', '${safeTitle}'); openDocumentViewer('${safeUrl}', '${safeTitle}', '${currentSheetName}', '${stableKey}'); event.stopPropagation();" style="cursor: pointer; color: #0f4c81; font-weight: 700; text-decoration: none;" title="Nhấn để xem tài liệu trực tiếp">${lessonIcon}${col2Html || "Xem tài liệu"}</span>`;
 } else if (c3.trim() !== '') {
-    // CỘT 3 CÓ CHỨA NỘI DUNG/LATEX -> Bật Modal Xem Chi Tiết (Thêm ID btnQA_ để đồng bộ với nút Q&A trong sidebar)
     col2Html = `<span onclick="setDetailedView('${safeTrackStr}'); openLatexContentViewer(${rowIndex}); event.stopPropagation();" style="cursor: pointer; color: #0f4c81; font-weight: 700; text-decoration: none;" title="Nhấn để xem nội dung chi tiết">${lessonIcon}${col2Html || "Xem chi tiết"}</span>`;
 } else {
-    // TRỐNG HOÀN TOÀN -> Chỉ hiện chữ bình thường không click được
     col2Html = `<span style="color: #0f4c81; font-weight: 700;">${lessonIcon}${col2Html}</span>`;
 }
-// --- KẾT THÚC CỘT 2 ---
-                    // Gói Tên bài học và Ngày tháng vào chung 1 khối (Hiển thị dọc)
-                    // margin-left: 24px để hàng ngày tháng dịch vào chuẩn tỉ lệ thẳng hàng chữ tiêu đề bài học
+
 if (posterHtml) {
     dateInfoHtml += posterHtml;
 }
-                   let finalCol2 = (dateInfoHtml || posterHtml)
-? `<div class="d-flex flex-column align-items-start w-100" style="gap:0;margin:0;padding:0;">
-     <div class="d-flex align-items-center w-100">${col2Html} ${chevronHtml}</div>
-     <div class="d-flex flex-wrap align-items-center gap-2 mt-1 w-100" style="margin-left:24px;">${dateInfoHtml}</div>
-   </div>`
-    : `<div class="d-flex align-items-center" style="margin:0;padding:0;">${col2Html} ${chevronHtml}</div>`;
+let titleRowHtml = `<div class="d-flex align-items-center">${col2Html} ${chevronHtml}</div>`;
+let finalCol2 = (dateInfoHtml || posterHtml)
+    ? `<div class="d-flex flex-column align-items-start w-100" style="gap:0;margin:0;padding:0;">
+         ${titleRowHtml}
+         <div class="d-flex flex-wrap align-items-center gap-2 mt-1 w-100" style="margin-left:24px;">${dateInfoHtml}</div>
+       </div>`
+    : titleRowHtml;
+
                     // --- KẾT THÚC CỘT 2 ---
 
                     if (isUpdating) {
@@ -1236,16 +1372,26 @@ if (isPart || isChapter || isLesson) {
 tdTraoDoi = `<td class="text-center align-middle" style="padding-top: 6px !important; padding-bottom: 6px !important;" onclick="event.stopPropagation();"><button id="btnQA_${stableKey}" class="btn btn-sm btn-outline-info shadow-sm d-inline-flex align-items-center justify-content-center m-0" style="border-radius: 8px; width: 36px; height: 32px; padding: 0;" onclick="openCourseQAModal('${safeTopic}', '${safeLessonName}')" title="Trao đổi, giải đáp bài học này"><i class="fa-solid fa-comments fs-6"></i></button></td>`;
         }
 
+        // Ghép chữ Ghi chú (Cột D) + Nút Tải file (khi Cột E có DOWNLOAD)
+        let col4ContentHtml = '';
+        if (col4Html && downloadBtnHtml) {
+            col4ContentHtml = `<div class="d-flex flex-wrap align-items-center justify-content-center gap-2">${col4Html}${downloadBtnHtml}</div>`;
+        } else if (downloadBtnHtml) {
+            col4ContentHtml = `<div class="d-flex align-items-center justify-content-center">${downloadBtnHtml}</div>`;
+        } else {
+            col4ContentHtml = col4Html;
+        }
+
         // Ghép vào các ô TD hiển thị chính
         bodyHtml += `<td style="font-weight: 600;">${iconPrefix}${c1}</td>`;
         bodyHtml += `<td>${finalCol2}</td>`; 
         
         if (isPart || isChapter || isLesson) {
             // Gộp 4 cột (Ghi chú, Tiến độ, Note, Trao đổi) bằng colspan để tô màu nền phủ kín hàng
-            bodyHtml += `<td colspan="4" style="border-left: none;">${col4Html}</td>`;
+            bodyHtml += `<td colspan="4" style="border-left: none;">${col4Html}${downloadBtnHtml ? ' ' + downloadBtnHtml : ''}</td>`;
         } else {
             // Khôi phục bù cột cho các hàng nội dung và Mục tiêu để màu nền không bị hụt
-            bodyHtml += `<td>${col4Html}</td>`;
+            bodyHtml += `<td class="align-middle" onclick="event.stopPropagation();">${col4ContentHtml}</td>`;
             bodyHtml += tdProg || `<td></td>`;
             bodyHtml += tdNote || `<td></td>`;
             bodyHtml += tdTraoDoi || `<td></td>`;
@@ -1642,7 +1788,7 @@ window.renderCourseHubCards = function() {
 
     (globalCategories || []).forEach((name) => {
         let lowerName = name.trim().toLowerCase();
-        if (['thông báo', 'deadlines_admin', 'deadlines_status', 'tkb_admin', 'khaosat', 'weblinks_personal', 'registrationhistory', 'userregisteredcourses', 'mastertkb', 'personalfolders', 'datlichhen', 'learningdata', 'groupstudybooking', 'gpa_data', 'exercisequestions', 'sharecode', 'renluyen_data', 'grouplinks', 'exercise_status', , 'chathistory', 'mastertkbassignees', 'privatemessages'].includes(lowerName)) {
+        if (['thông báo', 'deadlines_admin', 'deadlines_status', 'tkb_admin', 'khaosat', 'weblinks_personal', 'registrationhistory', 'userregisteredcourses', 'mastertkb', 'personalfolders', 'datlichhen', 'learningdata', 'groupstudybooking', 'gpa_data', 'exercisequestions', 'sharecode', 'renluyen_data', 'grouplinks', 'exercise_status', , 'chathistory', 'mastertkbassignees', 'privatemessages', 'learningnotes'].includes(lowerName)) {
             return;
         }
         if ((lowerName === 'users' || lowerName === 'cauhinhhocky') && !isAdmin) return;
