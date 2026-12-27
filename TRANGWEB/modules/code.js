@@ -138,7 +138,6 @@ function openShareCodeSection() {
     // Đảm bảo bật lại màn hình chọn môn và tắt các khung chi tiết
     $('#shareCategoryView').removeClass('d-none');
     $('#shareContentView').addClass('d-none');
-    $('#groupLinksView').addClass('d-none');
     
     if (typeof window.setDetailedView === 'function') window.setDetailedView("Tiện ích");
     if (typeof initNoticePublicChat === 'function') initNoticePublicChat();
@@ -156,7 +155,6 @@ function openShareCodeSection() {
 // 2. Thoát khỏi môn Code -> Trở về danh mục Thảo luận tổng & Phục hồi URL về ?view=sharecode
 function backToShareCategories() {
     $('#shareContentView').addClass('d-none');
-$('#groupLinksView').addClass('d-none');
     $('#shareCategoryView').removeClass('d-none');
     if (typeof window.setDetailedView === 'function') window.setDetailedView("Tiện ích");
     // Phục hồi lại đường link Thảo luận chung (?view=tienich)

@@ -3272,19 +3272,6 @@
             </div>
         </div>
 
-        
-        <!-- Thẻ 4: Nhóm học tập -->
-<div class="col">
-    <div class="link-card-modern" style="cursor:pointer; border-bottom: 4px solid #10b981;" onclick="openGroupLinksSection()">
-        <div class="icon-box position-relative">
-            <i class="fa-solid fa-users-rectangle" style="color: #10b981;"></i>
-        </div>
-        <div class="card-text-wrapper">
-            <h5>Nhóm học tập</h5>
-            <p class="card-desc">Chia sẻ nhóm để trao đổi bài tập</p>
-        </div>
-    </div>
-</div>
 <!-- Thẻ 6: Danh bạ Phòng ban & Khoa -->
 <div class="col">
     <div class="link-card-modern" style="cursor:pointer; border-bottom: 4px solid #0284c7;" onclick="openDirectWeb('TUD_HK1_2627/danhba.html', 'Danh bạ Phòng ban & Khoa - HCMUE')">
@@ -3325,91 +3312,6 @@
        </div>
 </div>
 
-
- 
-<!-- MÀN HÌNH 3: KHU VỰC CHIA SẺ NHÓM HỌC TẬP -->
-<div id="groupLinksView" class="d-none">
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-        <div class="d-flex align-items-center">
-            <button class="btn btn-light fw-bold shadow-sm me-3" onclick="backToShareCategories()">
-    <i class="fa-solid fa-arrow-left"></i> Trở lại
-</button>
-            <h5 class="fw-bold m-0 text-success"><i class="fa-solid fa-users-rectangle me-2"></i>Khu vực Chia sẻ Nhóm Học Tập</h5>
-        </div>
-        <!-- Thêm nút bật bảng chỉnh sửa -->
-        <button class="btn text-white fw-bold shadow-sm" style="background-color: #10b981; border-radius: 8px;" onclick="toggleGroupLinkForm()">
-            <i class="fa-solid fa-plus me-1"></i> Chia sẻ nhóm mới
-        </button>
-    </div>
-
-  <div id="groupLinkFormContainer" class="instructor-card border-start-0 mb-4 d-none" style="border-top: 4px solid #10b981;">
-        <h6 class="mb-3 text-success" id="groupLinkFormTitle"><i class="fa-solid fa-plus-circle me-2"></i>Tạo / Chia sẻ nhóm mới</h6>
-        <input type="hidden" id="glRowIndex" value="">
-        
-        <div class="row g-3 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-bold small text-muted">Môn học / Chủ đề nhóm <span class="text-danger">*</span></label>
-                <input type="text" id="glTitle" class="form-control fw-bold" placeholder="VD: Nhóm ôn thi Giải tích 1">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-bold small text-muted">Nền tảng ứng dụng <span class="text-danger">*</span></label>
-                <select id="glPlatform" class="form-select fw-bold border-success-subtle">
-                    <option value="Zalo">Zalo</option>
-                    <option value="Messenger">Messenger</option>
-                    <option value="Discord">Discord</option>
-                    <option value="MS TEAMS">MS TEAMS</option>
-					<option value="Facebook">Facebook</option>
-                    <option value="Khác">Khác</option>
-                </select>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-bold small text-muted">Link tham gia <span class="text-danger">*</span></label>
-                <input type="text" id="glUrl" class="form-control" placeholder="https://zalo.me/g/...">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-bold small text-muted">Mô tả thêm (Tùy chọn)</label>
-                <input type="text" id="glDesc" class="form-control" placeholder="VD: Mọi người vào trao đổi bài tập lớn nha...">
-            </div>
-<div class="col-md-12" id="adminGroupAssignArea">
-    <label class="form-label fw-bold small text-muted"><i class="fa-solid fa-user-lock me-1"></i>Chỉ định Sinh viên (Tùy chọn)</label>
-    
-    <!-- Khung chứa giao diện Tags -->
-    <div class="form-control d-flex flex-wrap gap-1 align-items-center" style="min-height: 42px; position: relative; padding: 6px 10px;">
-        <!-- Nơi hiển thị các thẻ chọn (Badge) -->
-        <div id="glAssignedTags" class="d-flex flex-wrap gap-1"></div>
-        
-        <!-- Ô nhập liệu tìm kiếm -->
-        <input type="text" id="glAssignedSearch" class="border-0 shadow-none flex-grow-1 fw-bold" placeholder="Nhập MSSV hoặc Tên để tìm... Để trống nếu mọi người đều có thể thấy" style="outline: none; min-width: 200px; background: transparent; font-size: 14px;">
-        
-        <!-- Dropdown gợi ý kết quả xổ xuống -->
-        <ul id="glAssignedDropdown" class="dropdown-menu w-100 shadow-lg border-0" style="position: absolute; top: 100%; left: 0; max-height: 250px; overflow-y: auto; display: none; z-index: 1050; border-radius: 8px;">
-        </ul>
-    </div>
-    
-    <!-- Biến ẩn chứa dữ liệu thực sự (MSSV cách nhau dấu phẩy) để giữ nguyên cấu trúc lưu của hệ thống -->
-    <input type="hidden" id="glAssigned" value="">
-</div>
-        </div>
-        
-        <div class="d-flex gap-2">
-            <button class="btn fw-bold px-4 py-2 text-white shadow-sm" onclick="saveGroupLink()" id="btnSaveGroupLink" style="background: #10b981; border:none;">
-                <i class="fa-solid fa-share-nodes me-2"></i> Đăng chia sẻ nhóm
-            </button>
-            <button class="btn fw-bold px-4 py-2 btn-light border d-none" onclick="cancelEditGroupLink()" id="btnCancelEditGroupLink">Hủy sửa</button>
-        </div>
-    </div>
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold m-0" style="color: #059669;">Danh sách các nhóm đang hoạt động</h5>
-        <button class="btn btn-sm btn-light border fw-bold" onclick="loadGroupLinks()"><i class="fa-solid fa-rotate-right"></i> Làm mới</button>
-    </div>
-    
-    <div id="groupLinksLoading" class="pulse-loader d-none">
-        <div class="spinner-modern" style="border-top-color: #10b981;"></div>
-    </div>
-    
-    <div class="row g-3" id="groupLinksListArea"></div>
-</div>
 
 </div>
            <footer class="fixed-bottom-footer">
@@ -3473,6 +3375,88 @@
 </footer>
         </main>
     </div>
+	<!-- MODAL CHIA SẺ & XEM DANH SÁCH NHÓM HỌC TẬP (MỞ TRỰC TIẾP TỪ HỌC PHẦN) -->
+<div class="modal fade" id="groupLinksModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; overflow: hidden;">
+            <div class="modal-header text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #059669, #10b981);">
+                <h6 class="modal-title m-0 fw-bold">
+                    <i class="fa-solid fa-users-rectangle me-2"></i>Khu vực Chia sẻ Nhóm Học Tập
+                </h6>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-light fw-bold shadow-sm" style="color: #059669; border-radius: 50px; padding: 5px 14px;" onclick="toggleGroupLinkForm()">
+                        <i class="fa-solid fa-plus me-1"></i> Chia sẻ nhóm mới
+                    </button>
+                    <button type="button" class="btn-close btn-close-white ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <div class="modal-body p-4" style="background-color: #f8fafc; min-height: 55vh;">
+                <!-- FORM TẠO / SỬA NHÓM (ẨN MẶC ĐỊNH) -->
+                <div id="groupLinkFormContainer" class="instructor-card border-start-0 mb-4 d-none bg-white" style="border-top: 4px solid #10b981;">
+                    <h6 class="mb-3 text-success" id="groupLinkFormTitle"><i class="fa-solid fa-plus-circle me-2"></i>Tạo / Chia sẻ nhóm mới</h6>
+                    <input type="hidden" id="glRowIndex" value="">
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">Môn học / Chủ đề nhóm <span class="text-danger">*</span></label>
+                            <input type="text" id="glTitle" class="form-control fw-bold" placeholder="VD: Nhóm ôn thi Giải tích 1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">Nền tảng ứng dụng <span class="text-danger">*</span></label>
+                            <select id="glPlatform" class="form-select fw-bold border-success-subtle">
+                                <option value="Zalo">Zalo</option>
+                                <option value="Messenger">Messenger</option>
+                                <option value="Discord">Discord</option>
+                                <option value="MS TEAMS">MS TEAMS</option>
+                                <option value="Facebook">Facebook</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">Link tham gia <span class="text-danger">*</span></label>
+                            <input type="text" id="glUrl" class="form-control" placeholder="https://zalo.me/g/...">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">Mô tả thêm (Tùy chọn)</label>
+                            <input type="text" id="glDesc" class="form-control" placeholder="VD: Mọi người vào trao đổi bài tập lớn nha...">
+                        </div>
+                        <div class="col-md-12" id="adminGroupAssignArea">
+                            <label class="form-label fw-bold small text-muted"><i class="fa-solid fa-user-lock me-1"></i>Chỉ định Sinh viên (Tùy chọn)</label>
+                            <div class="form-control d-flex flex-wrap gap-1 align-items-center" style="min-height: 42px; position: relative; padding: 6px 10px;">
+                                <div id="glAssignedTags" class="d-flex flex-wrap gap-1"></div>
+                                <input type="text" id="glAssignedSearch" class="border-0 shadow-none flex-grow-1 fw-bold" placeholder="Nhập MSSV hoặc Tên để tìm... Để trống nếu mọi người đều có thể thấy" style="outline: none; min-width: 200px; background: transparent; font-size: 14px;">
+                                <ul id="glAssignedDropdown" class="dropdown-menu w-100 shadow-lg border-0" style="position: absolute; top: 100%; left: 0; max-height: 250px; overflow-y: auto; display: none; z-index: 1080; border-radius: 8px;"></ul>
+                            </div>
+                            <input type="hidden" id="glAssigned" value="">
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button class="btn fw-bold px-4 py-2 text-white shadow-sm" onclick="saveGroupLink()" id="btnSaveGroupLink" style="background: #10b981; border:none;">
+                            <i class="fa-solid fa-share-nodes me-2"></i> Đăng chia sẻ nhóm
+                        </button>
+                        <button class="btn fw-bold px-4 py-2 btn-light border d-none" onclick="cancelEditGroupLink()" id="btnCancelEditGroupLink">Hủy sửa</button>
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH CÁC NHÓM -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0" style="color: #059669;">Danh sách các nhóm đang hoạt động</h5>
+                    <button class="btn btn-sm btn-light border fw-bold shadow-sm" onclick="loadGroupLinks()">
+                        <i class="fa-solid fa-rotate-right me-1"></i> Làm mới
+                    </button>
+                </div>
+
+                <div id="groupLinksLoading" class="pulse-loader d-none">
+                    <div class="spinner-modern" style="border-top-color: #10b981;"></div>
+                </div>
+
+                <div class="row g-3" id="groupLinksListArea"></div>
+            </div>
+        </div>
+    </div>
+</div>
 <!-- MODAL CHỌN HỌC PHẦN Q&A -->
 <div class="modal fade" id="qaCourseSelectModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">

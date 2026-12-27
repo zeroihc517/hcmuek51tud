@@ -4,29 +4,20 @@
 
 window.groupLinksData = [];
 
-// 1. Mở màn hình danh sách nhóm
-// 1. Mở màn hình danh sách nhóm
 window.openGroupLinksSection = function() {
-    document.title = "Nhóm học tập | APMA K51 HCMUE";
-    
-    resetNavActive(); // Reset các menu
-    $('#btnNavShareCode').addClass('active'); // Giữ thanh sáng ở menu Thảo luận
-    $('#shareCodeSection').removeClass('d-none'); // Hiện section Thảo luận chính
-    
-    $('#shareCategoryView').addClass('d-none'); // Ẩn màn hình chọn thẻ
-    $('#shareContentView').addClass('d-none'); // Ẩn khung code (nếu có)
-    $('#groupLinksView').removeClass('d-none'); // Hiện khu vực Nhóm học tập
-    
-    updateSystemUrl('view', 'grouplinks'); // Thay đổi URL thành ?view=grouplinks
-
-    if (window.innerWidth < 992) { 
-        sidebar.classList.remove('show'); 
-        overlay.classList.remove('show'); 
+    // Đóng sẵn form tạo mới nếu trước đó đang mở dở
+    $('#groupLinkFormContainer').addClass('d-none');
+    if (typeof cancelEditGroupLink === 'function') {
+        cancelEditGroupLink();
     }
 
-    if (typeof window.setDetailedView === 'function') window.setDetailedView("Tiện ích - Nhóm học tập");
+    // Gợi ý sẵn tên Học phần đang mở (nếu có) khi người dùng mở form tạo nhóm
+    if (typeof window.setDetailedView === 'function' && typeof currentSheetName !== 'undefined' && currentSheetName) {
+        window.setDetailedView(currentSheetName + " - Nhóm học tập");
+    }
 
-    cancelEditGroupLink();
+    // Bật bảng Modal ngay trên trang Học phần
+    $('#groupLinksModal').modal('show');
     loadGroupLinks();
 };
 
@@ -320,7 +311,6 @@ window.editGroupLinkDirect = function(index) {
     $('#btnCancelEditGroupLink').removeClass('d-none');
     
     $('#groupLinkFormContainer').removeClass('d-none');
-    $('html, body').animate({ scrollTop: $('#groupLinkFormContainer').offset().top - 100 }, 300);
 
     // --- Logic mới xử lý vẽ thẻ Tags ---
     let assignedStr = item[7] || "";
