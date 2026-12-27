@@ -365,13 +365,10 @@ function checkSessionExpiryOnLoad() {
         return;
     }
 
-    let lastActive = localStorage.getItem('lastActiveTime');
-    if (lastActive) {
-        let timePassed = Date.now() - parseInt(lastActive, 10);
-        if (timePassed > IDLE_TIMEOUT_MS) {
-            autoLogoutStudent(true);
-            return;
-        }
+    const lastActive = parseInt(localStorage.getItem('lastActiveTime') || '0', 10);
+    if (!lastActive || isNaN(lastActive) || (Date.now() - lastActive > IDLE_TIMEOUT_MS)) {
+        autoLogoutStudent(true);
+        return;
     }
     resetInactivityTimer(true);
 }
@@ -396,26 +393,16 @@ function autoLogoutStudent(isSilent = false) {
             return;
         }
 
-        let toastEl = document.getElementById('autoToast');
-        let toastBody = document.getElementById('autoToastMessage');
-        if (toastEl && toastBody) {
-            toastBody.innerText = "Phiên làm việc đã hết hạn do 3 tiếng không hoạt động. Vui lòng đăng nhập lại!";
-            toastEl.classList.remove('bg-success', 'bg-primary');
-            toastEl.classList.add('bg-danger');
-            let toast = new bootstrap.Toast(toastEl, { delay: 3000 });
-            toast.show();
-        } else {
-            alert("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại!");
-        }
-
         try {
             let toastEl = document.getElementById('autoToast');
             let toastBody = document.getElementById('autoToastMessage');
             if (toastEl && toastBody && typeof bootstrap !== 'undefined') {
-                toastBody.innerText = "Phiên làm việc đã hết hạn do không hoạt động. Vui lòng đăng nhập lại!";
+                toastBody.innerText = "Phiên làm việc đã hết hạn do 3 tiếng không hoạt động. Vui lòng đăng nhập lại!";
                 toastEl.classList.remove('bg-success', 'bg-primary');
                 toastEl.classList.add('bg-danger');
                 new bootstrap.Toast(toastEl, { delay: 3000 }).show();
+            } else {
+                alert("Phiên làm việc đã hết hạn do 3 tiếng không hoạt động. Vui lòng đăng nhập lại!");
             }
         } catch (e) {}
 
@@ -424,7 +411,6 @@ function autoLogoutStudent(isSilent = false) {
         redirectToLoginSafe();
     }
 }
-
 function resetInactivityTimer(forceWrite = false) {
     if (!isMainPortalPage() || !currentUser) return;
 

@@ -3,113 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập | APMA K51 HCMUE - Chào Xuân</title>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Chakra+Petch:wght@600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+    <title>Đăng nhập | APMA K51 HCMUE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Chakra+Petch:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="TRANGWEB/styleweb.css" rel="stylesheet">
 <style>
 /* =========================================================
-   NỀN TẾT CỔ TRUYỀN & HIỆN ĐẠI (ĐỎ SON - VÀNG KIM - LỤA KEM)
+   NỀN AURORA & LƯỚI TOẠ ĐỘ TOÁN HỌC HIỆN ĐẠI
 ========================================================= */
 :root {
-    --tet-red-deep: #5c060f;
-    --tet-red: #9e0b1c;
-    --tet-crimson: #d91c2b;
-    --tet-gold: #f59e0b;
-    --tet-gold-bright: #fde047;
-    --tet-cream: #fffbf2;
-    --tet-jade: #059669;
+    --primary-blue: #0f4c81;
+    --accent-cyan: #0ea5e9;
+    --accent-purple: #7c3aed;
+    --accent-pink: #e11d48;
+    --accent-amber: #f59e0b;
 }
 
 body {
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     min-height: 100vh;
     margin: 0;
     position: relative;
     overflow-x: hidden;
-    background: radial-gradient(circle at 50% 35%, #c81d25 0%, #8f0a17 48%, #54050d 85%, #340207 100%);
-    background-size: 160% 160%;
-    animation: bgTetGlow 10s ease-in-out infinite alternate;
+    background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0f2fe 45%, #ede9fe 80%, #fce7f3 100%);
+    background-size: 200% 200%;
+    animation: bgAuroraPulse 8s ease-in-out infinite alternate;
 }
 
-@keyframes bgTetGlow {
-    0% { background-position: 0% 20%; }
-    100% { background-position: 100% 80%; }
+@keyframes bgAuroraPulse {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 100% 100%; }
 }
 
-/* Lưới tọa độ toán học pha họa tiết ánh kim */
+/* Lưới tọa độ hình học ở nền */
 .math-blueprint-grid {
     position: fixed;
     inset: 0;
-    background-image:
-        linear-gradient(to right, rgba(253, 224, 71, 0.07) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(253, 224, 71, 0.07) 1px, transparent 1px);
-    background-size: 42px 42px;
+    background-image: 
+        linear-gradient(to right, rgba(14, 165, 233, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
     mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 92%);
     -webkit-mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 92%);
     pointer-events: none;
     z-index: 0;
 }
 
-/* Hào quang vàng ấm trung tâm */
-.tet-center-aura {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 680px;
-    height: 680px;
-    background: radial-gradient(circle, rgba(251, 191, 36, 0.22) 0%, rgba(239, 68, 68, 0.08) 45%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-}
-
-/* =========================================================
-   ĐÈN LỒNG ĐỎ TREO 2 GÓC TRÊN & DẢI CHÚC MỪNG NĂM MỚI
-========================================================= */
-.tet-lantern {
-    position: fixed;
-    top: -6px;
-    z-index: 4;
-    pointer-events: none;
-    transform-origin: top center;
-    animation: lanternSway 4.2s ease-in-out infinite alternate;
-    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.35));
-}
-.tet-lantern.left { left: 26px; }
-.tet-lantern.right { right: 175px; animation-delay: -1.8s; }
-
-@keyframes lanternSway {
-    0% { transform: rotate(-4deg); }
-    100% { transform: rotate(4deg); }
-}
-
-.tet-top-ribbon {
-    position: fixed;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 8;
-    background: linear-gradient(90deg, #7f0b18, #b91c1c, #7f0b18);
-    border: 1.5px solid rgba(253, 224, 71, 0.75);
-    color: #fef08a;
-    padding: 6px 22px;
-    border-radius: 50px;
-    font-size: 12.5px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), inset 0 0 12px rgba(253, 224, 71, 0.18);
-    white-space: nowrap;
-}
-
-@media (max-width: 768px) {
-    .tet-lantern { display: none; }
-    .tet-top-ribbon { font-size: 11px; padding: 5px 14px; top: 10px; }
-}
-
-/* Các thẻ công thức bay lơ lửng ở nền (tông đỏ rượu - viền vàng) */
+/* Các thẻ công thức bay lơ lửng ở nền */
 .ambient-math-layer {
     position: fixed;
     inset: 0;
@@ -123,65 +64,65 @@ body {
     font-style: italic;
     font-weight: 700;
     color: var(--chip-color);
-    background: rgba(74, 4, 12, 0.62);
+    background: rgba(255, 255, 255, 0.65);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(253, 224, 71, 0.42);
-    padding: 6px 15px;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    padding: 6px 14px;
     border-radius: 50px;
-    box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 20px -6px rgba(15, 76, 129, 0.14);
     user-select: none;
-    animation: swayChip 3.8s ease-in-out infinite alternate;
+    animation: swayChip 3.6s ease-in-out infinite alternate;
     animation-delay: var(--delay);
     font-size: 14px;
 }
 .math-chip:nth-child(even) { animation-name: swayChipReverse; }
 
 @keyframes swayChip {
-    0% { transform: translate3d(-12px, 0px, 0) rotate(-1.5deg); }
-    100% { transform: translate3d(12px, -8px, 0) rotate(1.5deg); }
+    0% { transform: translate3d(-14px, 0px, 0) rotate(-2deg); }
+    100% { transform: translate3d(14px, -8px, 0) rotate(2deg); }
 }
 @keyframes swayChipReverse {
-    0% { transform: translate3d(12px, -6px, 0) rotate(1.5deg); }
-    100% { transform: translate3d(-12px, 4px, 0) rotate(-1.5deg); }
+    0% { transform: translate3d(14px, -6px, 0) rotate(2deg); }
+    100% { transform: translate3d(-14px, 4px, 0) rotate(-2deg); }
 }
 
 /* =========================================================
-   NÚT BẬT/TẮT NHẠC NỀN GÓC PHẢI TRÊN (VÀNG KIM - ĐỎ SON)
+   NÚT BẬT/TẮT NHẠC NỀN GÓC PHẢI TRÊN (HOLO PILL)
 ========================================================= */
 .audio-control-btn {
     position: fixed;
-    top: 16px;
+    top: 18px;
     right: 20px;
     z-index: 10000;
-    background: rgba(74, 4, 12, 0.78);
+    background: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(12px);
-    color: #fef08a;
-    border: 1.5px solid rgba(253, 224, 71, 0.65);
+    color: #0f4c81;
+    border: 2px solid rgba(99, 102, 241, 0.35);
     border-radius: 50px;
     padding: 8px 18px;
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 8px 20px -5px rgba(0, 0, 0, 0.38);
+    box-shadow: 0 8px 20px -5px rgba(79, 70, 229, 0.22);
     transition: all 0.2s ease;
 }
 .audio-control-btn:hover {
-    background: linear-gradient(90deg, #d97706, #f59e0b, #fbbf24);
-    color: #5c060f;
-    border-color: #fef08a;
+    background: linear-gradient(90deg, #0ea5e9, #7c3aed, #ec4899);
+    color: #ffffff;
+    border-color: transparent;
     transform: translateY(-2px);
-    box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.45);
+    box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.4);
 }
 .audio-control-btn.playing i {
-    color: #fde047;
+    color: #e11d48;
     animation: rotateMusic 3s linear infinite;
 }
 .audio-control-btn.playing:hover i {
-    color: #5c060f;
+    color: #ffffff;
 }
 @keyframes rotateMusic {
     from { transform: rotate(0deg); }
@@ -189,75 +130,138 @@ body {
 }
 
 /* =========================================================
-   CỘT TRÁI: CÂU ĐỐI XUÂN + WIDGET TOÁN HỌC + LỜI NHẮN APMA
+   CỘT TRÁI: WIDGET TOÁN HỌC + LỜI CHÀO + GAME MINESWEEPER
 ========================================================= */
 .left-visual-container {
     position: absolute;
     left: 3.5%;
-    top: 50%;
+    top: 49%;
     transform: translateY(-50%);
     display: flex;
     flex-direction: column;
     align-items: center;
     z-index: 5;
-    width: 345px;
+    width: 350px;
     gap: 14px;
 }
 
-.glass-tet-panel {
+/* Thẻ Glassmorphism đồng bộ */
+.glass-holo-panel {
     width: 100%;
-    background: rgba(255, 251, 242, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1.5px solid rgba(245, 158, 11, 0.65);
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
     border-radius: 22px;
-    padding: 14px 16px;
-    box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+    padding: 13px 15px;
+    box-shadow: 0 15px 35px -10px rgba(79, 70, 229, 0.18), 0 0 0 1px rgba(99, 102, 241, 0.12);
+    transition: transform 0.25s ease;
 }
 
-/* Thẻ Câu đối chúc xuân */
-.tet-wish-card {
-    background: linear-gradient(135deg, rgba(127, 11, 24, 0.92), rgba(168, 16, 30, 0.9));
-    border: 1.5px solid rgba(253, 224, 71, 0.7);
-    color: #fef3c7;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
 }
-.tet-wish-card::before {
-    content: "❀";
-    position: absolute;
-    top: 6px;
-    left: 12px;
-    color: rgba(253, 224, 71, 0.55);
-    font-size: 16px;
+.game-title-badge {
+    background: linear-gradient(90deg, #0f4c81, #7c3aed, #e11d48);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 11px;
+    border-radius: 50px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 10px rgba(124, 58, 237, 0.25);
 }
-.tet-wish-card::after {
-    content: "❀";
-    position: absolute;
-    bottom: 6px;
-    right: 12px;
-    color: rgba(253, 224, 71, 0.55);
-    font-size: 16px;
-}
-.tet-wish-title {
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 19px;
-    font-weight: 900;
-    background: linear-gradient(90deg, #fef08a, #fbbf24, #fde047);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 4px;
-}
-.tet-wish-sub {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #fde68a;
-    line-height: 1.5;
-    margin: 0;
+.game-score-box {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0f4c81;
+    background: rgba(224, 242, 254, 0.85);
+    padding: 3px 10px;
+    border-radius: 50px;
+    border: 1px solid #bae6fd;
 }
 
-/* Hàng 2 hình động Toán học thu nhỏ */
+/* GIAO DIỆN GAME DÒ MÌN (MINESWEEPER) */
+.minesweeper-grid {
+    display: grid;
+    gap: 2px;
+    background: #cbd5e1;
+    border: 2px solid #94a3b8;
+    border-radius: 8px;
+    padding: 3px;
+    width: 100%;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+}
+.ms-cell {
+    aspect-ratio: 1;
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 2px 0 #94a3b8;
+    transition: background 0.1s;
+}
+.ms-cell:active:not(.revealed) {
+    box-shadow: none;
+    transform: translateY(2px);
+}
+.ms-cell.revealed {
+    background: #ffffff;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    border: 1px solid #e2e8f0;
+    cursor: default;
+}
+.ms-cell.mine { background: #fecdd3; border-color: #f43f5e; }
+
+.ms-cell[data-num="1"] { color: #2563eb; }
+.ms-cell[data-num="2"] { color: #16a34a; }
+.ms-cell[data-num="3"] { color: #dc2626; }
+.ms-cell[data-num="4"] { color: #7c3aed; }
+.ms-cell[data-num="5"] { color: #9a3412; }
+.ms-cell[data-num="6"] { color: #0d9488; }
+.ms-cell[data-num="7"] { color: #000000; }
+.ms-cell[data-num="8"] { color: #52525b; }
+
+.game-controls-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    gap: 6px;
+}
+.btn-game-play {
+    background: linear-gradient(90deg, #0ea5e9, #6366f1);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 14px;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    transition: all 0.15s;
+}
+.btn-game-play:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 15px rgba(99, 102, 241, 0.4);
+}
+.game-hint-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+}
+
+/* Hàng 2 hình động Toán học thu nhỏ ở cột trái */
 .mini-math-widgets-row {
     display: flex;
     gap: 10px;
@@ -265,24 +269,24 @@ body {
 }
 .mini-math-card {
     flex: 1;
-    background: rgba(255, 251, 242, 0.9);
+    background: rgba(255, 255, 255, 0.72);
     backdrop-filter: blur(10px);
-    border: 1.5px solid rgba(245, 158, 11, 0.55);
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
     border-radius: 18px;
-    padding: 10px 8px 8px;
+    padding: 8px;
     text-align: center;
-    box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 10px 22px -8px rgba(79, 70, 229, 0.16);
 }
 .mini-math-card span {
     display: block;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
     text-transform: uppercase;
-    color: #9e0b1c;
-    margin-top: 4px;
-    letter-spacing: 0.4px;
+    color: #4f46e5;
+    margin-top: 2px;
 }
 
+/* Hiệu ứng bên trong SVG nhỏ */
 .torus-spin-mini { transform-origin: 45px 26px; animation: torusSpinMini 3.5s ease-in-out infinite alternate; }
 @keyframes torusSpinMini {
     0% { transform: scaleX(0.88) rotate(-10deg); }
@@ -299,16 +303,15 @@ body {
     margin-bottom: 8px;
 }
 .typing-code-box .dot { width: 10px; height: 10px; border-radius: 50%; }
-.dot-red { background: #dc2626; }
+.dot-red { background: #f43f5e; }
 .dot-yellow { background: #f59e0b; }
 .dot-green { background: #10b981; }
 .dialog-tag {
     margin-left: auto;
     font-size: 10.5px;
     font-weight: 800;
-    color: #9e0b1c;
-    background: #fef3c7;
-    border: 1px solid #fcd34d;
+    color: #7c3aed;
+    background: #f3e8ff;
     padding: 2px 10px;
     border-radius: 50px;
 }
@@ -316,17 +319,17 @@ body {
 #code-content {
     font-size: 13px;
     font-weight: 700;
-    color: #450a0a;
+    color: #1e293b;
     white-space: pre-wrap;
     margin: 0;
-    line-height: 1.55;
-    min-height: 68px;
+    line-height: 1.5;
+    min-height: 58px;
 }
 .cursor {
     display: inline-block;
     width: 7px;
     height: 14px;
-    background-color: #d91c2b;
+    background-color: #e11d48;
     border-radius: 2px;
     animation: blink 0.8s step-end infinite;
     vertical-align: middle;
@@ -338,19 +341,19 @@ body {
 }
 
 /* =========================================================
-   FORM ĐĂNG NHẬP TRUNG TÂM (VIỀN VÀNG KIM & HOA VĂN TẾT)
+   FORM ĐĂNG NHẬP TRUNG TÂM (VIỀN GRADIENT HOLOGRAM & ĐA GIÁC 12 ĐỈNH)
 ========================================================= */
 .login-holo-outer {
     position: relative;
     z-index: 6;
     max-width: 465px;
     width: 100%;
-    padding: 3.5px;
+    padding: 3px;
     border-radius: 30px;
-    background: linear-gradient(125deg, #fde047, #f59e0b, #dc2626, #fb7185, #f59e0b, #fde047);
+    background: linear-gradient(120deg, #0ea5e9, #6366f1, #ec4899, #f59e0b, #10b981, #0ea5e9);
     background-size: 300% 300%;
-    animation: gradientSlide 5s linear infinite, fadeInCard 0.65s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 28px 65px -12px rgba(0, 0, 0, 0.55), 0 0 35px rgba(251, 191, 36, 0.25);
+    animation: gradientSlide 4s linear infinite, fadeInCard 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 25px 60px -12px rgba(79, 70, 229, 0.3);
 }
 
 @keyframes gradientSlide {
@@ -365,7 +368,7 @@ body {
 }
 
 .login-card-inner {
-    background: linear-gradient(180deg, rgba(255, 252, 245, 0.97) 0%, rgba(255, 247, 232, 0.95) 100%);
+    background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(22px);
     -webkit-backdrop-filter: blur(22px);
     border-radius: 27px;
@@ -373,27 +376,28 @@ body {
     overflow: hidden;
 }
 
-/* Vệt sáng ánh kim lướt nhẹ */
+/* Vệt sáng lướt nhẹ qua form */
 .login-card-inner::before {
     content: "";
     position: absolute;
     top: 0; left: -100%;
     width: 45%; height: 100%;
-    background: linear-gradient(120deg, transparent, rgba(254, 240, 138, 0.45), transparent);
+    background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.75), transparent);
     transform: skewX(-25deg);
-    animation: cardShine 5s infinite ease-in-out;
+    animation: cardShine 4.5s infinite ease-in-out;
     pointer-events: none;
 }
 @keyframes cardShine {
-    0%, 62% { left: -100%; }
+    0%, 60% { left: -100%; }
     100% { left: 170%; }
 }
 
-.login-header-modern { padding: 24px 28px 10px; text-align: center; }
+.login-header-modern { padding: 26px 28px 10px; text-align: center; }
 
+/* Biểu tượng Đa giác 12 đỉnh thu nhỏ làm Logo */
 .login-dodecagon-badge {
-    width: 88px;
-    height: 88px;
+    width: 86px;
+    height: 86px;
     margin: 0 auto 10px;
     position: relative;
     display: flex;
@@ -402,99 +406,94 @@ body {
 }
 .login-poly-spin {
     transform-origin: 50px 50px;
-    animation: spinLogoPoly 18s linear infinite;
+    animation: spinLogoPoly 16s linear infinite;
 }
 @keyframes spinLogoPoly { to { transform: rotate(360deg); } }
 
 .title-gradient-apma {
-    font-family: 'Playfair Display', Georgia, serif;
     font-weight: 900;
-    font-size: 28px;
-    letter-spacing: -0.2px;
-    background: linear-gradient(90deg, #7f0b18, #dc2626, #d97706, #9e0b1c);
+    letter-spacing: -0.4px;
+    background: linear-gradient(90deg, #0f4c81, #2563eb, #9333ea, #e11d48);
     background-size: 200% auto;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: gradientSlide 4.5s linear infinite;
+    animation: gradientSlide 4s linear infinite;
 }
 
 .cute-subtitle-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: linear-gradient(90deg, #fef3c7, #ffe4e6);
-    color: #9e0b1c;
-    border: 1px solid rgba(217, 119, 6, 0.45);
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.1), rgba(168, 85, 247, 0.1));
+    color: #4f46e5;
+    border: 1px solid rgba(99, 102, 241, 0.25);
     border-radius: 50px;
-    padding: 4px 15px;
+    padding: 4px 14px;
     font-size: 12.5px;
     font-weight: 700;
     margin-top: 4px;
 }
 
 .form-control-modern {
-    background: #ffffff !important;
-    border: 2px solid #f3d5a5 !important;
+    background: rgba(248, 250, 252, 0.9) !important;
+    border: 2px solid #e2e8f0 !important;
     border-radius: 16px !important;
     padding: 13px 16px 13px 46px !important;
     font-size: 14.5px !important;
     font-weight: 700;
-    color: #450a0a !important;
+    color: #1e293b !important;
     transition: all 0.2s ease;
 }
 .form-control-modern:focus {
     background: #ffffff !important;
-    border-color: #d91c2b !important;
-    box-shadow: 0 0 0 4px rgba(217, 28, 43, 0.14) !important;
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
 }
 
 .input-group-icon { position: relative; }
 .input-group-icon i {
     position: absolute; top: 50%; left: 17px; transform: translateY(-50%);
-    color: #b91c1c; font-size: 17px; z-index: 10;
+    color: #6366f1; font-size: 17px; z-index: 10;
 }
 
 .interface-pill {
-    background: #fffdf7;
-    border: 2px solid #f3d5a5;
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
     border-radius: 14px;
     padding: 7px 14px;
     cursor: pointer;
     transition: all 0.2s;
 }
 .interface-pill:has(input:checked) {
-    background: linear-gradient(135deg, #fef3c7, #ffe4e6);
-    border-color: #d91c2b;
-    box-shadow: 0 4px 12px rgba(217, 28, 43, 0.16);
-}
-.interface-pill .form-check-input:checked {
-    background-color: #b91c1c;
-    border-color: #b91c1c;
+    background: linear-gradient(135deg, #e0f2fe, #f3e8ff);
+    border-color: #6366f1;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.18);
 }
 
 .btn-login-modern {
-    background: linear-gradient(90deg, #9e0b1c, #dc2626, #d97706);
+    background: linear-gradient(90deg, #0f4c81, #4f46e5, #e11d48);
     background-size: 200% auto;
-    border: 1.5px solid rgba(253, 224, 71, 0.65);
+    border: none;
     border-radius: 16px;
     padding: 13px;
     font-size: 15.5px;
     font-weight: 800;
-    color: #fffbeb;
-    box-shadow: 0 10px 22px -4px rgba(185, 28, 28, 0.45);
+    color: #ffffff;
+    box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.45);
     transition: all 0.25s ease;
     letter-spacing: 0.4px;
 }
-.btn-login-modern:hover {
+.btn-login-modern:hover { 
     color: #ffffff !important;
     background-position: right center;
     transform: translateY(-2px);
-    box-shadow: 0 14px 26px -4px rgba(217, 119, 6, 0.5);
+    box-shadow: 0 12px 24px -4px rgba(225, 29, 72, 0.45);
 }
-.btn-login-modern:active { transform: translateY(1px); }
+.btn-login-modern:active {
+    transform: translateY(1px);
+}
 .btn-login-modern:disabled {
     background: #94a3b8 !important;
-    border-color: transparent !important;
     color: #ffffff !important;
     opacity: 0.9 !important;
     cursor: not-allowed;
@@ -504,90 +503,89 @@ body {
    TÀI KHOẢN ĐĂNG NHẬP GẦN ĐÂY
 ========================================================= */
 #savedAccountsContainer .saved-acc-item {
-    background: #ffffff !important;
-    border: 1.5px solid #f3d5a5 !important;
+    background: rgba(248, 250, 252, 0.9) !important;
+    border: 1.5px solid #e2e8f0 !important;
     padding: 7px 10px;
     border-radius: 14px;
     transition: all 0.2s ease;
     cursor: pointer;
 }
 #savedAccountsContainer .saved-acc-item:hover {
-    background: #fffbeb !important;
-    border-color: #d97706 !important;
+    background: #f0f9ff !important;
+    border-color: #38bdf8 !important;
     transform: translateX(3px);
 }
 #savedAccountsContainer .btn-close-acc {
     background: none;
     border: none;
-    color: #9a3412;
+    color: #64748b;
     font-size: 14px;
     padding: 5px;
     transition: color 0.2s;
 }
-#savedAccountsContainer .btn-close-acc:hover { color: #dc2626; }
+#savedAccountsContainer .btn-close-acc:hover { color: #ef4444; }
 
 /* =========================================================
-   BẢNG TIN HỆ THỐNG BÊN PHẢI (CUỘN GIẤY XUÂN)
+   BẢNG TIN HỆ THỐNG BÊN PHẢI (GLASS HOLOGRAM)
 ========================================================= */
 .maintenance-banner-premium {
     position: fixed;
-    top: 50%; right: 24px;
+    top: 49%; right: 24px;
     transform: translateY(-50%);
-    width: 360px;
-    max-height: 76vh;
-    background: rgba(255, 251, 242, 0.93);
+    width: 365px;
+    max-height: 78vh;
+    background: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    border: 2px solid rgba(245, 158, 11, 0.72);
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
     border-radius: 24px;
-    color: #450a0a;
+    color: #1e293b; 
     padding: 20px;
     font-size: 14.5px;
     font-weight: 600;
     z-index: 10;
     overflow: hidden;
-    box-shadow: 0 20px 42px -10px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+    box-shadow: 0 18px 40px -10px rgba(79, 70, 229, 0.2), 0 0 0 1px rgba(99, 102, 241, 0.12);
     display: none;
     flex-direction: column;
 }
 
 .maintenance-banner-premium::before {
-    content: "🏮 BẢNG TIN HỆ THỐNG";
+    content: "✨ BẢNG TIN HỆ THỐNG";
     display: block; text-align: center;
     font-size: 16.5px;
     font-weight: 900;
-    background: linear-gradient(90deg, #9e0b1c, #d97706, #b91c1c);
+    background: linear-gradient(90deg, #0f4c81, #7c3aed, #e11d48);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     margin-bottom: 14px; padding-bottom: 10px;
-    border-bottom: 2px dashed rgba(217, 119, 6, 0.45);
+    border-bottom: 2px dashed #cbd5e1;
 }
 
 .maintenance-text {
     display: flex; flex-direction: column;
-    background: #ffffff;
+    background: rgba(248, 250, 252, 0.9); 
     border-radius: 16px;
     padding: 14px;
     margin-bottom: 12px;
-    border: 1.5px solid #fde68a;
+    border: 1.5px solid #e0e7ff;
     line-height: 1.55;
     font-size: 13.5px;
-    box-shadow: 0 4px 12px rgba(158, 11, 28, 0.06);
 }
 
 .maintenance-text strong {
-    color: #9e0b1c;
-    font-size: 14px;
+    color: #0f4c81; 
+    font-size: 14.5px;
     font-weight: 800;
     margin-bottom: 5px;
     display: flex; align-items: center; gap: 8px;
 }
 .marquee-wrapper { display: flex; flex-direction: column; height: max-content; }
 .scrolling-active { animation: marqueeVertical 20s linear infinite; }
-.pulse-icon { color: #d97706; animation: pulseIcon 2s infinite; }
+.pulse-icon { color: #e11d48; animation: pulseIcon 2s infinite; }
 @keyframes marqueeVertical {
     0% { transform: translateY(10%); }
-    100% { transform: translateY(-60%); }
+    100% { transform: translateY(-60%); } 
 }
 @keyframes pulseIcon {
     0%, 100% { transform: scale(1); opacity: 1; }
@@ -596,79 +594,42 @@ body {
 .maintenance-banner-premium:hover .scrolling-active { animation-play-state: paused; }
 @media (max-width: 1220px) { .maintenance-banner-premium { display: none !important; } }
 
-/* Canvas hoa mai & hoa đào rơi */
-#tetBlossomCanvas {
+/* Nút mở nhanh Minigame trên màn hình nhỏ */
+.mobile-game-toggle {
+    display: none;
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    pointer-events: none;
-    z-index: 2;
+    top: 18px;
+    left: 20px;
+    z-index: 10000;
+    background: linear-gradient(90deg, #0ea5e9, #6366f1);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 6px 15px rgba(99, 102, 241, 0.35);
+}
+@media (max-width: 1220px) {
+    .mobile-game-toggle { display: inline-flex; align-items: center; gap: 6px; }
 }
 </style>
 </head>
 <body class="d-flex align-items-center justify-content-center vh-100 p-3">
 
-    <!-- NỀN LƯỚI TOÁN HỌC & HÀO QUANG XUÂN -->
+    <!-- LƯỚI TOẠ ĐỘ & CÔNG THỨC TOÁN HỌC NỀN -->
     <div class="math-blueprint-grid"></div>
-    <div class="tet-center-aura"></div>
-
-    <!-- ĐÈN LỒNG ĐỎ TRUYỀN THỐNG 2 BÊN -->
-    <div class="tet-lantern left" aria-hidden="true">
-        <svg width="72" height="128" viewBox="0 0 72 128">
-            <line x1="36" y1="0" x2="36" y2="20" stroke="#fde047" stroke-width="2.5"/>
-            <rect x="24" y="18" width="24" height="7" rx="3" fill="#f59e0b"/>
-            <ellipse cx="36" cy="52" rx="28" ry="28" fill="url(#lanternGrad)"/>
-            <ellipse cx="36" cy="52" rx="16" ry="28" fill="none" stroke="#fde047" stroke-width="1.3" opacity="0.75"/>
-            <ellipse cx="36" cy="52" rx="6" ry="28" fill="none" stroke="#fde047" stroke-width="1.1" opacity="0.6"/>
-            <text x="36" y="56" font-family="'Playfair Display', serif" font-size="15" font-weight="900" fill="#fef08a" text-anchor="middle">Xuân</text>
-            <rect x="24" y="79" width="24" height="7" rx="3" fill="#f59e0b"/>
-            <line x1="36" y1="86" x2="36" y2="118" stroke="#fde047" stroke-width="2.5"/>
-            <line x1="31" y1="90" x2="28" y2="114" stroke="#f59e0b" stroke-width="1.8"/>
-            <line x1="41" y1="90" x2="44" y2="114" stroke="#f59e0b" stroke-width="1.8"/>
-            <circle cx="36" cy="91" r="4" fill="#fde047"/>
-            <defs>
-                <radialGradient id="lanternGrad" cx="40%" cy="35%" r="65%">
-                    <stop offset="0%" stop-color="#ff4d4d"/>
-                    <stop offset="65%" stop-color="#c8102e"/>
-                    <stop offset="100%" stop-color="#7a0616"/>
-                </radialGradient>
-            </defs>
-        </svg>
-    </div>
-
-    <div class="tet-lantern right" aria-hidden="true">
-        <svg width="64" height="114" viewBox="0 0 72 128">
-            <line x1="36" y1="0" x2="36" y2="20" stroke="#fde047" stroke-width="2.5"/>
-            <rect x="24" y="18" width="24" height="7" rx="3" fill="#f59e0b"/>
-            <ellipse cx="36" cy="52" rx="28" ry="28" fill="url(#lanternGrad)"/>
-            <ellipse cx="36" cy="52" rx="16" ry="28" fill="none" stroke="#fde047" stroke-width="1.3" opacity="0.75"/>
-            <text x="36" y="56" font-family="'Playfair Display', serif" font-size="15" font-weight="900" fill="#fef08a" text-anchor="middle">Phúc</text>
-            <rect x="24" y="79" width="24" height="7" rx="3" fill="#f59e0b"/>
-            <line x1="36" y1="86" x2="36" y2="118" stroke="#fde047" stroke-width="2.5"/>
-            <line x1="31" y1="90" x2="28" y2="114" stroke="#f59e0b" stroke-width="1.8"/>
-            <line x1="41" y1="90" x2="44" y2="114" stroke="#f59e0b" stroke-width="1.8"/>
-            <circle cx="36" cy="91" r="4" fill="#fde047"/>
-        </svg>
-    </div>
-
-    <!-- DẢI CHÚC MỪNG NĂM MỚI PHÍA TRÊN -->
-    <div class="tet-top-ribbon">
-        🌸 Chúc Mừng Năm Mới • An Khang Thịnh Vượng 🌼
-    </div>
-
-    <!-- CÔNG THỨC TOÁN HỌC BAY NỀN -->
     <div class="ambient-math-layer">
-        <div class="math-chip d-none d-md-block" style="top: 10%; left: 26%; --chip-color: #fde047; --delay: 0s;">
+        <div class="math-chip d-none d-md-block" style="top: 7%; left: 28%; --chip-color: #0284c7; --delay: 0s;">
             ∀ε &gt; 0, ∃δ &gt; 0 : |x − x₀| &lt; δ ⇒ |f(x) − L| &lt; ε
         </div>
-        <div class="math-chip d-none d-md-block" style="top: 10%; right: 25%; --chip-color: #fda4af; --delay: 0.9s;">
+        <div class="math-chip d-none d-md-block" style="top: 7%; right: 27%; --chip-color: #7c3aed; --delay: 0.9s;">
             G / ker(φ) ≅ Im(φ)
         </div>
-        <div class="math-chip d-none d-md-block" style="bottom: 8%; left: 27%; --chip-color: #fcd34d; --delay: 1.4s;">
+        <div class="math-chip d-none d-md-block" style="bottom: 8%; left: 29%; --chip-color: #e11d48; --delay: 1.4s;">
             f(x) = |x| ∈ C⁰(ℝ) \ C¹(ℝ)
         </div>
-        <div class="math-chip d-none d-md-block" style="bottom: 8%; right: 27%; --chip-color: #6ee7b7; --delay: 0.5s;">
+        <div class="math-chip d-none d-md-block" style="bottom: 8%; right: 29%; --chip-color: #059669; --delay: 0.5s;">
             ∫<sub>0</sub><sup>2π</sup> κ<sub>g</sub>(s) ds = 2π
         </div>
     </div>
@@ -681,86 +642,97 @@ body {
         Trình duyệt không hỗ trợ phát âm thanh.
     </audio>
 
+    <!-- NÚT MỞ GAME TRÊN MOBILE/TABLET -->
+    <button class="mobile-game-toggle" type="button" data-bs-toggle="modal" data-bs-target="#mobileGameModal">
+        💣 Chơi Dò Mìn
+    </button>
+
     <!-- NÚT ĐIỀU KHIỂN BẬT / TẮT NHẠC NỀN -->
     <button class="audio-control-btn" id="btnAudioControl" onclick="toggleAudio()" title="Bật/Tắt nhạc nền">
         <i class="fa-solid fa-music" id="audioIcon"></i>
         <span id="audioStatusText">Nhạc nền</span>
     </button>
 
-    <!-- KHUNG BÊN TRÁI: LỜI CHÚC XUÂN + 2 WIDGET TOÁN HỌC + HỘP THOẠI -->
+    <!-- KHUNG BÊN TRÁI: TRÒ CHƠI DÒ MÌN + WIDGET TOÁN HỌC + HỘP THOẠI -->
     <div class="left-visual-container">
-        <!-- Thẻ Chúc Xuân Cổ Truyền -->
-        <div class="glass-tet-panel tet-wish-card">
-            <div class="tet-wish-title">Xuân Như Ý • Học Tấn Tới</div>
-            <p class="tet-wish-sub">
-                Cung chúc tân xuân sinh viên APMA K51<br>
-                Vạn sự hanh thông • Điểm cao rực rỡ!
-            </p>
+        <!-- Mini Game Minesweeper -->
+        <div class="glass-holo-panel">
+            <div class="game-header">
+                <span class="game-title-badge">💣 DÒ MÌN TOÁN HỌC</span>
+                <span class="game-score-box">ĐIỂM:<span id="msScore">0000</span> | MÌN: <span id="msMinesLeft">08</span></span>
+            </div>
+            
+            <div id="msGridDesktop" class="minesweeper-grid" oncontextmenu="event.stopPropagation(); return false;"></div>
+            
+            <div class="game-controls-bar">
+                <button type="button" class="btn-game-play" id="btnStartMsGame" onclick="startMsGameDesktop()">
+                    🔄 Chơi lại
+                </button>
+                <span class="game-hint-text">Trái: Mở | Phải: Cắm cờ</span>
+            </div>
         </div>
 
-        <!-- 2 Hình động Toán học (Tông Vàng - Đỏ - Ngọc) -->
+        <!-- 2 Hình động Toán học (Hình học vi phân & Giải tích) -->
         <div class="mini-math-widgets-row">
             <div class="mini-math-card">
                 <svg width="90" height="52" viewBox="0 0 90 52">
                     <g class="torus-spin-mini">
-                        <ellipse cx="45" cy="26" rx="38" ry="20" fill="none" stroke="#d97706" stroke-width="1.8" />
-                        <ellipse cx="45" cy="26" rx="15" ry="6" fill="none" stroke="#9e0b1c" stroke-width="1.8" />
-                        <ellipse cx="24" cy="26" rx="8" ry="15" fill="none" stroke="#dc2626" stroke-width="1.2" />
-                        <ellipse cx="66" cy="26" rx="8" ry="15" fill="none" stroke="#dc2626" stroke-width="1.2" />
+                        <ellipse cx="45" cy="26" rx="38" ry="20" fill="none" stroke="#0ea5e9" stroke-width="1.8" />
+                        <ellipse cx="45" cy="26" rx="15" ry="6" fill="none" stroke="#0f4c81" stroke-width="1.8" />
+                        <ellipse cx="24" cy="26" rx="8" ry="15" fill="none" stroke="#8b5cf6" stroke-width="1.2" />
+                        <ellipse cx="66" cy="26" rx="8" ry="15" fill="none" stroke="#8b5cf6" stroke-width="1.2" />
                     </g>
                 </svg>
-                <span>Hình học</span>
-            </div>
+                          </div>
             <div class="mini-math-card">
                 <svg width="90" height="52" viewBox="0 0 90 52">
-                    <rect x="10" y="22" width="10" height="24" rx="2" fill="rgba(220,38,38,0.42)" class="riemann-mini" style="--bd: 0s;" />
-                    <rect x="24" y="14" width="10" height="32" rx="2" fill="rgba(234,88,12,0.45)" class="riemann-mini" style="--bd: 0.2s;" />
-                    <rect x="38" y="10" width="10" height="36" rx="2" fill="rgba(245,158,11,0.5)" class="riemann-mini" style="--bd: 0.4s;" />
-                    <rect x="52" y="18" width="10" height="28" rx="2" fill="rgba(244,63,94,0.45)" class="riemann-mini" style="--bd: 0.6s;" />
-                    <rect x="66" y="24" width="10" height="22" rx="2" fill="rgba(16,185,129,0.45)" class="riemann-mini" style="--bd: 0.8s;" />
-                    <path d="M 8,30 Q 32,4 50,22 T 82,14" fill="none" stroke="#9e0b1c" stroke-width="2" />
+                    <rect x="10" y="22" width="10" height="24" rx="2" fill="rgba(14,165,233,0.4)" class="riemann-mini" style="--bd: 0s;" />
+                    <rect x="24" y="14" width="10" height="32" rx="2" fill="rgba(99,102,241,0.4)" class="riemann-mini" style="--bd: 0.2s;" />
+                    <rect x="38" y="10" width="10" height="36" rx="2" fill="rgba(168,85,247,0.4)" class="riemann-mini" style="--bd: 0.4s;" />
+                    <rect x="52" y="18" width="10" height="28" rx="2" fill="rgba(236,72,153,0.4)" class="riemann-mini" style="--bd: 0.6s;" />
+                    <rect x="66" y="24" width="10" height="22" rx="2" fill="rgba(245,158,11,0.4)" class="riemann-mini" style="--bd: 0.8s;" />
+                    <path d="M 8,30 Q 32,4 50,22 T 82,14" fill="none" stroke="#0f4c81" stroke-width="2" />
                 </svg>
-                <span>Giải tích</span>
+              
             </div>
         </div>
 
         <!-- Khung Lời Chào -->
-        <div class="glass-tet-panel typing-code-box">
+        <div class="glass-holo-panel typing-code-box">
             <div class="window-controls">
                 <div class="dot dot-red"></div>
                 <div class="dot dot-yellow"></div>
                 <div class="dot dot-green"></div>
-                <span class="dialog-tag">🧧 Lời nhắn từ APMA</span>
+                <span class="dialog-tag">✨ Lời nhắn từ APMA</span>
             </div>
             <div id="code-content"></div><span class="cursor"></span>
         </div>
     </div>
 
-    <!-- KHUNG ĐĂNG NHẬP TRUNG TÂM -->
+    <!-- KHUNG ĐĂNG NHẬP TRUNG TÂM (HOLOGRAM) -->
     <div class="login-holo-outer">
         <div class="login-card-inner">
             <div class="login-header-modern">
-                <!-- Logo Đa giác 12 đỉnh phiên bản Tết Vàng - Đỏ -->
+                <!-- Logo Đa giác 12 đỉnh đồng bộ với màn hình chào -->
                 <div class="login-dodecagon-badge">
-                    <svg viewBox="0 0 100 100" width="88" height="88">
+                    <svg viewBox="0 0 100 100" width="86" height="86">
                         <defs>
                             <linearGradient id="loginPolyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#f59e0b" />
-                                <stop offset="50%" stop-color="#dc2626" />
-                                <stop offset="100%" stop-color="#9e0b1c" />
+                                <stop offset="0%" stop-color="#0ea5e9" />
+                                <stop offset="50%" stop-color="#7c3aed" />
+                                <stop offset="100%" stop-color="#e11d48" />
                             </linearGradient>
                         </defs>
-                        <polygon points="50,6 72,11.9 88.1,28 94,50 88.1,72 72,88.1 50,94 28,88.1 11.9,72 6,50 11.9,28 28,11.9"
-                                 fill="rgba(254, 243, 199, 0.85)" stroke="url(#loginPolyGrad)" stroke-width="2.8" class="login-poly-spin" />
-                        <circle cx="50" cy="50" r="25" fill="url(#loginPolyGrad)" stroke="#fde047" stroke-width="1.8" />
-                        <text x="50" y="51" font-family="'Chakra Petch', sans-serif" font-size="12" font-weight="800" fill="#fef08a" text-anchor="middle" dominant-baseline="central" letter-spacing="0.8">APMA</text>
+                        <polygon points="50,6 72,11.9 88.1,28 94,50 88.1,72 72,88.1 50,94 28,88.1 11.9,72 6,50 11.9,28 28,11.9" 
+                                 fill="rgba(240, 249, 255, 0.8)" stroke="url(#loginPolyGrad)" stroke-width="2.5" class="login-poly-spin" />
+                        <circle cx="50" cy="50" r="24" fill="url(#loginPolyGrad)" />
+                        <text x="50" y="51" font-family="'Chakra Petch', sans-serif" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle" dominant-baseline="central" letter-spacing="0.8">APMA</text>
                     </svg>
                 </div>
                 <h3 class="title-gradient-apma mb-1">Applied Mathematics</h3>
                 <div class="cute-subtitle-pill">
-                    <span>🏮</span>
+                    <i class="fa-solid fa-sparkles"></i>
                     <span>Hiền tài là nguyên khí của quốc gia</span>
-                    <span>🌸</span>
                 </div>
             </div>
 
@@ -779,11 +751,11 @@ body {
                 <div class="d-flex justify-content-center gap-3 mb-3">
                     <label class="form-check interface-pill mb-0 d-flex align-items-center gap-2" for="interface1">
                         <input class="form-check-input m-0" type="radio" name="interfaceOption" id="interface1" value="portal1.html" checked>
-                        <span class="fw-bold" style="color: #9e0b1c; font-size: 13.5px;">🌼 Giao diện 1</span>
+                        <span class="fw-bold" style="color: #0f4c81; font-size: 13.5px;">💠 Giao diện 1</span>
                     </label>
                     <label class="form-check interface-pill mb-0 d-flex align-items-center gap-2" for="interface2">
                         <input class="form-check-input m-0" type="radio" name="interfaceOption" id="interface2" value="portal2.html">
-                        <span class="fw-bold" style="color: #b45309; font-size: 13.5px;">🌸 Giao diện 2</span>
+                        <span class="fw-bold" style="color: #4f46e5; font-size: 13.5px;">✨ Giao diện 2</span>
                     </label>
                 </div>
                 <small class="text-danger text-center d-block d-none mb-3 fw-bold" id="userAuthError"></small>
@@ -791,7 +763,7 @@ body {
                     <i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống
                 </button>
                 <div class="text-center mt-3">
-                    <a href="javascript:void(0)" onclick="openForgotPassModal()" class="text-decoration-none fw-bold" style="color: #b45309; font-size: 13.5px;">
+                    <a href="javascript:void(0)" onclick="openForgotPassModal()" class="text-warning text-decoration-none fw-semibold" style="font-size: 13.5px;">
                         <i class="fa-solid fa-key me-1"></i>Quên mật khẩu?
                     </a>
                 </div>
@@ -803,12 +775,37 @@ body {
     <div id="maintenanceBanner" class="maintenance-banner-premium" style="display: none;">
         <div class="marquee-wrapper" id="marqueeWrapper">
             <div class="maintenance-text">
-                <strong><i class="fa-solid fa-bell pulse-icon"></i> THÔNG BÁO 1 (27/08):</strong>
+                <strong><i class="fa-solid fa-bell pulse-icon" style="color:#0ea5e9;"></i> THÔNG BÁO 1 (27/08):</strong>
                 <span>Đôi lúc Google Scripts có thể xảy ra tình trạng lag hoặc phản hồi chậm. Bạn vui lòng quay lại sau ít phút. Admin không thể can thiệp xử lý vì vấn đề này xuất phát từ máy chủ của Google!</span>
             </div>
             <div class="maintenance-text">
-                <strong><i class="fa-solid fa-flag pulse-icon" style="color: #dc2626;"></i> THÔNG BÁO 2 (03/09):</strong>
+                <strong><i class="fa-solid fa-flag pulse-icon"></i> THÔNG BÁO 2 (03/09):</strong>
                 <span>Nếu phát hiện nội dung có sai sót, các bạn vui lòng bình luận tại mục Trao đổi (biểu tượng cùng hàng) hay Hỏi đáp QA để admin chỉnh sửa nhé!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CHƠI GAME TRÊN MÀN HÌNH NHỎ -->
+    <div class="modal fade" id="mobileGameModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 24px; border: 2px solid #6366f1; background: #f8fafc;">
+                <div class="modal-header border-0 pb-1">
+                    <h6 class="modal-title fw-bold" style="color: #0f4c81;">💣 DÒ MÌN TOÁN HỌC</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center pt-1">
+                    <p class="small text-muted mb-2">Chạm để mở ô. Bật cắm cờ để đánh dấu bom.</p>
+                    <div class="fw-bold text-primary mb-2" style="font-family: 'Chakra Petch', sans-serif; font-size: 13px;">
+                        ĐIỂM: <span id="mobileMsScore">0000</span> | MÌN: <span id="mobileMsMinesLeft">08</span>
+                    </div>
+                    <div class="d-flex justify-content-center mb-2">
+                        <button id="mobileFlagToggle" class="btn btn-sm btn-outline-danger fw-bold rounded-pill px-3" onclick="toggleMobileFlagMode()">🚩 Chế độ Cắm cờ: TẮT</button>
+                    </div>
+                    
+                    <div id="msGridMobile" class="minesweeper-grid" oncontextmenu="event.stopPropagation(); return false;" style="width: 100%; max-width: 320px; margin: 0 auto;"></div>
+                    
+                    <button type="button" class="btn text-white fw-bold rounded-pill px-4 mt-3" style="background: linear-gradient(90deg, #0ea5e9, #6366f1);" onclick="startMsGameMobile()">🔄 Chơi lại</button>
+                </div>
             </div>
         </div>
     </div>
@@ -817,35 +814,34 @@ body {
     <div class="modal fade" id="tauntSourceModal" tabindex="-1" aria-hidden="true" style="z-index: 10900;">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
-                <div class="modal-header text-white justify-content-center" style="background: linear-gradient(90deg, #9e0b1c, #dc2626, #d97706);">
+                <div class="modal-header text-white justify-content-center" style="background: linear-gradient(90deg, #e11d48, #7c3aed);">
                     <h6 class="modal-title m-0 fw-bold text-uppercase fs-5">
                         <i class="fa-solid fa-ghost me-2"></i>CẢNH BÁO SOI CODE!
                     </h6>
                 </div>
-                <div class="modal-body p-4 text-center" style="background: #fffbf2;">
-                    <div class="mb-2" style="font-size: 54px;">🧧</div>
+                <div class="modal-body p-4 text-center">
+                    <div class="mb-2" style="font-size: 54px;">👾</div>
                     <h4 class="fw-bold text-danger mb-2">Hãy cẩn thận với người im lặng vì họ thường không nói gì!</h4>
                     <p class="text-secondary mb-3" style="font-size: 15px; line-height: 1.6;">
                         Định mở chuột phải hoặc bấm F12 để soi code hả? <br>
                         Không dễ thế đâu, lo học bài đi nhé! 😉
                     </p>
-                    <div class="alert alert-danger border-0 p-2 small text-danger m-0" style="background-color: #ffe4e6; border-radius: 12px; font-weight: 700;">
+                    <div class="alert alert-danger border-0 p-2 small text-danger m-0" style="background-color: #fff5f5; border-radius: 12px; font-weight: 700;">
                         <i class="fa-solid fa-shield-halved me-1"></i> Lêu lêu! 🤪😜
                     </div>
                 </div>
-                <div class="modal-footer border-0 justify-content-center pb-4" style="background: #fff7e8;">
-                    <button type="button" class="btn text-white fw-bold px-4 py-2" style="background: linear-gradient(90deg, #9e0b1c, #d97706); border-radius: 50px; min-width: 160px;" data-bs-dismiss="modal">
-                        Quay lại
+                <div class="modal-footer border-0 justify-content-center pb-4 bg-light">
+                    <button type="button" class="btn text-white fw-bold px-4 py-2" style="background: linear-gradient(90deg, #0f4c81, #4f46e5); border-radius: 50px; min-width: 160px;" data-bs-dismiss="modal">
+                       Quay lại
                     </button>
                 </div>
             </div>
         </div>
     </div>
-
-    <!-- MODAL QUÊN MẬT KHẨU -->
+<!-- MODAL QUÊN MẬT KHẨU -->
     <div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-hidden="true" style="z-index: 10850;">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content text-light" style="border-radius: 24px; border: 1.5px solid rgba(253, 224, 71, 0.55); background: rgba(69, 10, 10, 0.96); backdrop-filter: blur(20px);">
+            <div class="modal-content text-light" style="border-radius: 24px; border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(20px);">
                 <div class="modal-header border-0 pb-2">
                     <h6 class="modal-title fw-bold text-warning">
                         <i class="fa-solid fa-shield-halved me-2"></i>KHÔI PHỤC MẬT KHẨU
@@ -855,14 +851,14 @@ body {
                 <div class="modal-body px-4 pb-4 pt-1">
                     <!-- BƯỚC 1: NHẬP MSSV -->
                     <div id="forgotStep1">
-                        <p class="small mb-3" style="color: #fde68a;">
+                        <p class="small text-secondary mb-3">
                             Nhập MSSV của bạn. Hệ thống sẽ gửi mã xác nhận (OTP) về <strong>Email liên hệ</strong> đã lưu trong hồ sơ.
                         </p>
                         <div class="input-group-icon mb-3">
                             <input type="text" id="txtForgotMSSV" class="form-control form-control-modern" placeholder="Nhập MSSV (VD: 51.01...)" onkeypress="if(event.key === 'Enter') requestResetOTP()">
                             <i class="fa-regular fa-address-card"></i>
                         </div>
-                        <small class="text-warning d-block d-none mb-3 fw-bold text-center" id="forgotStep1Error"></small>
+                        <small class="text-danger d-block d-none mb-3 fw-bold text-center" id="forgotStep1Error"></small>
                         <button type="button" class="btn w-100 btn-login-modern" id="btnSendOTP" onclick="requestResetOTP()">
                             <i class="fa-solid fa-paper-plane me-2"></i>Gửi mã xác nhận (OTP)
                         </button>
@@ -870,8 +866,8 @@ body {
 
                     <!-- BƯỚC 2: NHẬP OTP & MẬT KHẨU MỚI -->
                     <div id="forgotStep2" class="d-none">
-                        <div class="alert alert-success py-2 px-3 small mb-3 border-0" id="forgotOtpNotice" style="background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border-radius: 12px;"></div>
-
+                        <div class="alert alert-success py-2 px-3 small mb-3 border-0" id="forgotOtpNotice" style="background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-radius: 12px;"></div>
+                        
                         <div class="input-group-icon mb-3">
                             <input type="text" id="txtForgotOTP" class="form-control form-control-modern" placeholder="Nhập mã OTP (6 chữ số)" maxlength="6">
                             <i class="fa-solid fa-key"></i>
@@ -884,13 +880,13 @@ body {
                             <input type="password" id="txtForgotConfirmPass" class="form-control form-control-modern" placeholder="Nhập lại mật khẩu mới" onkeypress="if(event.key === 'Enter') confirmResetPassword()">
                             <i class="fa-solid fa-check-double"></i>
                         </div>
-                        <small class="text-warning d-block d-none mb-3 fw-bold text-center" id="forgotStep2Error"></small>
+                        <small class="text-danger d-block d-none mb-3 fw-bold text-center" id="forgotStep2Error"></small>
 
                         <button type="button" class="btn w-100 btn-login-modern mb-2" id="btnConfirmReset" onclick="confirmResetPassword()">
                             <i class="fa-solid fa-floppy-disk me-2"></i>Xác nhận đổi mật khẩu
                         </button>
                         <div class="text-center mt-2">
-                            <a href="javascript:void(0)" onclick="backToForgotStep1()" class="small text-warning text-decoration-none">
+                            <a href="javascript:void(0)" onclick="backToForgotStep1()" class="small text-secondary text-decoration-none">
                                 <i class="fa-solid fa-arrow-left me-1"></i>Quay lại / Gửi lại mã
                             </a>
                         </div>
@@ -899,18 +895,14 @@ body {
             </div>
         </div>
     </div>
-
     <!-- CHÂN TRANG -->
-    <div style="position: fixed; bottom: 10px; width: 100%; text-align: center; color: #fde68a; font-size: 12.5px; font-weight: 700; z-index: 10; left: 0; pointer-events: none; letter-spacing: 0.2px; text-shadow: 0 2px 6px rgba(0,0,0,0.5);">
+    <div style="position: fixed; bottom: 10px; width: 100%; text-align: center; color: #475569; font-size: 12.5px; font-weight: 700; z-index: 10; left: 0; pointer-events: none; letter-spacing: 0.2px;">
         &copy;2026 Applied Mathematics - Kế thừa và phát triển từ dự án của Nhóm 2 – 12T2 – CBT K32 (HHB, TBC, LTPV, TCN)
     </div>
 
-    <!-- CANVAS HIỆU ỨNG HOA MAI & HOA ĐÀO RƠI -->
-    <canvas id="tetBlossomCanvas"></canvas>
-
     <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
+    
     <!-- TỰ ĐỘNG PHÁT NHẠC (AUTO PLAY SCRIPT) -->
     <script>
         const audio = document.getElementById('bgMusic');
@@ -930,10 +922,10 @@ body {
         function forcePlayMusic() {
             audio.volume = 0.5;
             if (audio.currentTime === 0) {
-                audio.currentTime = 92;
+                audio.currentTime = 92; 
             }
             let playPromise = audio.play();
-
+            
             if (playPromise !== undefined) {
                 playPromise.then(() => {
                     updateAudioState(true);
@@ -963,9 +955,219 @@ body {
         });
     </script>
 
-    <!-- HIỆU ỨNG GÕ LỜI CHÀO & BẢNG TIN -->
+    <!-- SCRIPT MINIGAME DÒ MÌN TOÁN HỌC -->
     <script>
+        window.mobileFlagMode = false;
+
+        function toggleMobileFlagMode() {
+            window.mobileFlagMode = !window.mobileFlagMode;
+            const btn = document.getElementById('mobileFlagToggle');
+            if (window.mobileFlagMode) {
+                btn.classList.remove('btn-outline-danger');
+                btn.classList.add('btn-danger');
+                btn.innerHTML = '🚩 Chế độ Cắm cờ: BẬT';
+            } else {
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-outline-danger');
+                btn.innerHTML = '🚩 Chế độ Cắm cờ: TẮT';
+            }
+        }
+
+        function createMinesweeper(containerId, scoreId, minesLeftId, rows, cols, totalMines, isMobile) {
+            const container = document.getElementById(containerId);
+            const scoreEl = document.getElementById(scoreId);
+            const minesLeftEl = document.getElementById(minesLeftId);
+            if (!container) return null;
+
+            let grid = [];
+            let score = 0;
+            let minesLeft = totalMines;
+            let gameOver = false;
+            let firstClick = true;
+
+            function init() {
+                container.innerHTML = '';
+                container.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+                grid = [];
+                score = 0;
+                minesLeft = totalMines;
+                gameOver = false;
+                firstClick = true;
+                if (scoreEl) scoreEl.textContent = '0000';
+                if (minesLeftEl) minesLeftEl.textContent = minesLeft.toString().padStart(2, '0');
+
+                for (let r = 0; r < rows; r++) {
+                    let row = [];
+                    for (let c = 0; c < cols; c++) {
+                        let cell = document.createElement('div');
+                        cell.className = 'ms-cell';
+                        
+                        // Prevent context menu & stop bubbling to avoid Anti-cheat Trigger
+                        cell.oncontextmenu = (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (!gameOver) toggleFlag(r, c);
+                        };
+
+                        // Handle click
+                        cell.addEventListener('mousedown', (e) => {
+                            if (gameOver) return;
+                            if (e.button === 2) {
+                                // Right click handled by oncontextmenu safely
+                            } else if (e.button === 0) {
+                                if (isMobile && window.mobileFlagMode) {
+                                    toggleFlag(r, c);
+                                } else {
+                                    reveal(r, c);
+                                }
+                            }
+                        });
+
+                        container.appendChild(cell);
+                        row.push({
+                            el: cell,
+                            mine: false,
+                            revealed: false,
+                            flagged: false,
+                            neighborMines: 0
+                        });
+                    }
+                    grid.push(row);
+                }
+            }
+
+            function placeMines(firstR, firstC) {
+                let placed = 0;
+                while (placed < totalMines) {
+                    let r = Math.floor(Math.random() * rows);
+                    let c = Math.floor(Math.random() * cols);
+                    // Safe zone around first click (3x3 area)
+                    if (!grid[r][c].mine && (Math.abs(r - firstR) > 1 || Math.abs(c - firstC) > 1)) {
+                        grid[r][c].mine = true;
+                        placed++;
+                    }
+                }
+                
+                // Calculate numbers
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (!grid[r][c].mine) {
+                            let count = 0;
+                            for (let dr = -1; dr <= 1; dr++) {
+                                for (let dc = -1; dc <= 1; dc++) {
+                                    let nr = r + dr, nc = c + dc;
+                                    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc].mine) {
+                                        count++;
+                                    }
+                                }
+                            }
+                            grid[r][c].neighborMines = count;
+                        }
+                    }
+                }
+            }
+
+            function toggleFlag(r, c) {
+                let cellData = grid[r][c];
+                if (cellData.revealed) return;
+                
+                cellData.flagged = !cellData.flagged;
+                if (cellData.flagged) {
+                    cellData.el.textContent = '🚩';
+                    minesLeft--;
+                } else {
+                    cellData.el.textContent = '';
+                    minesLeft++;
+                }
+                if (minesLeftEl) minesLeftEl.textContent = minesLeft.toString().padStart(2, '0');
+            }
+
+            function reveal(r, c) {
+                let cellData = grid[r][c];
+                if (cellData.revealed || cellData.flagged) return;
+
+                if (firstClick) {
+                    placeMines(r, c);
+                    firstClick = false;
+                }
+
+                cellData.revealed = true;
+                cellData.el.classList.add('revealed');
+
+                if (cellData.mine) {
+                    cellData.el.classList.add('mine');
+                    cellData.el.textContent = '💣';
+                    endGame(false);
+                    return;
+                }
+
+                score += 10;
+                if (scoreEl) scoreEl.textContent = score.toString().padStart(4, '0');
+
+                if (cellData.neighborMines > 0) {
+                    cellData.el.textContent = cellData.neighborMines;
+                    cellData.el.dataset.num = cellData.neighborMines;
+                } else {
+                    // Flood fill for 0
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            let nr = r + dr, nc = c + dc;
+                            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                                reveal(nr, nc);
+                            }
+                        }
+                    }
+                }
+                checkWin();
+            }
+
+            function checkWin() {
+                let unrevealedSafe = 0;
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (!grid[r][c].mine && !grid[r][c].revealed) {
+                            unrevealedSafe++;
+                        }
+                    }
+                }
+                if (unrevealedSafe === 0) {
+                    endGame(true);
+                }
+            }
+
+            function endGame(win) {
+                gameOver = true;
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        let cellData = grid[r][c];
+                        if (cellData.mine) {
+                            if (!cellData.flagged) {
+                                cellData.el.textContent = '💣';
+                                cellData.el.classList.add(win ? 'revealed' : 'mine');
+                            }
+                        } else if (cellData.flagged) {
+                            cellData.el.textContent = '❌'; // wrong flag
+                        }
+                    }
+                }
+                setTimeout(() => {
+                    alert(win ? '🎉 XUẤT SẮC! Bạn đã rà phá toàn bộ bom!' : '💥 BÙM! Bạn đạp trúng bom rồi, thử lại nhé!');
+                }, 100);
+            }
+
+            init();
+            return { init };
+        }
+
+        let desktopMsGame, mobileMsGame;
+        function startMsGameDesktop() { if (desktopMsGame) desktopMsGame.init(); }
+        function startMsGameMobile() { if (mobileMsGame) mobileMsGame.init(); }
+
         document.addEventListener('DOMContentLoaded', function() {
+            // Khởi tạo Dò mìn (5 dòng, 10 cột, 8 trái bom)
+            desktopMsGame = createMinesweeper('msGridDesktop', 'msScore', 'msMinesLeft', 5, 10, 8, false);
+            mobileMsGame = createMinesweeper('msGridMobile', 'mobileMsScore', 'mobileMsMinesLeft', 5, 10, 8, true);
+
             let banner = document.getElementById('maintenanceBanner');
             if (banner) banner.style.display = 'flex';
 
@@ -977,10 +1179,11 @@ body {
                 }
             }
 
+            // Animation Gõ lời chào
             const codeLines = [
-                "🌸 Chào mừng bạn đến với vùng trời \"Analysis và Phản ví dụ\"!",
-                "🧧 Chúc bạn năm mới học tập thật tốt, luôn vui vẻ và có thật nhiều kỷ niệm đẹp trong những năm tháng đại học!",
-                "🌼 Thân!"
+                "✨ Chào mừng bạn đến với vùng trời \"Analysis và Phản ví dụ\"!",
+                "🎓 Chúc bạn học tập thật tốt, luôn vui vẻ và có thật nhiều kỷ niệm đẹp trong những năm tháng đại học!",
+                "💖 Thân!"
             ];
 
             const codeContainer = document.getElementById('code-content');
@@ -1024,44 +1227,68 @@ body {
 
     <script src="TRANGWEB/config.js"></script>
     <script src="TRANGWEB/Xulyxacthuc.js"></script>
+<script>
+(function () {
+    const IDLE_TIMEOUT_MS = 10800000; // 3 tiếng
+    try {
+        const raw = localStorage.getItem('currentUser');
+        if (!raw) return;
+
+        const userData = JSON.parse(raw);
+        const lastActive = parseInt(localStorage.getItem('lastActiveTime') || '0', 10);
+        const isExpired = !lastActive || isNaN(lastActive) || (Date.now() - lastActive > IDLE_TIMEOUT_MS);
+
+        if (userData && userData.mssv && !isExpired) {
+            const preferredUrl = localStorage.getItem('preferredInterface') || "portal1.html";
+            window.location.replace(preferredUrl);
+        } else {
+            // Quá 3 tiếng hoặc dữ liệu cũ lỗi -> xóa sạch ngay tại login, không nhảy sang portal nữa
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('isAdmin');
+            localStorage.removeItem('lastActiveTime');
+        }
+    } catch (e) {
+        localStorage.removeItem('currentUser');
+        localStorage.removeItem('isAdmin');
+        localStorage.removeItem('lastActiveTime');
+    }
+})();
+</script>
     <script>
-        $(document).ready(function() {
-            let currentUser = localStorage.getItem('currentUser');
-            if (currentUser) {
-                try {
-                    let userData = JSON.parse(currentUser);
-                    if (userData && userData.mssv) {
-                        let preferredUrl = localStorage.getItem('preferredInterface') || "portal1.html";
-                        window.location.replace(preferredUrl);
-                        return;
-                    }
-                } catch (e) {
-                    localStorage.removeItem('currentUser');
+        document.addEventListener('DOMContentLoaded', function() {
+            let currentHour = new Date().getHours();
+            if (currentHour >= 20 || currentHour < 20) {
+                let banner = document.getElementById('maintenanceBanner');
+                if (banner) {
+                    banner.style.display = 'flex';
                 }
             }
-            renderSavedAccountsWithIcons();
-
-            $('#txtUserMSSV, #txtUserPass').on('keypress', function(e) {
-                if (e.which === 13) {
-                    e.preventDefault();
-                    loginStudentPage();
-                }
-            });
         });
 
+       $(document).ready(function() {
+    renderSavedAccountsWithIcons();
+
+    $('#txtUserMSSV, #txtUserPass').on('keypress', function(e) {
+        if (e.which === 13) {
+            e.preventDefault();
+            loginStudentPage();
+        }
+    });
+});
+
         function renderSavedAccountsWithIcons() {
-            let savedAccounts = JSON.parse(localStorage.getItem('savedAccounts')) || [];
+            let savedAccounts = JSON.parse(localStorage.getItem('savedAccounts')) || []; 
             let container = $('#savedAccountsContainer');
             if (savedAccounts.length === 0) { container.hide(); return; }
             container.show();
-
-            let html = '<div class="fw-bold mb-2" style="font-size: 13px; color: #9e0b1c;"><i class="fa-solid fa-clock-rotate-left me-1 text-warning"></i> Tài khoản đã truy cập gần đây:</div><div class="d-flex flex-column gap-2 mb-2">';
-
+            
+            let html = '<div class="text-dark fw-bold mb-2" style="font-size: 13px;"><i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i> Tài khoản đã truy cập gần đây:</div><div class="d-flex flex-column gap-2 mb-2">';
+            
             savedAccounts.forEach((acc) => {
                 html += `
                 <div class="d-flex align-items-center justify-content-between saved-acc-item" onclick="selectSavedAccount('${acc.mssv}')">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 38px; height: 38px; background: linear-gradient(135deg, #b91c1c, #f59e0b); font-size: 15px;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 38px; height: 38px; background: linear-gradient(135deg, #0ea5e9, #6366f1); font-size: 15px;">
                             <i class="fa-solid fa-user-graduate"></i>
                         </div>
                         <div style="line-height: 1.2; text-align: left;">
@@ -1074,181 +1301,175 @@ body {
                     </button>
                 </div>`;
             });
-            html += '</div><hr class="mt-2 mb-3 opacity-25" style="border-color: #d97706;">';
+            html += '</div><hr class="mt-2 mb-3 opacity-25" style="border-color: #94a3b8;">'; 
             container.html(html);
         }
 
         function loginStudentPage() {
-            let mssv = $('#txtUserMSSV').val().trim();
+            let mssv = $('#txtUserMSSV').val().trim(); 
             let pass = $('#txtUserPass').val().trim();
-
-            if (!mssv || !pass) {
-                $('#userAuthError').removeClass('d-none').text("Vui lòng nhập đầy đủ thông tin!");
-                return;
+            
+            if (!mssv || !pass) { 
+                $('#userAuthError').removeClass('d-none').text("Vui lòng nhập đầy đủ thông tin!"); 
+                return; 
             }
 
-            let btn = $('#btnLoginStudent');
+            let btn = $('#btnLoginStudent'); 
             btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang xác thực...').prop('disabled', true);
-
-            postToGAS({ action: "login", mssv: mssv, password: pass }, function(res) {
-                let response;
-                try {
-                    response = typeof res === 'string' ? JSON.parse(res) : res;
-                } catch(err) {
-                    $('#userAuthError').removeClass('d-none').text(res);
-                    btn.html('<i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống').prop('disabled', false);
-                    return;
-                }
+            
+           postToGAS({ action: "login", mssv: mssv, password: pass }, function(res) {
+    let response;
+    try {
+        response = typeof res === 'string' ? JSON.parse(res) : res;
+    } catch(err) {
+        $('#userAuthError').removeClass('d-none').text(res); 
+        btn.html('<i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống').prop('disabled', false); 
+        return;
+    }
                 if (response.success) {
-                    let currentUser = {
-                        mssv: response.mssv,
+                    let currentUser = { 
+                        mssv: response.mssv, 
                         name: response.name,
                         chuyenNganh: response.chuyenNganh,
                         khoa: response.khoa,
                         khoaHoc: response.khoaHoc,
                         nhom: response.nhom
                     };
-
+                    
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                    localStorage.setItem('lastActiveTime', Date.now().toString());
+                    localStorage.setItem('lastActiveTime', Date.now().toString()); 
 
                     let savedAccounts = JSON.parse(localStorage.getItem('savedAccounts')) || [];
                     savedAccounts = savedAccounts.filter(acc => acc.mssv !== response.mssv);
                     savedAccounts.unshift({ mssv: response.mssv, name: response.name });
-                    if (savedAccounts.length > 3) savedAccounts.pop();
+                    if (savedAccounts.length > 3) savedAccounts.pop(); 
                     localStorage.setItem('savedAccounts', JSON.stringify(savedAccounts));
 
                     let targetUrl = $('input[name="interfaceOption"]:checked').val() || "portal1.html";
                     localStorage.setItem('preferredInterface', targetUrl);
                     window.location.href = targetUrl;
                 } else {
-                    $('#userAuthError').removeClass('d-none').text(response.message);
-                    btn.html('<i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống').prop('disabled', false);
+                    $('#userAuthError').removeClass('d-none').text(response.message); 
+                    btn.html('<i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống').prop('disabled', false); 
                 }
-            }, function() {
-                $('#userAuthError').removeClass('d-none').text("Lỗi kết nối máy chủ!");
-                btn.html('<i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống').prop('disabled', false);
+            }, function() { 
+                $('#userAuthError').removeClass('d-none').text("Lỗi kết nối máy chủ!"); 
+                btn.html('<i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập hệ thống').prop('disabled', false); 
             });
         }
     </script>
+<script>
+    function showTauntModal() {
+        let tauntEl = document.getElementById('tauntSourceModal');
+        if (tauntEl && typeof bootstrap !== 'undefined') {
+            let modalInstance = bootstrap.Modal.getInstance(tauntEl) || new bootstrap.Modal(tauntEl);
+            modalInstance.show();
+        }
+    }
 
-    <!-- CHẶN SOI CODE -->
-    <script>
-        function showTauntModal() {
-            let tauntEl = document.getElementById('tauntSourceModal');
-            if (tauntEl && typeof bootstrap !== 'undefined') {
-                let modalInstance = bootstrap.Modal.getInstance(tauntEl) || new bootstrap.Modal(tauntEl);
-                modalInstance.show();
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        showTauntModal();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (
+            e.key === 'F12' || 
+            ((e.ctrlKey || e.metaKey) && ['u', 's', 'p'].includes(e.key.toLowerCase())) || 
+            ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))
+        ) {
+            e.preventDefault();
+            showTauntModal();
+        }
+    });
+</script>
+<script>
+    (function() {
+        const startMaintenance = new Date(2027, 00, 07, 09, 30);  
+        const endMaintenance   = new Date(2027, 00, 16, 06, 00); 
+        const pad = (n) => n.toString().padStart(2, '0');
+        const endTimeStr = `${pad(endMaintenance.getHours())}:${pad(endMaintenance.getMinutes())} Ngày ${pad(endMaintenance.getDate())}/${pad(endMaintenance.getMonth() + 1)}/${endMaintenance.getFullYear()}`;
+
+        let maintenancePage = "Baotri.html"; 
+        const now = new Date();
+
+        let currentUserData = localStorage.getItem('currentUser');
+        if (currentUserData) {
+            try {
+                let userObj = JSON.parse(currentUserData);
+                if (userObj.mssv === "51.01.108.008" || userObj.mssv === "5101108008") {
+                    maintenancePage = "loginle29.html";
+                }
+            } catch(e) {
+                console.error("Lỗi khi đọc dữ liệu tài khoản:", e);
             }
         }
 
-        document.addEventListener('contextmenu', function(e) {
-            e.preventDefault();
-            showTauntModal();
-        });
-
-        document.addEventListener('keydown', function(e) {
-            if (
-                e.key === 'F12' ||
-                ((e.ctrlKey || e.metaKey) && ['u', 's', 'p'].includes(e.key.toLowerCase())) ||
-                ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))
-            ) {
-                e.preventDefault();
-                showTauntModal();
+        if (now >= startMaintenance && now <= endMaintenance) {
+            localStorage.setItem("maintenanceConfig", JSON.stringify({
+                endTime: endMaintenance.getTime(), 
+                textShow: endTimeStr
+            }));
+            
+            if (!document.getElementById('maintenanceIframe')) {
+                const iframe = document.createElement('iframe');
+                iframe.id = 'maintenanceIframe';
+                iframe.src = maintenancePage;
+                iframe.style.cssText = 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 999999; border: none; background-color: #f8fafc;';
+                document.body.appendChild(iframe);
+                document.body.style.overflow = 'hidden'; 
             }
-        });
-    </script>
+        }
+    })();
+</script>
+<script>
+    (function() {
+        const now = new Date();
+        const currentDay = now.getDay();
+        const daysToMaintain = []; 
+        
+        if (!daysToMaintain.includes(currentDay)) {
+            return;
+        }
 
-    <!-- LỊCH BẢO TRÌ HỆ THỐNG -->
-    <script>
-        (function() {
-            const startMaintenance = new Date(2027, 00, 07, 09, 30);
-            const endMaintenance   = new Date(2027, 00, 16, 06, 00);
-            const pad = (n) => n.toString().padStart(2, '0');
-            const endTimeStr = `${pad(endMaintenance.getHours())}:${pad(endMaintenance.getMinutes())} Ngày ${pad(endMaintenance.getDate())}/${pad(endMaintenance.getMonth() + 1)}/${endMaintenance.getFullYear()}`;
+        const startMaintenance = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 11, 40, 0);  
+        const endMaintenance   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 30, 0); 
+        
+        const pad = (n) => n.toString().padStart(2, '0');
+        const endTimeStr = `${pad(endMaintenance.getHours())}:${pad(endMaintenance.getMinutes())} Ngày ${pad(endMaintenance.getDate())}/${pad(endMaintenance.getMonth() + 1)}/${endMaintenance.getFullYear()}`;
 
-            let maintenancePage = "Baotri.html";
-            const now = new Date();
+        let maintenancePage = "Baotri.html"; 
 
-            let currentUserData = localStorage.getItem('currentUser');
-            if (currentUserData) {
-                try {
-                    let userObj = JSON.parse(currentUserData);
-                    if (userObj.mssv === "51.01.108.008" || userObj.mssv === "5101108008") {
-                        maintenancePage = "loginle29.html";
-                    }
-                } catch(e) {
-                    console.error("Lỗi khi đọc dữ liệu tài khoản:", e);
+        let currentUserData = localStorage.getItem('currentUser');
+        if (currentUserData) {
+            try {
+                let userObj = JSON.parse(currentUserData);
+                if (userObj.mssv === "51.01.108.008" || userObj.mssv === "5101108008") {
+                    maintenancePage = "webduphong.html";
                 }
+            } catch(e) {
+                console.error("Lỗi khi đọc dữ liệu tài khoản:", e);
             }
+        }
 
-            if (now >= startMaintenance && now <= endMaintenance) {
-                localStorage.setItem("maintenanceConfig", JSON.stringify({
-                    endTime: endMaintenance.getTime(),
-                    textShow: endTimeStr
-                }));
-
-                if (!document.getElementById('maintenanceIframe')) {
-                    const iframe = document.createElement('iframe');
-                    iframe.id = 'maintenanceIframe';
-                    iframe.src = maintenancePage;
-                    iframe.style.cssText = 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 999999; border: none; background-color: #f8fafc;';
-                    document.body.appendChild(iframe);
-                    document.body.style.overflow = 'hidden';
-                }
+        if (now >= startMaintenance && now <= endMaintenance) {
+            localStorage.setItem("maintenanceConfig", JSON.stringify({
+                endTime: endMaintenance.getTime(), 
+                textShow: endTimeStr
+            }));
+            
+            if (!document.getElementById('maintenanceIframe')) {
+                const iframe = document.createElement('iframe');
+                iframe.id = 'maintenanceIframe';
+                iframe.src = maintenancePage;
+                iframe.style.cssText = 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 999999; border: none; background-color: #f8fafc;';
+                document.body.appendChild(iframe);
+                document.body.style.overflow = 'hidden'; 
             }
-        })();
-    </script>
-    <script>
-        (function() {
-            const now = new Date();
-            const currentDay = now.getDay();
-            const daysToMaintain = [];
-
-            if (!daysToMaintain.includes(currentDay)) {
-                return;
-            }
-
-            const startMaintenance = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 11, 40, 0);
-            const endMaintenance   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 30, 0);
-
-            const pad = (n) => n.toString().padStart(2, '0');
-            const endTimeStr = `${pad(endMaintenance.getHours())}:${pad(endMaintenance.getMinutes())} Ngày ${pad(endMaintenance.getDate())}/${pad(endMaintenance.getMonth() + 1)}/${endMaintenance.getFullYear()}`;
-
-            let maintenancePage = "Baotri.html";
-
-            let currentUserData = localStorage.getItem('currentUser');
-            if (currentUserData) {
-                try {
-                    let userObj = JSON.parse(currentUserData);
-                    if (userObj.mssv === "51.01.108.008" || userObj.mssv === "5101108008") {
-                        maintenancePage = "webduphong.html";
-                    }
-                } catch(e) {
-                    console.error("Lỗi khi đọc dữ liệu tài khoản:", e);
-                }
-            }
-
-            if (now >= startMaintenance && now <= endMaintenance) {
-                localStorage.setItem("maintenanceConfig", JSON.stringify({
-                    endTime: endMaintenance.getTime(),
-                    textShow: endTimeStr
-                }));
-
-                if (!document.getElementById('maintenanceIframe')) {
-                    const iframe = document.createElement('iframe');
-                    iframe.id = 'maintenanceIframe';
-                    iframe.src = maintenancePage;
-                    iframe.style.cssText = 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 999999; border: none; background-color: #f8fafc;';
-                    document.body.appendChild(iframe);
-                    document.body.style.overflow = 'hidden';
-                }
-            }
-        })();
-    </script>
-
-    <!-- XỬ LÝ QUÊN MẬT KHẨU -->
-    <script>
+        }
+    })();
+</script>
+<script>
         function openForgotPassModal() {
             $('#forgotStep1').removeClass('d-none');
             $('#forgotStep2').addClass('d-none');
@@ -1350,134 +1571,214 @@ body {
             });
         }
     </script>
+<!-- HIỆU ỨNG BÔNG TUYẾT RƠI 1 CHIỀU (TO & RÕ TRÊN NỀN SÁNG, ẨN KHI MỞ IFRAME) -->
+<style>
+    #snowfallCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 1;
+    }
 
-    <!-- HIỆU ỨNG HOA MAI VÀNG, HOA ĐÀO HỒNG & KIM TUYẾN RƠI -->
-    <script>
-    (function () {
-        const canvas = document.getElementById('tetBlossomCanvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
+    /* Đẩy các khung nội dung lên trên lớp tuyết */
+    .top-header,
+    .data-card,
+    .tb-list-container,
+    .tb-detail-box,
+    .notice-shoutbox-card,
+    .instructor-card,
+    .nav-week-container,
+    .table-box,
+    .online-box,
+    .tkb-personal-toolbar,
+    .qa-item,
+    .exam-toolbar,
+    .exam-card-modern,
+    .meeting-card-modern,
+    .link-card-modern,
+    .th-link-card,
+    .course-hub-card,
+    .hub-semester-header,
+    .widget-wrapper,
+    #renLuyenSection .table-responsive {
+        position: relative;
+        z-index: 2;
+    }
+</style>
+<!-- HIỆU ỨNG BÔNG TUYẾT RƠI 1 CHIỀU (TO & RÕ TRÊN NỀN SÁNG, ẨN KHI MỞ IFRAME) -->
+<style>
+    #snowfallCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 1;
+    }
 
-        let width = window.innerWidth;
-        let height = window.innerHeight;
-        let particles = [];
-        let animId = null;
+    /* Đẩy các khung nội dung lên trên lớp tuyết */
+    .top-header,
+    .data-card,
+    .tb-list-container,
+    .tb-detail-box,
+    .notice-shoutbox-card,
+    .instructor-card,
+    .nav-week-container,
+    .table-box,
+    .online-box,
+    .tkb-personal-toolbar,
+    .qa-item,
+    .exam-toolbar,
+    .exam-card-modern,
+    .meeting-card-modern,
+    .link-card-modern,
+    .th-link-card,
+    .course-hub-card,
+    .hub-semester-header,
+    .widget-wrapper,
+    #renLuyenSection .table-responsive {
+        position: relative;
+        z-index: 2;
+    }
+</style>
 
-        function resize() {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
+<canvas id="snowfallCanvas"></canvas>
+<script>
+(function () {
+    const canvas = document.getElementById('snowfallCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const symbols = ['❄', '❅', '❆'];
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let flakes = [];
+    let animId = null;
+
+    function isIframeViewOpen() {
+        const docModal = document.getElementById('documentViewerModal');
+        const latexModal = document.getElementById('latexViewerModal');
+        const customHtml = document.getElementById('customHtmlSection');
+
+        return (
+            (docModal && docModal.classList.contains('show')) ||
+            (latexModal && latexModal.classList.contains('show')) ||
+            (customHtml && !customHtml.classList.contains('d-none'))
+        );
+    }
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+
+    function createFlake(initial = false) {
+        const size = width < 768
+            ? Math.random() * 16 + 22   // Mobile: 22px - 38px
+            : Math.random() * 24 + 28;  // PC: 28px - 52px
+
+        let x, y;
+        if (initial) {
+            x = Math.random() * width;
+            y = Math.random() * height;
+        } else if (Math.random() < 0.7) {
+            x = Math.random() * width;
+            y = -size;
+        } else {
+            x = -size;
+            y = Math.random() * height * 0.7;
         }
 
-        function createParticle(initial = false) {
-            const rand = Math.random();
-            // 45% hoa mai vàng, 40% hoa đào hồng, 15% kim tuyến vàng
-            const type = rand < 0.45 ? 'mai' : (rand < 0.85 ? 'dao' : 'sparkle');
-            const size = type === 'sparkle'
-                ? Math.random() * 3 + 2
-                : (width < 768 ? Math.random() * 5 + 6 : Math.random() * 7 + 8);
+        return {
+            x,
+            y,
+            size,
+            symbol: symbols[Math.floor(Math.random() * symbols.length)],
+            speedY: Math.random() * 1.4 + 0.9,
+            speedX: Math.random() * 1.3 + 0.8,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+            opacity: Math.random() * 0.15 + 0.85
+        };
+    }
 
-            return {
-                type,
-                x: initial ? Math.random() * width : (Math.random() < 0.75 ? Math.random() * width : -20),
-                y: initial ? Math.random() * height : -20,
-                size,
-                speedY: Math.random() * 1.2 + 0.7,
-                speedX: Math.random() * 0.9 + 0.3,
-                swayAmp: Math.random() * 0.6 + 0.2,
-                swayPhase: Math.random() * Math.PI * 2,
-                angle: Math.random() * Math.PI * 2,
-                spin: (Math.random() * 0.025 + 0.008) * (Math.random() < 0.5 ? 1 : -1),
-                opacity: Math.random() * 0.25 + 0.75
-            };
+    function initFlakes() {
+        const count = width < 768 ? 28 : 55;
+        flakes = [];
+        for (let i = 0; i < count; i++) {
+            flakes.push(createFlake(true));
+        }
+    }
+
+    function draw() {
+        if (isIframeViewOpen()) {
+            if (canvas.style.display !== 'none') {
+                ctx.clearRect(0, 0, width, height);
+                canvas.style.display = 'none';
+            }
+            animId = requestAnimationFrame(draw);
+            return;
+        } else if (canvas.style.display === 'none') {
+            canvas.style.display = 'block';
         }
 
-        function drawBlossom(p) {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            f.x += f.speedX;
+            f.y += f.speedY;
+            f.angle += f.spin;
+
+            if (f.y > height + f.size || f.x > width + f.size) {
+                flakes[i] = createFlake(false);
+                continue;
+            }
+
             ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.angle);
-            ctx.globalAlpha = p.opacity;
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.angle);
+            ctx.font = `700 ${f.size}px Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
 
-            if (p.type === 'sparkle') {
-                ctx.fillStyle = '#fef08a';
-                ctx.shadowColor = '#f59e0b';
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                ctx.arc(0, 0, p.size, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-                return;
-            }
+            // Bóng đổ + viền xanh băng rõ nét giúp bông tuyết nổi bật trên nền sáng
+            ctx.shadowColor = 'rgba(15, 76, 129, 0.45)';
+            ctx.shadowBlur = 6;
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${f.opacity})`;
+            ctx.strokeText(f.symbol, 0, 0);
 
-            const petalColor = p.type === 'mai' ? '#facc15' : '#fda4af';
-            const centerColor = p.type === 'mai' ? '#d97706' : '#e11d48';
-
-            // Vẽ 5 cánh hoa
-            ctx.fillStyle = petalColor;
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-            ctx.shadowBlur = 4;
-            for (let i = 0; i < 5; i++) {
-                ctx.rotate((Math.PI * 2) / 5);
-                ctx.beginPath();
-                ctx.ellipse(0, -p.size * 0.62, p.size * 0.38, p.size * 0.58, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Nhụy hoa
-            ctx.fillStyle = centerColor;
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size * 0.24, 0, Math.PI * 2);
-            ctx.fill();
-
+            // Lõi trắng pha xanh băng cực nhẹ
+            ctx.fillStyle = `rgba(240, 249, 255, ${f.opacity})`;
+            ctx.fillText(f.symbol, 0, 0);
             ctx.restore();
         }
 
-        function initParticles() {
-            const count = width < 768 ? 26 : 52;
-            particles = [];
-            for (let i = 0; i < count; i++) {
-                particles.push(createParticle(true));
-            }
-        }
+        animId = requestAnimationFrame(draw);
+    }
 
-        function animate() {
-            ctx.clearRect(0, 0, width, height);
+    resize();
+    initFlakes();
+    draw();
 
-            for (let i = 0; i < particles.length; i++) {
-                const p = particles[i];
-                p.swayPhase += 0.02;
-                p.x += p.speedX + Math.sin(p.swayPhase) * p.swayAmp;
-                p.y += p.speedY;
-                p.angle += p.spin;
-
-                if (p.y > height + 30 || p.x > width + 30) {
-                    particles[i] = createParticle(false);
-                    continue;
-                }
-                drawBlossom(p);
-            }
-
-            animId = requestAnimationFrame(animate);
-        }
-
+    window.addEventListener('resize', () => {
         resize();
-        initParticles();
-        animate();
+        initFlakes();
+    });
 
-        window.addEventListener('resize', () => {
-            resize();
-            initParticles();
-        });
-
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                if (animId) cancelAnimationFrame(animId);
-                animId = null;
-            } else if (!animId) {
-                animate();
-            }
-        });
-    })();
-    </script>
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (animId) cancelAnimationFrame(animId);
+            animId = null;
+        } else if (!animId) {
+            draw();
+        }
+    });
+})();
+</script>
 
 </body>
 </html>

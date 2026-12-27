@@ -1227,6 +1227,33 @@ body {
 
     <script src="TRANGWEB/config.js"></script>
     <script src="TRANGWEB/Xulyxacthuc.js"></script>
+<script>
+(function () {
+    const IDLE_TIMEOUT_MS = 10800000; // 3 tiếng
+    try {
+        const raw = localStorage.getItem('currentUser');
+        if (!raw) return;
+
+        const userData = JSON.parse(raw);
+        const lastActive = parseInt(localStorage.getItem('lastActiveTime') || '0', 10);
+        const isExpired = !lastActive || isNaN(lastActive) || (Date.now() - lastActive > IDLE_TIMEOUT_MS);
+
+        if (userData && userData.mssv && !isExpired) {
+            const preferredUrl = localStorage.getItem('preferredInterface') || "portal1.html";
+            window.location.replace(preferredUrl);
+        } else {
+            // Quá 3 tiếng hoặc dữ liệu cũ lỗi -> xóa sạch ngay tại login, không nhảy sang portal nữa
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('isAdmin');
+            localStorage.removeItem('lastActiveTime');
+        }
+    } catch (e) {
+        localStorage.removeItem('currentUser');
+        localStorage.removeItem('isAdmin');
+        localStorage.removeItem('lastActiveTime');
+    }
+})();
+</script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             let currentHour = new Date().getHours();
@@ -1238,29 +1265,16 @@ body {
             }
         });
 
-        $(document).ready(function() {
-            let currentUser = localStorage.getItem('currentUser');
-            if (currentUser) {
-                try {
-                    let userData = JSON.parse(currentUser);
-                    if (userData && userData.mssv) {
-                        let preferredUrl = localStorage.getItem('preferredInterface') || "portal1.html";
-                        window.location.replace(preferredUrl); 
-                        return;
-                    }
-                } catch (e) {
-                    localStorage.removeItem('currentUser');
-                }
-            }
-            renderSavedAccountsWithIcons();
+       $(document).ready(function() {
+    renderSavedAccountsWithIcons();
 
-            $('#txtUserMSSV, #txtUserPass').on('keypress', function(e) {
-                if (e.which === 13) {
-                    e.preventDefault();
-                    loginStudentPage();
-                }
-            });
-        });
+    $('#txtUserMSSV, #txtUserPass').on('keypress', function(e) {
+        if (e.which === 13) {
+            e.preventDefault();
+            loginStudentPage();
+        }
+    });
+});
 
         function renderSavedAccountsWithIcons() {
             let savedAccounts = JSON.parse(localStorage.getItem('savedAccounts')) || []; 
