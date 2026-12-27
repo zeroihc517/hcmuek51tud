@@ -5,14 +5,15 @@
 let codeEditor;
 
 $(document).ready(function() {
-    // Khởi tạo Ace Editor giao diện sáng (giống hình của bạn)
-    codeEditor = ace.edit("codeEditorContainer");
-    codeEditor.setTheme("ace/theme/textmate"); 
-    codeEditor.session.setMode("ace/mode/c_cpp");
-    codeEditor.setOptions({ 
-        fontSize: "15px",
-        showPrintMargin: false
-    });
+    if ($('#codeEditorContainer').length && typeof ace !== 'undefined') {
+        codeEditor = ace.edit("codeEditorContainer");
+        codeEditor.setTheme("ace/theme/textmate");
+        codeEditor.session.setMode("ace/mode/c_cpp");
+        codeEditor.setOptions({
+            fontSize: "15px",
+            showPrintMargin: false
+        });
+    }
 });
 
 // Hàm ẩn/hiện giữa 2 chế độ
@@ -80,7 +81,17 @@ if (currentUser && !currentUser.isGuest) {
         }
     }); 
 }
+window.isQAUnanswered = false;
 
+function updateSidebarThaoLuanBadge() {
+    if (window.isQAUnanswered) {
+        $('#shareCodeSidebarBadge').removeClass('d-none');
+        $('#qaInsideBadge').removeClass('d-none');
+    } else {
+        $('#shareCodeSidebarBadge').addClass('d-none');
+        $('#qaInsideBadge').addClass('d-none');
+    }
+}
 function openQASection() { 
     document.title = "Hỗ trợ & Giải đáp | APMA K51 HCMUE";
     resetNavActive(); 

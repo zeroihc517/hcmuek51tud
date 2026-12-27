@@ -23,7 +23,6 @@
         'modules/hocphan.js',       // Học phần, Course Hub, tiến độ, ghi chú, đăng bài SV, kéo thả
         'modules/code.js',          // Không gian Share Code, tìm Code sidebar, Run Code UpCoder
         'modules/nhom.js',          // Chia sẻ Nhóm học tập
-        'modules/kythi_cuochop.js', // Phòng thi thử & Cuộc họp trực tuyến
         'modules/admin.js',         // Quản lý Thành viên, Nhập vai, Lịch sử truy cập, MasterTKB
         'modules/tinnhan.js'        // Chuông thông báo cá nhân & Private Messages (nạp sau admin.js)
     ];

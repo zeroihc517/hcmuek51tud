@@ -94,7 +94,10 @@ if (currentUser && !currentUser.isGuest) {
     // Chỉ lấy thông báo của những bài ĐÃ CÓ BÌNH LUẬN (answer không rỗng)
     return authorCleanMssv === myCleanMssv && answer.trim() !== "" && (row[7] === 'UNREAD' || row[7] === 'READ');
 });
+    // Đổi dòng updatePersonalNotificationBell(); thành:
+if (typeof updatePersonalNotificationBell === 'function') {
     updatePersonalNotificationBell();
+}
 }
             window.isShareCodeNew = hasGlobalNew;
             updateSidebarThaoLuanBadge();
@@ -209,12 +212,7 @@ window.executeOpenShareCategory = function(categoryName, lang) {
     shareCodeEditor.resize(); 
     cancelEditShareCode(); 
     loadShareCodeData();
-    
-    let urlParams = new URLSearchParams(window.location.search);
-    let catParam = urlParams.get('category');
-    if (catParam === 'CauTrucDuLieu' || catParam === 'Cấu trúc dữ liệu') {
-        executeOpenShareCategory('Cấu trúc dữ liệu', 'cpp');
-    }
+  
 };
 
 function sendShareCode() {

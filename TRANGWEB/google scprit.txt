@@ -110,6 +110,9 @@ function doPost(e) {
     payload.base64Data, payload.mimeType, payload.fileName
   );
   break;
+  case "saveSingleNote":
+        result = saveSingleNote(payload.mssv, payload.hocPhan, payload.maBai, payload.content, payload.updatedAt);
+        break;
   case "submitStudentCoursePost":
   result = submitStudentCoursePost(payload);
   break;
@@ -901,7 +904,9 @@ function getHocPhanList() {
   var list = [];
   for(var i = 0; i < sheets.length; i++) {
     var name = sheets[i].getName();
-    if (name !== "Q&A" && name !== "WEB" && name !== "TKB" && name !== "Deadlines_Personal" && name !== "CauHinhHocKy" && name !== "Users") list.push(name);
+    if (name !== "Q&A" && name !== "WEB" && name !== "TKB" && name !== "Deadlines_Personal" && name !== "CauHinhHocKy" && name !== "Users" && name !== "LearningData" && name !== "LearningNotes") {
+      list.push(name);
+    }
   }
   return list;
 }
@@ -3076,42 +3081,144 @@ function forceCalendarAuth() {
 
 }
 // ==========================================
-// API QUẢN LÝ TIẾN ĐỘ & GHI CHÚ BÀI HỌC
+// API QUẢN LÝ TIẾN ĐỘ & GHI CHÚ BÀI HỌC (MỖI MÃ BÀI 1 Ô RIÊNG)
 // ==========================================
+function getLearningNotesSheet_() {
+  var sheet = ss.getSheetByName("LearningNotes");
+  if (!sheet) {
+    sheet = ss.insertSheet("LearningNotes");
+    sheet.appendRow(["MSSV", "HocPhan", "MaBai", "NoiDung", "CapNhat"]);
+    sheet.getRange("A1:E1").setFontWeight("bold").setBackground("#0f4c81").setFontColor("white");
+  }
+  return sheet;
+}
+
 function getLearningData(mssv) {
-  var sheet = ss.getSheetByName("LearningData");
-  if (!sheet || sheet.getLastRow() <= 1) return { progress: {}, notes: {} };
-  
-  var data = sheet.getDataRange().getValues();
+  var cleanMssv = String(mssv || "").trim();
   var mergedProgress = {};
   var mergedNotes = {};
-  
-  for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]).trim() === String(mssv).trim()) {
-      // Đọc cột C (ProgressJSON)
-      if (data[i][2]) {
-        try {
-          var pObj = JSON.parse(data[i][2]);
-          for (var pk in pObj) mergedProgress[pk] = pObj[pk];
-        } catch(e) {}
-      }
-      // Đọc cột D (NotesJSON)
-      if (data[i][3]) {
-        try {
-          var nObj = JSON.parse(data[i][3]);
-          for (var nk in nObj) mergedNotes[nk] = nObj[nk];
-        } catch(e) {}
+
+  // 1. Đọc Tiến độ (Cột C) và Ghi chú cũ nếu chưa migrate (Cột D) từ LearningData
+  var sheet = ss.getSheetByName("LearningData");
+  if (sheet && sheet.getLastRow() > 1) {
+    var data = sheet.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim() === cleanMssv) {
+        if (data[i][2]) {
+          try {
+            var pObj = JSON.parse(data[i][2]);
+            for (var pk in pObj) mergedProgress[pk] = pObj[pk];
+          } catch (e) {}
+        }
+        if (data[i][3]) {
+          try {
+            var nObj = JSON.parse(data[i][3]);
+            for (var nk in nObj) mergedNotes[nk] = nObj[nk];
+          } catch (e) {}
+        }
       }
     }
   }
+
+  // 2. Đọc Ghi chú từng Mã bài từ sheet LearningNotes (ưu tiên ghi đè dữ liệu cũ)
+  var noteSheet = ss.getSheetByName("LearningNotes");
+  if (noteSheet && noteSheet.getLastRow() > 1) {
+    var nData = noteSheet.getDataRange().getValues();
+    for (var j = 1; j < nData.length; j++) {
+      if (String(nData[j][0]).trim() === cleanMssv) {
+        var hp = String(nData[j][1] || "").trim();
+        var maBai = String(nData[j][2] || "").trim();
+        var content = String(nData[j][3] || "");
+        var updatedAt = String(nData[j][4] || "");
+        if (hp && maBai && content !== "") {
+          var fullKey = "note_" + cleanMssv + "_" + hp + "_" + maBai;
+          mergedNotes[fullKey] = { content: content, updatedAt: updatedAt };
+        }
+      }
+    }
+  }
+
   return { progress: mergedProgress, notes: mergedNotes };
 }
+
+// Lưu / Xóa 1 ghi chú của đúng 1 Mã bài (mỗi mã bài 1 ô riêng, tối đa 50.000 ký tự/bài)
+function saveSingleNote(mssv, hocPhan, maBai, content, updatedAt) {
+  if (!mssv || !hocPhan || !maBai) return "Lỗi: Thiếu thông tin MSSV, Học phần hoặc Mã bài!";
+  var cleanContent = String(content || "");
+  if (cleanContent.length > 49500) {
+    return "Lỗi: Ghi chú bài này vượt quá giới hạn 49.500 ký tự của 1 ô Google Sheet!";
+  }
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return "Lỗi: Hệ thống đang bận, vui lòng thử lại!";
+
+  try {
+    var cleanMssv = String(mssv).trim();
+    var cleanHp = String(hocPhan).trim();
+    var cleanMaBai = String(maBai).trim();
+    var sheet = getLearningNotesSheet_();
+    var data = sheet.getDataRange().getValues();
+    var targetRow = -1;
+
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim() === cleanMssv &&
+          String(data[i][1]).trim() === cleanHp &&
+          String(data[i][2]).trim() === cleanMaBai) {
+        targetRow = i + 1;
+        break;
+      }
+    }
+
+    var isEmpty = !cleanContent.trim() || cleanContent.trim() === "<p></p>";
+    if (isEmpty) {
+      if (targetRow !== -1) sheet.deleteRow(targetRow);
+      SpreadsheetApp.flush();
+      return "Đã xóa ghi chú bài " + cleanMaBai + "!";
+    }
+
+    var timeStr = updatedAt || Utilities.formatDate(new Date(), "GMT+7", "HH:mm dd/MM/yyyy");
+    if (targetRow !== -1) {
+      sheet.getRange(targetRow, 4, 1, 2).setValues([[cleanContent, timeStr]]);
+    } else {
+      sheet.appendRow([cleanMssv, cleanHp, cleanMaBai, cleanContent, timeStr]);
+    }
+
+    // Dọn cột D cũ của học phần này nếu còn lưu kiểu gộp để tránh lẫn dữ liệu
+    clearLegacyCourseNoteCell_(cleanMssv, cleanHp);
+
+    SpreadsheetApp.flush();
+    return "Đã lưu ghi chú bài " + cleanMaBai + " thành công!";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function clearLegacyCourseNoteCell_(cleanMssv, cleanHp) {
+  var lSheet = ss.getSheetByName("LearningData");
+  if (!lSheet || lSheet.getLastRow() <= 1) return;
+  var lData = lSheet.getDataRange().getValues();
+  for (var i = 1; i < lData.length; i++) {
+    if (String(lData[i][0]).trim() === cleanMssv && String(lData[i][1]).trim() === cleanHp) {
+      if (lData[i][3] && String(lData[i][3]).trim() !== "" && String(lData[i][3]).trim() !== "{}") {
+        lSheet.getRange(i + 1, 4).setValue("");
+      }
+      break;
+    }
+  }
+}
+
+// Giữ tương thích với các chỗ gọi syncLearningDataToServer (như Sidebar trong viewer.js):
+// Cột C lưu ProgressJSON, còn notesStr tự tách sang từng dòng/ô riêng trong LearningNotes
 function saveLearningData(mssv, hocPhan, progressStr, notesStr) {
   if (!mssv || !hocPhan) return "Lỗi: Thiếu MSSV hoặc Tên học phần!";
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return "Lỗi: Hệ thống đang bận, vui lòng thử lại!";
 
   try {
+    var cleanMssv = String(mssv).trim();
+    var cleanHp = String(hocPhan).trim();
+
+    // 1. Lưu Tiến độ vào LearningData (không nhồi NotesJSON vào cột D nữa)
     var sheet = ss.getSheetByName("LearningData");
     if (!sheet) {
       sheet = ss.insertSheet("LearningData");
@@ -3120,27 +3227,129 @@ function saveLearningData(mssv, hocPhan, progressStr, notesStr) {
     }
 
     var pStr = progressStr || "{}";
-    var nStr = notesStr || "{}";
     var data = sheet.getDataRange().getValues();
     var found = false;
-
     for (var i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(mssv).trim() &&
-          String(data[i][1]).trim() === String(hocPhan).trim()) {
-        sheet.getRange(i + 1, 3, 1, 2).setValues([[pStr, nStr]]);
+      if (String(data[i][0]).trim() === cleanMssv && String(data[i][1]).trim() === cleanHp) {
+        sheet.getRange(i + 1, 3, 1, 2).setValues([[pStr, ""]]);
         found = true;
         break;
       }
     }
-
     if (!found) {
-      sheet.appendRow([mssv, hocPhan, pStr, nStr]);
+      sheet.appendRow([cleanMssv, cleanHp, pStr, ""]);
     }
+
+    // 2. Tách từng ghi chú trong notesStr ra từng dòng/ô riêng ở LearningNotes
+    var noteObj = {};
+    try { noteObj = JSON.parse(notesStr || "{}"); } catch (e) { noteObj = {}; }
+
+    var prefix = "note_" + cleanMssv + "_" + cleanHp + "_";
+    var incomingMap = {};
+    for (var fullKey in noteObj) {
+      if (fullKey.indexOf(prefix) === 0) {
+        var mb = fullKey.substring(prefix.length).trim();
+        var item = noteObj[fullKey];
+        if (mb && item && item.content && String(item.content).trim() !== "" && String(item.content).trim() !== "<p></p>") {
+          incomingMap[mb] = {
+            content: String(item.content).substring(0, 49500),
+            updatedAt: item.updatedAt || Utilities.formatDate(new Date(), "GMT+7", "HH:mm dd/MM/yyyy")
+          };
+        }
+      }
+    }
+
+    var noteSheet = getLearningNotesSheet_();
+    var nData = noteSheet.getDataRange().getValues();
+    var existingRowMap = {};
+    var rowsToDelete = [];
+
+    for (var r = 1; r < nData.length; r++) {
+      if (String(nData[r][0]).trim() === cleanMssv && String(nData[r][1]).trim() === cleanHp) {
+        var curMb = String(nData[r][2]).trim();
+        if (incomingMap[curMb]) {
+          existingRowMap[curMb] = r + 1;
+        } else {
+          rowsToDelete.push(r + 1);
+        }
+      }
+    }
+
+    // Cập nhật ghi chú đã có
+    for (var mbKey in existingRowMap) {
+      var rowNum = existingRowMap[mbKey];
+      noteSheet.getRange(rowNum, 4, 1, 2).setValues([[incomingMap[mbKey].content, incomingMap[mbKey].updatedAt]]);
+      delete incomingMap[mbKey];
+    }
+
+    // Xóa các ghi chú đã bị người dùng xóa (duyệt ngược tránh lệch dòng)
+    rowsToDelete.sort(function(a, b) { return b - a; });
+    for (var d = 0; d < rowsToDelete.length; d++) {
+      noteSheet.deleteRow(rowsToDelete[d]);
+    }
+
+    // Thêm ghi chú mới
+    var newRows = [];
+    for (var newMb in incomingMap) {
+      newRows.push([cleanMssv, cleanHp, newMb, incomingMap[newMb].content, incomingMap[newMb].updatedAt]);
+    }
+    if (newRows.length > 0) {
+      noteSheet.getRange(noteSheet.getLastRow() + 1, 1, newRows.length, 5).setValues(newRows);
+    }
+
     SpreadsheetApp.flush();
-    return "Đã đồng bộ dữ liệu môn " + hocPhan + " lên hệ thống!";
+    return "Đã đồng bộ dữ liệu môn " + cleanHp + " lên hệ thống!";
   } finally {
     lock.releaseLock();
   }
+}
+
+// CHẠY 1 LẦN TRONG APPS SCRIPT để tách toàn bộ ghi chú cũ từ LearningData (Cột D) sang LearningNotes
+function migrateLearningNotesToPerLesson() {
+  var lSheet = ss.getSheetByName("LearningData");
+  if (!lSheet || lSheet.getLastRow() <= 1) return;
+
+  var noteSheet = getLearningNotesSheet_();
+  var lData = lSheet.getDataRange().getValues();
+  var existingNotes = noteSheet.getLastRow() > 1 ? noteSheet.getDataRange().getValues() : [];
+  var existedSet = {};
+
+  for (var e = 1; e < existingNotes.length; e++) {
+    var sig = String(existingNotes[e][0]).trim() + "||" + String(existingNotes[e][1]).trim() + "||" + String(existingNotes[e][2]).trim();
+    existedSet[sig] = true;
+  }
+
+  var rowsToAppend = [];
+  for (var i = 1; i < lData.length; i++) {
+    var mssv = String(lData[i][0] || "").trim();
+    var hp = String(lData[i][1] || "").trim();
+    var rawNotes = String(lData[i][3] || "").trim();
+    if (!mssv || !hp || !rawNotes || rawNotes === "{}") continue;
+
+    var parsed = {};
+    try { parsed = JSON.parse(rawNotes); } catch (err) { continue; }
+
+    var prefix = "note_" + mssv + "_" + hp + "_";
+    for (var nk in parsed) {
+      var maBai = (nk.indexOf(prefix) === 0) ? nk.substring(prefix.length).trim() : nk;
+      var item = parsed[nk];
+      if (!maBai || !item || !item.content) continue;
+
+      var sigKey = mssv + "||" + hp + "||" + maBai;
+      if (!existedSet[sigKey]) {
+        rowsToAppend.push([mssv, hp, maBai, String(item.content), String(item.updatedAt || "")]);
+        existedSet[sigKey] = true;
+      }
+    }
+    // Xóa sạch cột D cũ sau khi đã gom vào mảng di chuyển
+    lSheet.getRange(i + 1, 4).setValue("");
+  }
+
+  if (rowsToAppend.length > 0) {
+    noteSheet.getRange(noteSheet.getLastRow() + 1, 1, rowsToAppend.length, 5).setValues(rowsToAppend);
+  }
+  SpreadsheetApp.flush();
+  Logger.log("Đã tách thành công " + rowsToAppend.length + " ghi chú sang sheet LearningNotes!");
 }
 
 function updateSingleProgress(mssv, hocPhan, progKey, progVal, protectGreen) {

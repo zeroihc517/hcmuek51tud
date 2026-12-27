@@ -73,8 +73,6 @@ function resetNavActive() {
     $('#btnNavTKB').removeClass('active');
     $('#btnNavShareCode').removeClass('active');
     $('#btnNavGPA').removeClass('active');
-    $('#btnNavDatLich').removeClass('active');
-	$('#btnNavKyThi').removeClass('active');
     $('#tongHopSection').addClass('d-none'); 
 	$('#courseSection').addClass('d-none');
     $('#courseSection').addClass('d-none');
@@ -85,7 +83,6 @@ function resetNavActive() {
 $('#personalFolderSection').addClass('d-none');
     $('#gpaSection').addClass('d-none');
     $('#profileSection').addClass('d-none'); // <--- Ẩn trang hồ sơ
-	$('#datLichSection').addClass('d-none');
 $('#customHtmlSection').addClass('d-none');
 }
 
@@ -437,9 +434,7 @@ function initGlobalApp() {
         } else {
             checkNewQA(); 
         }
-        
-        // Cập nhật huy hiệu cho ShareCode cực mượt
-        checkNewDatLichGlobal();
+
     }, 2000);
 
     // 2. ĐỒNG BỘ TRẠNG THÁI DEADLINE TỪ SERVER VỀ MÁY KHI KHỞI ĐỘNG
@@ -486,7 +481,6 @@ $.ajax({
     }
 });
     checkNewQA(); 
-	checkNewDatLichGlobal();
     fetchAndRenderCategories();
     renderUserInfo();
 fetchLearningDataFromServer(); // Đồng bộ tiến độ bài học về máy

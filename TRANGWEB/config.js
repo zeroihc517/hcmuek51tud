@@ -2,7 +2,7 @@
 // TRANGWEB/config.js — CẤU HÌNH HỆ THỐNG, BIẾN TOÀN CỤC & TIỆN ÍCH CHUNG
 // =========================================================================
 
- const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyEZvjVHG3tfcVctKHPILavsN7EiVz4TT43Dy51lYwYXLnhPAoJk4oJrA82T3ecGnOD/exec';
+ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzucs9rFVlkY58wsYPRs5Gs_ODegHE1f5Trp85bt0NiKSgsJYVTXeEio70nCOZD7Y8r/exec';
 
      let isAdmin = false;
 
