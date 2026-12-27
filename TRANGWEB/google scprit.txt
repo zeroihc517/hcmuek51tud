@@ -24,7 +24,6 @@ function doGet(e) {
       case "getWebLinks": result = getWebLinks(e.parameter.mssv); break;
       case "getQAData": result = getQAData(); break;
       case "getTKB": result = getTKBData(); break;
-      case "getDatLichHenData": result = getDatLichHenData(); break;
       case "getTKBUser": result = getTKBUser(e.parameter.mssv); break; 
       case "getExerciseQuestions": result = getExerciseQuestions(e.parameter.course); break;
       case "getDeadlinesUser": result = getDeadlinesUser(e.parameter.mssv); break; 
@@ -147,9 +146,6 @@ case "markPrivateMessageRead": result = markPrivateMessageRead(payload.rowIndex,
   case "addGroupStudy": result = addGroupStudy(payload); break;
 case "toggleGroupStudyReg": result = toggleGroupStudyReg(payload); break;
 case "deleteGroupStudy": result = deleteGroupStudy(payload); break;
-       case "addDatLichHen": result = addDatLichHen(payload.mssv, payload.authorName, payload.title, payload.url, payload.noiDung); break;
-case "editDatLichHen": result = editDatLichHen(payload.rowIndex, payload.mssv, payload.title, payload.url, payload.noiDung); break;
-case "deleteDatLichHen": result = deleteDatLichHen(payload.rowIndex, payload.mssv); break;
       // ===== SỬA API TKB (THÊM HỖ TRỢ SCOPE: SINGLE/FUTURE/ALL) =====
       case "updateShareCodeSubmission": 
   result = updateShareCodeSubmission(payload.rowIndex, payload.mssv, payload.codeData); 
@@ -2723,83 +2719,7 @@ function addExerciseQuestion(p) {
   sheet.appendRow([p.course, p.maBai, p.title, p.content]);
   return "Đã thêm câu hỏi thành công!";
 }
-// ==========================================
-// API QUẢN LÝ ĐẶT LỊCH HẸN (Dữ liệu lưu vào Sheet "DatLichHen")
-// ==========================================
-function getDatLichHenData() {
-  var sheet = ss.getSheetByName("DatLichHen");
-  if (!sheet || sheet.getLastRow() <= 1) return [];
-  
-  // Nới rộng vùng lấy dữ liệu lên 6 cột để lấy được Nội dung ở cột F
-  var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
-  var result = [];
-  
-  for (var i = 0; i < data.length; i++) {
-    result.push({
-      rowIndex: i + 2,
-      mssv: data[i][0],
-      authorName: data[i][1],
-      title: data[i][2],
-      url: data[i][3],
-      updateTime: data[i][4] || "",
-      noiDung: data[i][5] || "Đặt lịch hẹn" // Hứng dữ liệu ở cột F
-    });
-  }
-  return result.reverse(); 
-}
 
-function addDatLichHen(mssv, authorName, title, url, noiDung) {
-  var sheet = ss.getSheetByName("DatLichHen");
-  if (!sheet) {
-    sheet = ss.insertSheet("DatLichHen");
-    // Thêm cột Nội dung
-    sheet.appendRow(["MSSV", "Tác giả", "Tên bài đăng", "URL Link", "Ngày cập nhật", "Nội dung"]);
-    sheet.getRange("A1:F1").setFontWeight("bold").setBackground("#0f4c81").setFontColor("white");
-  }
-  
-  var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm");
-  
-  // Nạp 6 biến xuống dưới sheet (Cột F)
-  sheet.appendRow([mssv, authorName, title, url, timestamp, noiDung]);
-  return "Đã tạo bài đăng lịch hẹn thành công!";
-}
-
-function editDatLichHen(rowIndex, mssv, title, url, noiDung) {
-  var sheet = ss.getSheetByName("DatLichHen");
-  if (!sheet) return "Lỗi: Không tìm thấy dữ liệu.";
-  
-  var row = Number(rowIndex);
-  var savedMssv = sheet.getRange(row, 1).getValue();
-  
-  if (String(savedMssv).trim() !== String(mssv).trim() && String(mssv).trim() !== "51.01.108.008") {
-    return "Lỗi: Bạn không có quyền chỉnh sửa bài đăng này.";
-  }
-  
-  var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm");
-  
-  // Ghi đè bắt đầu từ cột C(3) đi 4 cột: Tên bài, URL, Ngày cập nhật, Nội dung (Cột C, D, E, F)
-  sheet.getRange(row, 3, 1, 4).setValues([[title, url, timestamp, noiDung]]);
-  return "Đã cập nhật bài đăng lịch hẹn thành công!";
-}
-
-function deleteDatLichHen(rowIndex, mssv) {
-  var sheet = ss.getSheetByName("DatLichHen");
-  if (!sheet) return "Lỗi: Không tìm thấy dữ liệu.";
-  
-  var row = Number(rowIndex);
-  var savedMssv = sheet.getRange(row, 1).getValue();
-  
-  if (String(savedMssv).trim() !== String(mssv).trim() && String(mssv).trim() !== "51.01.108.008") {
-    return "Lỗi: Bạn không có quyền xóa bài đăng này.";
-  }
-  
-  sheet.deleteRow(row);
-  return "Đã xóa bài đăng lịch hẹn thành công!";
-}
-
-// ==========================================
-// API QUẢN LÝ NHÓM HỌC TẬP (ZALO/MESSENGER...)
-// ==========================================
 // ==========================================
 // API QUẢN LÝ NHÓM HỌC TẬP (ZALO/MESSENGER...)
 // ==========================================

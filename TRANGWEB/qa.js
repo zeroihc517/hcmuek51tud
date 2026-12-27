@@ -45,85 +45,246 @@ function formatCodeBlocks(text) {
     });
 }
 
-// 1. Kiểm tra Q&A có câu hỏi mới chưa trả lời
-function checkNewQA() { 
-    $.ajax({ 
-        url: SCRIPT_URL + "?action=getQAData", 
-        method: "GET", 
-        dataType: "json", 
-        success: function(data) { 
-            if (!data || data.length === 0) {
-                window.isQAUnanswered = false;
-            } else {
-                // Kiểm tra xem có câu hỏi nào mà ô trả lời (row[3]) còn trống không
-                // Thay thế đoạn window.isQAUnanswered cũ bằng khối này:
-window.isQAUnanswered = data.some(row => { return (row[3] ? String(row[3]).trim() : '') === ''; });
+const QA_ADMIN_NOTICE_TAG = '[ADMIN_NOTICE]';
+const QA_ADMIN_NOTICE_DAYS_MS = 5 * 24 * 60 * 60 * 1000; // 5 ngày liên tiếp
 
-if (currentUser && !currentUser.isGuest) {
-    let myCleanMssv = currentUser.mssv.replace(/\./g, "").toLowerCase();
-    window.localReadQA = window.localReadQA || new Set(); // Bộ đệm nhớ tin đã bấm
-    
-   window.personalUnreadQA = data.filter(row => {
-    let authorCleanMssv = String(row[1] || '').trim().replace(/[-|.]/g, '').toLowerCase();
-    let answer = row[3] || '';
-    
-    // NẾU BỘ NHỚ TẠM CỦA MÁY NHẬN DIỆN LÀ ĐÃ CLICK -> ÉP NGAY SANG 'READ'
-    if (window.localReadQA.has(row[6])) row[7] = 'READ';
-    
-    // Đảm bảo bài đã có trả lời mới hiển thị lên chuông thông báo cá nhân
-    return authorCleanMssv === myCleanMssv && answer.trim() !== "" && (row[7] === 'UNREAD' || row[7] === 'READ');
-});
-    updatePersonalNotificationBell();
-}
-            }
-            // Cập nhật hiển thị ra Sidebar
-            updateSidebarThaoLuanBadge();
-        }
-    }); 
-}
 window.isQAUnanswered = false;
+window.qaUnansweredCount = 0;
+window.qaAdminNoticeCount = 0;
+window.noticeQAAlertCount = 0;
+window.qaReturnTarget = 'tienich';
+
+function parseQATimestampMs(timeStr) {
+    let str = String(timeStr || '').trim();
+    if (!str) return null;
+
+    // Dạng dd/MM/yyyy HH:mm:ss hoặc dd/MM/yyyy HH:mm
+    let m1 = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m1) {
+        return new Date(
+            parseInt(m1[3], 10),
+            parseInt(m1[2], 10) - 1,
+            parseInt(m1[1], 10),
+            m1[4] ? parseInt(m1[4], 10) : 0,
+            m1[5] ? parseInt(m1[5], 10) : 0,
+            m1[6] ? parseInt(m1[6], 10) : 0
+        ).getTime();
+    }
+
+    // Dạng HH:mm dd/MM/yyyy
+    let m2 = str.match(/(\d{1,2}):(\d{2})\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m2) {
+        return new Date(
+            parseInt(m2[5], 10),
+            parseInt(m2[4], 10) - 1,
+            parseInt(m2[3], 10),
+            parseInt(m2[1], 10),
+            parseInt(m2[2], 10),
+            0
+        ).getTime();
+    }
+
+    let d = new Date(str);
+    return isNaN(d.getTime()) ? null : d.getTime();
+}
+
+function isQaAdminNoticeRow(rawQuestion) {
+    return String(rawQuestion || '').includes(QA_ADMIN_NOTICE_TAG);
+}
+
+function getAdminNoticeRemainingInfo(timeStr) {
+    let ts = parseQATimestampMs(timeStr);
+    if (!ts) return { isActive: false, daysLeft: 0 };
+    let diff = (ts + QA_ADMIN_NOTICE_DAYS_MS) - Date.now();
+    if (diff <= 0) return { isActive: false, daysLeft: 0 };
+    let daysLeft = Math.ceil(diff / (24 * 60 * 60 * 1000));
+    return { isActive: true, daysLeft: daysLeft };
+}
+
+function isCurrentUserSystemAdmin() {
+    let activeUser = (typeof currentUser !== 'undefined' && currentUser)
+        ? currentUser
+        : (JSON.parse(localStorage.getItem('currentUser') || 'null'));
+    let isSysMssv = activeUser && (activeUser.mssv === "51.01.108.008" || activeUser.mssv === "5101108008");
+    return (typeof isAdmin !== 'undefined' && isAdmin) || !!isSysMssv;
+}
+
+window.updateNoticeQuickQABadge = function() {
+    let adminNoticeCount = window.qaAdminNoticeCount || 0;
+    let unansweredCount = window.qaUnansweredCount || 0;
+    let isSysAdmin = isCurrentUserSystemAdmin();
+
+    // Với mọi người: tô đỏ khi có Thông báo Admin trong 5 ngày; riêng Admin cộng thêm câu hỏi chờ trả lời
+    let alertCount = adminNoticeCount + (isSysAdmin ? unansweredCount : 0);
+    window.noticeQAAlertCount = alertCount;
+
+    let btn = $('#btnQuickQA');
+    let icon = $('#noticeQABtnIcon');
+    let badge = $('#noticeQAAlertBadge');
+    let sub = $('#noticeQASubStatus');
+
+    if (btn.length) {
+        if (alertCount > 0) {
+            btn.addClass('has-alert');
+            icon.addClass('fa-shake');
+            badge.text(alertCount > 99 ? '99+' : alertCount).removeClass('d-none');
+
+            let parts = [];
+            if (adminNoticeCount > 0) parts.push(`${adminNoticeCount} thông báo Admin`);
+            if (isSysAdmin && unansweredCount > 0) parts.push(`${unansweredCount} câu chờ đáp`);
+            sub.text(`Có ${parts.join(' • ')}`);
+        } else {
+            btn.removeClass('has-alert');
+            icon.removeClass('fa-shake');
+            badge.text('0').addClass('d-none');
+            sub.text('Hỏi đáp & Thông báo từ Admin');
+        }
+    }
+
+    if (typeof window.updateNavThongBaoBadge === 'function') {
+        window.updateNavThongBaoBadge();
+    }
+};
 
 function updateSidebarThaoLuanBadge() {
-    if (window.isQAUnanswered) {
+    let hasAlert = window.isQAUnanswered || (window.qaAdminNoticeCount > 0);
+    if (hasAlert) {
         $('#shareCodeSidebarBadge').removeClass('d-none');
         $('#qaInsideBadge').removeClass('d-none');
     } else {
         $('#shareCodeSidebarBadge').addClass('d-none');
         $('#qaInsideBadge').addClass('d-none');
     }
-}
-function openQASection() { 
-    document.title = "Hỗ trợ & Giải đáp | APMA K51 HCMUE";
-    resetNavActive(); 
-    $('#btnNavShareCode').addClass('active'); 
-    $('#qaSection').removeClass('d-none'); 
-    if (typeof window.setDetailedView === 'function') window.setDetailedView("Tiện ích - Giải đáp thắc mắc");
-    updateSystemUrl('view', 'qa'); // Đổi URL thành ?view=qa
-    if(window.innerWidth < 992) { sidebar.classList.remove('show'); overlay.classList.remove('show'); }
-    if (currentUser) { $('#txtMSSV').val(currentUser.mssv).prop('readonly', true).css({ 'background-color': '#e9ecef', 'cursor': 'not-allowed' }); } 
-    else { $('#txtMSSV').val('').prop('readonly', false).css({ 'background-color': '#ffffff', 'cursor': 'text' }); }
-    loadQAData(); 
+    updateNoticeQuickQABadge();
 }
 
-      function sendQuestion() {
-    let mssvValue = currentUser ? currentUser.mssv : $('#txtMSSV').val().trim(); 
-    
-    // 1. XỬ LÝ LẤY CHỦ ĐỀ VÀ KIỂM TRA
-   let topicVal = $('#qaTopicHocPhan').val() || $('#qaTopicHoTro').val();
+// 1. Kiểm tra Q&A có câu hỏi mới chưa trả lời & Thông báo Admin còn trong 5 ngày
+function checkNewQA() {
+    $.ajax({
+        url: SCRIPT_URL + "?action=getQAData",
+        method: "GET",
+        dataType: "json",
+        success: function(data) {
+            if (!data || data.length === 0) {
+                window.isQAUnanswered = false;
+                window.qaUnansweredCount = 0;
+                window.qaAdminNoticeCount = 0;
+            } else {
+                let unansweredCnt = 0;
+                let activeAdminNoticeCnt = 0;
+
+                data.forEach(row => {
+                    let rawQ = String(row[2] || '');
+                    let ans = String(row[3] || '').trim();
+                    if (isQaAdminNoticeRow(rawQ)) {
+                        if (getAdminNoticeRemainingInfo(row[0]).isActive) {
+                            activeAdminNoticeCnt++;
+                        }
+                    } else if (ans === '') {
+                        unansweredCnt++;
+                    }
+                });
+
+                window.qaUnansweredCount = unansweredCnt;
+                window.isQAUnanswered = unansweredCnt > 0;
+                window.qaAdminNoticeCount = activeAdminNoticeCnt;
+
+                if (currentUser && !currentUser.isGuest) {
+                    let myCleanMssv = currentUser.mssv.replace(/\./g, "").toLowerCase();
+                    window.localReadQA = window.localReadQA || new Set();
+
+                    window.personalUnreadQA = data.filter(row => {
+                        let authorCleanMssv = String(row[1] || '').trim().replace(/[-|.]/g, '').toLowerCase();
+                        let answer = row[3] || '';
+                        if (window.localReadQA.has(row[6])) row[7] = 'READ';
+                        return authorCleanMssv === myCleanMssv && answer.trim() !== "" && (row[7] === 'UNREAD' || row[7] === 'READ');
+                    });
+                    if (typeof updatePersonalNotificationBell === 'function') {
+                        updatePersonalNotificationBell();
+                    }
+                }
+            }
+            updateSidebarThaoLuanBadge();
+        }
+    });
+}
+
+window.toggleQaAdminNoticeMode = function() {
+    let isNotice = $('#cbQaAdminNoticeMode').is(':checked');
+    if (isNotice) {
+        $('#qaComposerCard').css('border-top-color', '#e11d48');
+        $('#qaComposerHeading').html('<i class="fa-solid fa-bullhorn text-danger me-2"></i>Đăng Thông báo nhanh từ Admin (Tô đỏ 5 ngày)');
+        $('#txtQuestion').attr('placeholder', 'Nhập nội dung thông báo từ Ban Quản Trị gửi tới sinh viên... (Tự động tô đỏ nổi bật trong 5 ngày, không hiển thị "Đang chờ giải đáp")');
+        $('#btnSubmitQ').html('<i class="fa-solid fa-bullhorn me-2"></i> Đăng thông báo Admin').css('background', '#e11d48');
+    } else {
+        $('#qaComposerCard').css('border-top-color', 'var(--primary-color)');
+        $('#qaComposerHeading').text('Đặt câu hỏi cho Admin');
+        $('#txtQuestion').attr('placeholder', 'Nhập câu hỏi hoặc vướng mắc của bạn tại đây... Bạn có thể nhập công thức Toán học bằng cách gõ LaTeX, ví dụ: $\\int_{0}^{y} f(x) dx$');
+        $('#btnSubmitQ').html('<i class="fa-solid fa-paper-plane me-2"></i> Gửi câu hỏi').css('background', 'var(--primary-color)');
+    }
+};
+
+window.backFromQASection = function() {
+    if (window.qaReturnTarget === 'thongbao') {
+        loadDataByHocPhan('Thông báo', document.getElementById('btnNavThongBao'));
+    } else {
+        openShareCodeSection();
+    }
+};
+
+function openQASection(fromSource) {
+    window.qaReturnTarget = (fromSource === 'thongbao') ? 'thongbao' : 'tienich';
+    document.title = "Hỗ trợ & Giải đáp | APMA K51 HCMUE";
+    resetNavActive();
+    if (window.qaReturnTarget === 'thongbao') {
+        $('#btnNavThongBao').addClass('active');
+    } else {
+        $('#btnNavShareCode').addClass('active');
+    }
+    $('#qaSection').removeClass('d-none');
+    if (typeof window.setDetailedView === 'function') window.setDetailedView("Giải đáp thắc mắc");
+    updateSystemUrl('view', 'qa');
+    if (window.innerWidth < 992) { sidebar.classList.remove('show'); overlay.classList.remove('show'); }
+
+    if (currentUser) {
+        $('#txtMSSV').val(currentUser.mssv).prop('readonly', true).css({ 'background-color': '#e9ecef', 'cursor': 'not-allowed' });
+    } else {
+        $('#txtMSSV').val('').prop('readonly', false).css({ 'background-color': '#ffffff', 'cursor': 'text' });
+    }
+
+    // Hiện công tắc Đăng Thông báo Admin nếu là tài khoản Admin
+    if (isCurrentUserSystemAdmin()) {
+        $('#qaAdminNoticeModeBox').removeClass('d-none');
+    } else {
+        $('#qaAdminNoticeModeBox').addClass('d-none');
+        $('#cbQaAdminNoticeMode').prop('checked', false);
+    }
+    toggleQaAdminNoticeMode();
+    loadQAData();
+}
+
+function sendQuestion() {
+    let mssvValue = currentUser ? currentUser.mssv : $('#txtMSSV').val().trim();
+    let isAdminNoticeMode = isCurrentUserSystemAdmin() && $('#cbQaAdminNoticeMode').is(':checked');
+
+    // 1. XỬ LÝ LẤY CHỦ ĐỀ
+    let topicVal = $('#qaTopicHocPhan').val() || $('#qaTopicHoTro').val();
     let topicOther = $('#qaTopicOther').val().trim();
     let finalTopic = "";
-    
-    if (!topicVal) { 
-        alert("Vui lòng chọn chủ đề cho câu hỏi của bạn!"); 
-        $('#qaTopic').focus(); 
-        return; 
-    }
-    
-    if (topicVal === 'Khác') {
-        if (!topicOther) { 
-            alert("Bạn đã chọn 'Khác', vui lòng ghi rõ chủ đề của bạn!"); 
-            $('#qaTopicOther').focus(); 
-            return; 
+
+    if (!topicVal) {
+        if (isAdminNoticeMode) {
+            finalTopic = "Thông báo từ Admin";
+        } else {
+            alert("Vui lòng chọn chủ đề cho câu hỏi của bạn!");
+            $('#qaTopicHoTro').focus();
+            return;
+        }
+    } else if (topicVal === 'Khác') {
+        if (!topicOther) {
+            alert("Bạn đã chọn 'Khác', vui lòng ghi rõ chủ đề của bạn!");
+            $('#qaTopicOther').focus();
+            return;
         }
         finalTopic = topicOther;
     } else {
@@ -137,39 +298,43 @@ function openQASection() {
         let rawCode = codeEditor.getValue().trim();
         let lang = $('#codeLanguage').val() === 'c_cpp' ? 'cpp' : 'python';
         if (rawCode !== "") {
-            qText = "```" + lang + "\n" + rawCode + "\n```"; 
+            qText = "```" + lang + "\n" + rawCode + "\n```";
         }
     } else {
         qText = $('#txtQuestion').val().trim();
     }
 
-    if (!mssvValue) { alert("Vui lòng nhập mã số sinh viên hoặc email liên hệ!"); $('#txtMSSV').focus(); return; } 
-    if (!qText) { alert("Vui lòng nhập nội dung câu hỏi!"); return; }
-    
-    // 3. ĐÓNG GÓI CHỦ ĐỀ VÀO TRONG CÂU HỎI (Áp dụng màu sắc chuẩn của web)
-    let finalPayload = `<span class="badge mb-2 shadow-sm" style="background-color: #f1f5f9; color: #475569; font-size: 12.5px; border: 1px solid #e2e8f0;"><i class="fa-solid fa-tag me-1" style="color: #0f4c81;"></i> ${finalTopic}</span>\n\n${qText}`;
-    
-    let btn = $('#btnSubmitQ'); 
+    if (!mssvValue) { alert("Vui lòng nhập mã số sinh viên hoặc email liên hệ!"); $('#txtMSSV').focus(); return; }
+    if (!qText) { alert(isAdminNoticeMode ? "Vui lòng nhập nội dung thông báo!" : "Vui lòng nhập nội dung câu hỏi!"); return; }
+
+    // 3. ĐÓNG GÓI PAYLOAD
+    let finalPayload = isAdminNoticeMode
+        ? `${QA_ADMIN_NOTICE_TAG}<span class="badge mb-2 shadow-sm bg-danger text-white" style="font-size: 12.5px;"><i class="fa-solid fa-bullhorn me-1"></i> ${finalTopic}</span>\n\n${qText}`
+        : `<span class="badge mb-2 shadow-sm" style="background-color: #f1f5f9; color: #475569; font-size: 12.5px; border: 1px solid #e2e8f0;"><i class="fa-solid fa-tag me-1" style="color: #0f4c81;"></i> ${finalTopic}</span>\n\n${qText}`;
+
+    let btn = $('#btnSubmitQ');
     btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Đang gửi...').prop('disabled', true);
-    
-    postToGAS({ action: "submitQuestion", mssv: mssvValue, question: finalPayload }, function(response) { 
-        alert(response); 
-        
-        // Reset sạch sẽ form sau khi gửi thành công
-        $('#txtQuestion').val(''); 
-      $('#qaTopicHocPhan').val(''); 
-$('#qaTopicHoTro').val('');
-        if (typeof codeEditor !== 'undefined') codeEditor.setValue(''); 
-        
-        btn.html('<i class="fa-solid fa-paper-plane me-2"></i> Gửi câu hỏi').prop('disabled', false); 
-        loadQAData(); 
-        checkNewQA(); 
-    }, function() { 
-        alert("Lỗi kết nối máy chủ!"); 
-        btn.html('<i class="fa-solid fa-paper-plane me-2"></i> Gửi câu hỏi').prop('disabled', false); 
+
+    postToGAS({ action: "submitQuestion", mssv: mssvValue, question: finalPayload }, function(response) {
+        alert(isAdminNoticeMode ? "Đã đăng Thông báo Admin thành công (sẽ tô đỏ nổi bật trong 5 ngày)!" : response);
+
+        $('#txtQuestion').val('');
+        $('#qaTopicHocPhan').val('');
+        $('#qaTopicHoTro').val('');
+        $('#qaTopicOther').addClass('d-none').val('');
+        $('#qaSelectedCourseText').html('<i class="fa-solid fa-book-open text-primary me-2"></i>-- 📚 Chọn học phần chuyên môn --');
+        if (typeof codeEditor !== 'undefined' && codeEditor) codeEditor.setValue('');
+
+        btn.prop('disabled', false);
+        toggleQaAdminNoticeMode();
+        loadQAData();
+        checkNewQA();
+    }, function() {
+        alert("Lỗi kết nối máy chủ!");
+        btn.prop('disabled', false);
+        toggleQaAdminNoticeMode();
     });
 }
-
 // Hàm hỗ trợ format chữ và xuống dòng an toàn (bảo vệ khối Code)
 window.safeFormatTextQA = function(rawText) {
     if (!rawText) return "";
@@ -395,41 +560,76 @@ function cleanExternalHTML(html) {
                     }
 
                     let rawQuestion = row[2] || '';
+                    let isAdminNotice = isQaAdminNoticeRow(rawQuestion);
+                    if (isAdminNotice) {
+                        rawQuestion = rawQuestion.replace(QA_ADMIN_NOTICE_TAG, '').trim();
+                    }
+
+                    let adminNoticeInfo = isAdminNotice ? getAdminNoticeRemainingInfo(time) : { isActive: false, daysLeft: 0 };
+                    let isRed5Days = isAdminNotice && adminNoticeInfo.isActive;
+
                     let topicBadgeHtml = '';
                     let badgeRegex = /(<span class="badge[^>]*>.*?<\/span>)\s*/;
                     let match = rawQuestion.match(badgeRegex);
                     if (match) {
-                        topicBadgeHtml = match[1].replace('mb-2', 'ms-2'); 
-                        rawQuestion = rawQuestion.replace(badgeRegex, ''); 
+                        topicBadgeHtml = match[1].replace('mb-2', 'ms-2');
+                        rawQuestion = rawQuestion.replace(badgeRegex, '');
                     }
-                    
-                    let question = window.safeFormatTextQA(rawQuestion);
-                    let answer = row[3] || ''; 
-                    let upvotes = parseInt(row[4]) || 0; 
-                    let downvotes = parseInt(row[5]) || 0; 
-                    let rowIndex = row[6];       
-                    
-                    let isNew = answer.trim() === ""; 
-                    if (isNew) hasUnanswered = true; 
-                    let itemClass = isNew ? 'qa-item unanswered-item' : 'qa-item';
 
-                    // Cấu trúc DOM có Avatar
+                    let question = window.safeFormatTextQA(rawQuestion);
+                    let answer = row[3] || '';
+                    let upvotes = parseInt(row[4]) || 0;
+                    let downvotes = parseInt(row[5]) || 0;
+                    let rowIndex = row[6];
+
+                    let isNew = !isAdminNotice && (answer.trim() === "");
+                    if (isNew) hasUnanswered = true;
+
+                    // Chọn style thẻ: Thông báo Admin tô đỏ suốt 5 ngày (kể cả khi đã có bình luận!)
+                    let itemClass = 'qa-item';
+                    if (isRed5Days) {
+                        itemClass = 'qa-item qa-admin-notice-active';
+                    } else if (isAdminNotice) {
+                        itemClass = 'qa-item qa-admin-notice-past';
+                    } else if (isNew) {
+                        itemClass = 'qa-item unanswered-item';
+                    }
+
+                    // Header người đăng riêng cho Thông báo Admin
+                    let headerAvatarHtml = avatarHtml;
+                    let headerAuthorHtml = `<div class="fw-bold" style="color: #0f4c81; font-size: 15.5px;">SV: ${displayMssv}</div>`;
+
+                    if (isAdminNotice) {
+                        headerAvatarHtml = `<div class="rounded-circle d-flex align-items-center justify-content-center me-3 shadow-sm flex-shrink-0 text-white" style="width: 42px; height: 42px; font-size: 17px; background: ${isRed5Days ? 'linear-gradient(135deg, #e11d48, #be123c)' : '#0f4c81'};"><i class="fa-solid fa-bullhorn ${isRed5Days ? 'fa-shake' : ''}"></i></div>`;
+                        let hotTag = isRed5Days
+                            ? `<span class="badge bg-danger ms-2 shadow-sm" style="font-size: 11px;">THÔNG BÁO MỚI • Còn ${adminNoticeInfo.daysLeft} ngày</span>`
+                            : `<span class="badge bg-secondary ms-2" style="font-size: 11px;">THÔNG BÁO ADMIN</span>`;
+                        headerAuthorHtml = `<div class="fw-bold ${isRed5Days ? 'text-danger' : 'text-primary'}" style="font-size: 15.5px;"><i class="fa-solid fa-user-shield me-1"></i>Ban Quản Trị (Admin) ${hotTag}</div>`;
+                    }
+
                     html += `<div class="${itemClass}">
                         <div class="d-flex justify-content-between align-items-start">
                             <div class="d-flex align-items-center mb-3">
-                                ${avatarHtml}
+                                ${headerAvatarHtml}
                                 <div>
-                                    <div class="fw-bold" style="color: #0f4c81; font-size: 15.5px;">SV: ${displayMssv}</div>
+                                    ${headerAuthorHtml}
                                     <div class="qa-time mt-1 m-0"><i class="fa-regular fa-clock"></i> ${time} ${topicBadgeHtml}</div>
                                 </div>
                             </div>`;
-                        
-                    if (isAdmin) { 
-                        html += `<button class="btn btn-sm btn-outline-danger fw-bold" onclick="deleteQA(${rowIndex})" id="btnDelQA-${rowIndex}"><i class="fa-solid fa-trash"></i> Xóa toàn bộ</button>`; 
+
+                    if (isAdmin) {
+                        html += `<button class="btn btn-sm btn-outline-danger fw-bold" onclick="deleteQA(${rowIndex})" id="btnDelQA-${rowIndex}"><i class="fa-solid fa-trash"></i> Xóa toàn bộ</button>`;
                     }
-                        
+
                     html += `   </div>
                                 <div class="qa-question">${question}</div>`;
+
+                    if (answer.trim() !== "") {
+                        html += parseThread(answer, rowIndex);
+                    } else if (!isAdminNotice) {
+                        // Chỉ câu hỏi SV mới hiện "Đang chờ giải đáp..."
+                        html += `<div class="qa-no-answer"><i class="fa-solid fa-hourglass-half me-2"></i> Đang chờ giải đáp...</div>`;
+                    }
                      
                     if (!isNew) {
                         html += parseThread(answer, rowIndex);

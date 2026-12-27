@@ -69,71 +69,6 @@
             display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 24px;
         }
 
-        /* CHAT WIDGET */
-        .btn-open-chat {
-            position: fixed; bottom: 60px; right: 24px; width: 56px; height: 56px;
-            border-radius: 50%; background-color: var(--primary-color); color: white;
-            border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); font-size: 24px;
-            cursor: pointer; z-index: 1040; transition: all 0.3s ease; display: flex;
-            align-items: center; justify-content: center;
-        }
-        .btn-open-chat:hover { transform: scale(1.05); background-color: var(--primary-hover); }
-        .chat-badge {
-            position: absolute; top: 0; right: 0; background: var(--accent-red); color: white;
-            font-size: 12px; font-weight: bold; width: 20px; height: 20px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center; border: 2px solid white; display: none;
-        }
-        .chat-widget {
-            position: fixed; bottom: 60px; right: 24px; width: 350px; height: 500px;
-            background: var(--card-bg); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-            display: flex; flex-direction: column; z-index: 1050; overflow: hidden;
-            border: 1px solid var(--border-color); transition: opacity 0.3s, transform 0.3s;
-        }
-        .chat-widget.minimized { transform: translateY(120%); opacity: 0; pointer-events: none; }
-.tkb-mgr-table thead th {
-    background-color: #0f4c81 !important;
-    color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.15) !important;
-}
-        .chat-header { background: var(--primary-color); color: white; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-        .chat-body { flex: 1; padding: 16px; overflow-y: auto; background: #f9fafb; display: flex; flex-direction: column; gap: 12px; }
-        .chat-msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.4; position: relative; word-break: break-word; }
-        .chat-msg-other { align-self: flex-start; background: #ffffff; border: 1px solid var(--border-color); border-bottom-left-radius: 4px; color: var(--text-main); }
-        .chat-msg-self { align-self: flex-end; background: #e0f2fe; border: 1px solid #bae6fd; border-bottom-right-radius: 4px; color: #0369a1; }
-        .chat-msg .sender-name { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; display: block; }
-        .chat-footer { padding: 12px 16px; background: #ffffff; border-top: 1px solid var(--border-color); display: flex; gap: 10px; }
-        .chat-footer .form-control { border-radius: 20px; font-size: 14.5px; }
-        .btn-chat-send { background: var(--primary-color); color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: none; }
-        .btn-chat-send:hover { background: var(--primary-hover); color: white; }
-       @media (max-width: 600px) {
-    .chat-widget {
-        width: 100vw; /* Chiếm trọn chiều ngang */
-        right: 0;
-        bottom: 0; /* Gắn chặt xuống đáy */
-        height: 75vh; /* Chiếm 75% màn hình */
-        border-radius: 20px 20px 0 0; /* Chỉ bo góc trên */
-        border: none;
-        box-shadow: 0 -5px 20px rgba(0,0,0,0.15); /* Đổ bóng ngược lên trên */
-        z-index: 1060;
-    }
-    
-    .btn-open-chat {
-        bottom: 70px;
-        right: 15px;
-    }
-
-    /* Tạo một thanh kéo (handle) giả ở trên cùng khung chat cho giống app */
-    .chat-header::before {
-        content: '';
-        display: block;
-        width: 40px;
-        height: 4px;
-        background: rgba(255, 255, 255, 0.5);
-        border-radius: 4px;
-        margin: 0 auto 8px auto;
-    }
-}
-
        .sidebar-brand {
     padding: 10px 12px !important; /* Thu nhỏ khoảng đệm của logo header */
 }
@@ -4568,362 +4503,6 @@ body.dark-mode .sys-subgroup-tc td {
     color: #67e8f9 !important;
 }
 
-/* ===== KHUNG CHAT CHUNG TRANG THÔNG BÁO ===== */
-.notice-shoutbox-card {
-    background: #ffffff;
-    border: 2px solid #10b981;
-    border-radius: 16px;
-    padding: 14px 16px;
-    box-shadow: 0 4px 15px rgba(15, 76, 129, 0.06);
-    position: relative;
-}
-
-.notice-shoutbox-marquee {
-    background: linear-gradient(90deg, #fef08a, #fde047);
-    color: #b45309;
-    font-weight: 700;
-    font-size: 13.5px;
-    border-radius: 8px;
-    padding: 6px 12px;
-    margin-bottom: 12px;
-    overflow: hidden;
-    white-space: nowrap;
-    border: 1px solid #facc15;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.notice-shoutbox-marquee-track {
-    display: inline-block;
-    padding-left: 100%;
-    animation: shoutboxMarquee 18s linear infinite;
-}
-
-.notice-shoutbox-marquee:hover .notice-shoutbox-marquee-track {
-    animation-play-state: paused;
-}
-
-@keyframes shoutboxMarquee {
-    0%   { transform: translateX(0); }
-    100% { transform: translateX(-100%); }
-}
-
-.notice-shoutbox-list {
-    max-height: 310px;
-    overflow-y: auto;
-    padding: 4px 6px;
-    margin-bottom: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.notice-chat-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 14.5px;
-    line-height: 1.45;
-    padding: 4px 8px;
-    border-radius: 8px;
-    transition: background 0.15s ease;
-}
-
-.notice-chat-row:hover {
-    background: #f8fafc;
-}
-
-.notice-chat-time {
-    color: #94a3b8;
-    font-size: 11.5px;
-    font-family: monospace;
-    white-space: nowrap;
-    margin-top: 3px;
-    flex-shrink: 0;
-}
-
-.notice-chat-avatar {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: #fff;
-    border: 1.5px solid #cbd5e1;
-    margin-top: 1px;
-}
-
-.notice-chat-content-wrap {
-    flex: 1;
-    min-width: 0;
-    word-break: break-word;
-}
-
-.notice-chat-author {
-    color: #1d4ed8;
-    font-weight: 700;
-    margin-right: 4px;
-}
-
-.notice-chat-author.is-admin {
-    color: #e61d4a;
-}
-
-.notice-chat-msg {
-    color: #1e293b;
-}
-
-.notice-chat-del-btn {
-    opacity: 0;
-    border: none;
-    background: transparent;
-    color: #ef4444;
-    font-size: 12px;
-    padding: 2px 6px;
-    cursor: pointer;
-    transition: opacity 0.15s;
-}
-
-.notice-chat-row:hover .notice-chat-del-btn {
-    opacity: 1;
-}
-
-/* Thanh nhập tin nhắn + nút chọn Icon */
-.notice-shoutbox-inputbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    position: relative;
-}
-
-.notice-shoutbox-inputbar input {
-    border-radius: 8px;
-    border: 1.5px solid #cbd5e1;
-    font-size: 14.5px;
-    padding: 8px 12px;
-}
-
-.notice-shoutbox-inputbar input:focus {
-    border-color: #0f4c81;
-    box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
-}
-
-.btn-notice-emoji {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 1.5px solid #fcd34d;
-    background: #fffbeb;
-    font-size: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: transform 0.15s;
-}
-
-.btn-notice-emoji:hover {
-    transform: scale(1.1);
-    background: #fef3c7;
-}
-
-.notice-emoji-popup {
-    position: absolute;
-    bottom: 48px;
-    right: 0;
-    width: 310px;
-    max-width: 90vw;
-    background: #ffffff;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 14px;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15);
-    padding: 10px;
-    z-index: 1050;
-}
-
-.notice-emoji-grid {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 4px;
-    max-height: 180px;
-    overflow-y: auto;
-}
-
-.notice-emoji-item {
-    font-size: 20px;
-    text-align: center;
-    padding: 4px;
-    border-radius: 6px;
-    cursor: pointer;
-    user-select: none;
-    transition: background 0.12s, transform 0.12s;
-}
-
-.notice-emoji-item:hover {
-    background: #eff6ff;
-    transform: scale(1.2);
-}
-.notice-chat-actions {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    opacity: 0;
-    transition: opacity 0.15s;
-}
-
-.notice-chat-row:hover .notice-chat-actions {
-    opacity: 1;
-}
-
-.notice-chat-edit-btn, .notice-chat-del-btn {
-    border: none;
-    background: transparent;
-    font-size: 12px;
-    padding: 2px 5px;
-    cursor: pointer;
-    opacity: 1;
-}
-
-.notice-chat-edit-btn { color: #f59e0b; }
-.notice-chat-del-btn { color: #ef4444; }
-
-
-/* =========================================================
-   TỐI ƯU GIAO DIỆN KHUNG CHAT CHUNG TRÊN ĐIỆN THOẠI (< 768px)
-   ========================================================= */
-@media (max-width: 767.98px) {
-    /* 1. Thu gọn lề khung chat để tiết kiệm chiều ngang */
-    .notice-shoutbox-card {
-        padding: 10px 10px !important;
-        border-radius: 12px !important;
-        margin-bottom: 16px !important;
-    }
-
-    /* 2. Thanh chữ chạy (Marquee) gọn hơn */
-    .notice-shoutbox-marquee {
-        padding: 5px 8px !important;
-        font-size: 12.5px !important;
-        gap: 6px !important;
-        margin-bottom: 8px !important;
-    }
-    .notice-shoutbox-marquee .badge {
-        font-size: 10px !important;
-        padding: 4px 6px !important;
-    }
-
-    /* 3. Danh sách tin nhắn: Giảm chiều cao, chừa chỗ cho bàn phím ảo */
-    .notice-shoutbox-list {
-        max-height: 250px !important;
-        padding: 2px !important;
-        gap: 6px !important;
-        margin-bottom: 10px !important;
-    }
-
-    /* 4. Từng dòng tin nhắn: Tránh bóp nghẹt chữ, tách bố cục dễ đọc */
-    .notice-chat-row {
-        flex-wrap: wrap !important;
-        align-items: center !important;
-        gap: 4px 6px !important;
-        padding: 6px 8px !important;
-        font-size: 13.5px !important;
-        background: #f8fafc;
-        border: 1px solid #f1f5f9;
-        border-radius: 10px !important;
-    }
-
-    .notice-chat-avatar {
-        width: 22px !important;
-        height: 22px !important;
-        font-size: 10px !important;
-        order: 1;
-        margin-top: 0 !important;
-    }
-
-    .notice-chat-time {
-        font-size: 10.5px !important;
-        margin-top: 0 !important;
-        order: 2;
-    }
-
-    /* Hiện sẵn nút Sửa/Xóa trên mobile (vì điện thoại không có hover chuột) */
-    .notice-chat-actions {
-        opacity: 1 !important;
-        margin-left: auto;
-        order: 3;
-        gap: 4px !important;
-    }
-
-    .notice-chat-edit-btn,
-    .notice-chat-del-btn {
-        font-size: 13px !important;
-        padding: 3px 6px !important;
-        background: #ffffff !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 6px !important;
-    }
-
-    /* Đẩy phần Tên + Nội dung xuống trọn 1 dòng riêng cho rộng rãi */
-    .notice-chat-content-wrap {
-        flex: 0 0 100% !important;
-        width: 100% !important;
-        order: 4;
-        line-height: 1.45 !important;
-        overflow-x: auto; /* Tránh công thức KaTeX dài làm vỡ khung */
-    }
-
-    /* 5. Thanh nhập tin nhắn: Gọn gàng, chống tự zoom trên iOS */
-    .notice-shoutbox-inputbar {
-        gap: 6px !important;
-    }
-
-    .notice-shoutbox-inputbar input {
-        font-size: 14px !important;
-        padding: 7px 10px !important;
-        height: 38px !important;
-        min-width: 0 !important;
-    }
-
-    #btnSendNoticeChat {
-        padding: 0 12px !important;
-        font-size: 13px !important;
-        height: 38px !important;
-        white-space: nowrap;
-    }
-
-    .btn-notice-emoji {
-        width: 38px !important;
-        height: 38px !important;
-        font-size: 18px !important;
-    }
-
-    /* 6. Bảng chọn Emoji bung vừa khít chiều ngang khung chat */
-    .notice-emoji-popup {
-        left: 0 !important;
-        right: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        bottom: 46px !important;
-        padding: 8px !important;
-    }
-
-    .notice-emoji-grid {
-        grid-template-columns: repeat(7, 1fr) !important;
-        max-height: 165px !important;
-    }
-
-    .notice-emoji-item {
-        font-size: 21px !important;
-        padding: 5px 2px !important;
-    }
-}
-
 /* =========================================================
    TRANG TỔNG HỢP LINK - BẢN TỐI GIẢN, ĐỒNG BỘ MÀU WEB
    ========================================================= */
@@ -6214,16 +5793,6 @@ body.dark-mode .portal-reg-table tbody td.utkb-cell-campus {
     gap: 20px;
 }
 
-/* --- 1. PHÒNG CHAT CHUNG (TRÊN CÙNG, GỌN SẠCH, ĐỒNG BỘ NAVY) --- */
-#customViewWrapper #publicNoticeChatBox.nt-chat-card {
-    background: #ffffff !important;
-    border: 1px solid #dbe4ee !important;
-    border-top: 3px solid #0f4c81 !important;
-    border-radius: 14px !important;
-    padding: 0 !important;
-    box-shadow: 0 4px 16px -4px rgba(15, 76, 129, 0.08) !important;
-    overflow: hidden;
-}
 
 #customViewWrapper .nt-chat-header {
     padding: 11px 18px;
@@ -9093,4 +8662,71 @@ body.dark-mode #customViewWrapper .exam-cd-card.is-urgent-4d .exam-cd-label {
     #customViewWrapper .nt-quick-btn {
         padding: 11px 14px;
     }
+}
+
+/* ==========================================================================
+   Q&A — CÔNG TẮC ADMIN & THÔNG BÁO ADMIN TÔ ĐỎ SUỐT 5 NGÀY
+   ========================================================================== */
+.qa-admin-switch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #fff1f2;
+    border: 1.5px solid #fda4af;
+    color: #be123c;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+.qa-admin-switch-pill:hover {
+    background: #ffe4e6;
+    border-color: #e11d48;
+}
+.qa-admin-switch-pill:has(input:checked) {
+    background: linear-gradient(135deg, #be123c, #e11d48);
+    border-color: #be123c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+}
+
+/* Thẻ Thông báo Admin trong suốt 5 ngày (tô đỏ kể cả khi đã có bình luận) */
+.qa-item.qa-admin-notice-active {
+    background: linear-gradient(135deg, #fff1f2 0%, #fff8f8 100%) !important;
+    border: 2px solid #f43f5e !important;
+    border-left: 6px solid #e11d48 !important;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px -6px rgba(225, 29, 72, 0.26) !important;
+}
+.qa-item.qa-admin-notice-active .qa-question {
+    color: #9f1239 !important;
+    font-weight: 700;
+}
+
+/* Thẻ Thông báo Admin sau khi hết 5 ngày */
+.qa-item.qa-admin-notice-past {
+    border-left: 4px solid #0f4c81 !important;
+    background: #f8fafc !important;
+}
+
+/* Dark Mode */
+body.dark-mode .qa-admin-switch-pill {
+    background: #3f1422;
+    border-color: #be123c;
+    color: #fecdd3;
+}
+body.dark-mode .qa-item.qa-admin-notice-active {
+    background: linear-gradient(135deg, rgba(225, 29, 72, 0.24) 0%, #1a1019 100%) !important;
+    border-color: #f43f5e !important;
+    border-left-color: #fb7185 !important;
+}
+body.dark-mode .qa-item.qa-admin-notice-active .qa-question {
+    color: #fecdd3 !important;
+}
+body.dark-mode .qa-item.qa-admin-notice-past {
+    background: #0f172a !important;
+    border-left-color: #38bdf8 !important;
 }

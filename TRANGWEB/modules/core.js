@@ -466,19 +466,6 @@ function initGlobalApp() {
     }
 
     loadWebLinks();
-// Tải ngầm trước 10 tin nhắn chat chung ngay khi mở web
-$.ajax({
-    url: SCRIPT_URL + "?action=getChatMessages&_=" + Date.now(),
-    method: "GET",
-    dataType: "json",
-    success: function(data) {
-        if (Array.isArray(data)) {
-            let latestTen = data.slice(-10);
-            try { localStorage.setItem('notice_chat_cache', JSON.stringify(latestTen)); } catch (e) {}
-            if ($('#noticeChatMessages').length) renderNoticeChatList(latestTen, true);
-        }
-    }
-});
     checkNewQA(); 
     fetchAndRenderCategories();
     renderUserInfo();

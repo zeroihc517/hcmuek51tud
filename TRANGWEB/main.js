@@ -17,7 +17,6 @@
         'modules/weblinks.js',      // Tổng hợp Link hệ thống & cá nhân
         'modules/kho.js',           // Kho thư mục & tệp tin cá nhân
         'modules/gpa.js',           // CSDL môn học, tính GPA, Song ngành, Xuất Excel GPA
-        'modules/chat.js',          // Khung Chat chung trang Thông báo
         'modules/thongbao.js',      // Tin tức - Thông báo, phân trang, chi tiết, bình luận, Deadline mini
         'modules/viewer.js',        // Trình xem Iframe/PDF/YouTube, LaTeX Viewer, Sidebar công cụ, Fullscreen lock
         'modules/hocphan.js',       // Học phần, Course Hub, tiến độ, ghi chú, đăng bài SV, kéo thả

@@ -76,18 +76,18 @@ window.renderThongBaoSheet = function(data) {
         
 
     
-<!-- 1. THANH 3 NÚT MỞ NHANH: PHÒNG CHAT | LỊCH THI | THÔNG BÁO CÁ NHÂN -->
+<!-- 1. THANH 3 NÚT MỞ NHANH: GIẢI ĐÁP THẮC MẮC | LỊCH THI | THÔNG BÁO CÁ NHÂN -->
         <div id="ntQuickActionBar" class="nt-quick-bar">
-            <button type="button" id="btnToggleNoticeChat" class="nt-quick-btn" onclick="toggleNoticePublicChatPanel()">
+            <button type="button" id="btnQuickQA" class="nt-quick-btn" onclick="openQASection('thongbao')">
                 <span class="nt-quick-icon-wrap">
-                    <i class="fa-solid fa-comments" id="noticeChatBtnIcon"></i>
-                    <span id="noticeChatUnreadBadge" class="nt-quick-badge d-none">0</span>
+                    <i class="fa-solid fa-comments" id="noticeQABtnIcon"></i>
+                    <span id="noticeQAAlertBadge" class="nt-quick-badge d-none">0</span>
                 </span>
                 <span class="nt-quick-text">
-                    <span class="nt-quick-label">Phòng Chat chung</span>
-                    <span class="nt-quick-sub" id="noticeChatSubStatus">Nhấn để mở trao đổi chung</span>
+                    <span class="nt-quick-label">Giải đáp thắc mắc</span>
+                    <span class="nt-quick-sub" id="noticeQASubStatus">Hỏi đáp &amp; Thông báo từ Admin</span>
                 </span>
-                <i class="fa-solid fa-chevron-down nt-quick-chevron" id="noticeChatChevron"></i>
+                <i class="fa-solid fa-arrow-up-right-from-square nt-quick-chevron" style="font-size: 13px;"></i>
             </button>
 
             <button type="button" id="btnToggleExamCountdown" class="nt-quick-btn" onclick="toggleExamCountdownPanel()">
@@ -113,62 +113,6 @@ window.renderThongBaoSheet = function(data) {
                 </span>
                 <i class="fa-solid fa-arrow-up-right-from-square nt-quick-chevron" style="font-size: 13px;"></i>
             </button>
-        </div>
-		 <!-- KHUNG PHÒNG CHAT CHUNG (MẶC ĐỊNH ẨN - NHẤN NÚT MỚI HIỆN RA) -->
-        <div id="publicNoticeChatBox" class="notice-shoutbox-card nt-chat-card" style="display: none;">
-            <div class="nt-chat-header">
-                <div class="nt-chat-brand">
-                    <span class="nt-live-dot" title="Đang hoạt động"></span>
-                    <span class="nt-chat-title"><i class="fa-regular fa-comments me-1"></i>Phòng Chat chung</span>
-                </div>
-
-                <div class="nt-chat-ticker">
-                    <div class="nt-chat-ticker-track">
-                        Chào mừng các bạn đến với Phòng Chat chung APMA Khoa Toán - Tin học • Trao đổi lịch sự, hỗ trợ nhau học tập nhé!
-                    </div>
-                </div>
-
-                <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                    <button type="button" class="nt-chat-iconbtn" onclick="loadNoticePublicChat(true)" title="Làm mới khung chat">
-                        <i class="fa-solid fa-rotate-right"></i>
-                    </button>
-                    <button type="button" class="nt-chat-iconbtn" onclick="toggleNoticePublicChatPanel(false)" title="Đóng khung chat">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div id="ntChatCollapsible">
-                <div id="noticeChatMessages" class="notice-shoutbox-list">
-                    <div class="text-center text-muted small py-3">
-                        <i class="fa-solid fa-spinner fa-spin me-1"></i> Đang tải tin nhắn...
-                    </div>
-                </div>
-
-                <div class="nt-chat-footer">
-                    <div class="notice-shoutbox-inputbar">
-                        <input type="text" id="txtNoticeChatInput" class="form-control" maxlength="2000"
-                               placeholder="Nhập tin nhắn trao đổi chung... (Nhấn Enter để gửi)"
-                               onkeydown="if(event.key === 'Enter'){ event.preventDefault(); sendNoticePublicChat(); }">
-                        <button type="button" class="btn-notice-emoji" id="btnToggleNoticeEmoji"
-                                onclick="toggleNoticeEmojiPopup(event)" title="Chọn icon / biểu cảm">
-                            😄
-                        </button>
-                        <button type="button" id="btnSendNoticeChat" class="btn text-white fw-bold flex-shrink-0"
-                                onclick="sendNoticePublicChat()">
-                            <i class="fa-solid fa-paper-plane me-1"></i> Gửi
-                        </button>
-
-                        <div id="noticeEmojiPopup" class="notice-emoji-popup d-none">
-                            <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
-                                <span class="fw-bold small text-primary"><i class="fa-regular fa-face-smile me-1"></i>Chọn Icon nhanh</span>
-                                <button type="button" class="btn-close" style="font-size: 10px;" onclick="$('#noticeEmojiPopup').addClass('d-none')"></button>
-                            </div>
-                            <div class="notice-emoji-grid" id="noticeEmojiGrid"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 		<!-- KHUNG ĐẾM NGƯỢC LỊCH THI / KIỂM TRA HỌC KỲ (MẶC ĐỊNH ẨN - NHẤN NÚT MỚI HIỆN) -->
         <div id="examCountdownPanel" class="nt-exam-panel" style="display: none;">
@@ -1015,7 +959,7 @@ window.renderThongBaoSheet = function(data) {
     $('#loadingStatus').addClass('d-none');
 
     try { renderDeadlinesOnNoticePage(); } catch (e) { console.error(e); }
-    try { if (typeof initNoticePublicChat === 'function') initNoticePublicChat(); } catch (e) { console.error(e); }
+    try { if (typeof updateNoticeQuickQABadge === 'function') updateNoticeQuickQABadge(); } catch (e) { console.error(e); }
     try { if (typeof updatePersonalNotificationBell === 'function') updatePersonalNotificationBell(); } catch (e) { console.error(e); }
     try { if (typeof refreshExamCountdownUI === 'function') refreshExamCountdownUI(); } catch (e) { console.error(e); }
     try { if (typeof applyKaTeX === 'function') applyKaTeX('customViewWrapper'); } catch (e) { console.error(e); }

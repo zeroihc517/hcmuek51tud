@@ -803,7 +803,20 @@ window.updatePersonalNotificationBell = function() {
         window.updateNavThongBaoBadge();
     }
 };
+window.updateNavThongBaoBadge = function() {
+    let personalCount = parseInt($('#personalNotificationBadge').attr('data-count') || '0', 10) || 0;
+    let urgentExamCount = window.urgentExam4dCount || 0;
+    let qaAlertCount = window.noticeQAAlertCount || 0;
+    let total = personalCount + urgentExamCount + qaAlertCount;
+    let navBadge = $('#navThongBaoAlertBadge');
+    if (!navBadge.length) return;
 
+    if (total > 0) {
+        navBadge.text(total > 99 ? '99+' : total).removeClass('d-none');
+    } else {
+        navBadge.text('0').addClass('d-none');
+    }
+};
 // =======================================================
 // THÔNG BÁO DEADLINE TRƯỚC 1 NGÀY & LỊCH SỬ HOÀN THÀNH
 // =======================================================

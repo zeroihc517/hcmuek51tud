@@ -69,71 +69,10 @@
             display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 24px;
         }
 
-        /* CHAT WIDGET */
-        .btn-open-chat {
-            position: fixed; bottom: 60px; right: 24px; width: 56px; height: 56px;
-            border-radius: 50%; background-color: var(--primary-color); color: white;
-            border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); font-size: 24px;
-            cursor: pointer; z-index: 1040; transition: all 0.3s ease; display: flex;
-            align-items: center; justify-content: center;
-        }
-        .btn-open-chat:hover { transform: scale(1.05); background-color: var(--primary-hover); }
-        .chat-badge {
-            position: absolute; top: 0; right: 0; background: var(--accent-red); color: white;
-            font-size: 12px; font-weight: bold; width: 20px; height: 20px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center; border: 2px solid white; display: none;
-        }
-        .chat-widget {
-            position: fixed; bottom: 60px; right: 24px; width: 350px; height: 500px;
-            background: var(--card-bg); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-            display: flex; flex-direction: column; z-index: 1050; overflow: hidden;
-            border: 1px solid var(--border-color); transition: opacity 0.3s, transform 0.3s;
-        }
+        
         .chat-widget.minimized { transform: translateY(120%); opacity: 0; pointer-events: none; }
-.tkb-mgr-table thead th {
-    background-color: #0f4c81 !important;
-    color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.15) !important;
-}
         .chat-header { background: var(--primary-color); color: white; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-        .chat-body { flex: 1; padding: 16px; overflow-y: auto; background: #f9fafb; display: flex; flex-direction: column; gap: 12px; }
-        .chat-msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.4; position: relative; word-break: break-word; }
-        .chat-msg-other { align-self: flex-start; background: #ffffff; border: 1px solid var(--border-color); border-bottom-left-radius: 4px; color: var(--text-main); }
-        .chat-msg-self { align-self: flex-end; background: #e0f2fe; border: 1px solid #bae6fd; border-bottom-right-radius: 4px; color: #0369a1; }
-        .chat-msg .sender-name { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; display: block; }
-        .chat-footer { padding: 12px 16px; background: #ffffff; border-top: 1px solid var(--border-color); display: flex; gap: 10px; }
-        .chat-footer .form-control { border-radius: 20px; font-size: 14.5px; }
-        .btn-chat-send { background: var(--primary-color); color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: none; }
-        .btn-chat-send:hover { background: var(--primary-hover); color: white; }
-       @media (max-width: 600px) {
-    .chat-widget {
-        width: 100vw; /* Chiếm trọn chiều ngang */
-        right: 0;
-        bottom: 0; /* Gắn chặt xuống đáy */
-        height: 75vh; /* Chiếm 75% màn hình */
-        border-radius: 20px 20px 0 0; /* Chỉ bo góc trên */
-        border: none;
-        box-shadow: 0 -5px 20px rgba(0,0,0,0.15); /* Đổ bóng ngược lên trên */
-        z-index: 1060;
-    }
-    
-    .btn-open-chat {
-        bottom: 70px;
-        right: 15px;
-    }
-
-    /* Tạo một thanh kéo (handle) giả ở trên cùng khung chat cho giống app */
-    .chat-header::before {
-        content: '';
-        display: block;
-        width: 40px;
-        height: 4px;
-        background: rgba(255, 255, 255, 0.5);
-        border-radius: 4px;
-        margin: 0 auto 8px auto;
-    }
-}
-
+        
        .sidebar-brand {
     padding: 10px 12px !important; /* Thu nhỏ khoảng đệm của logo header */
 }
@@ -8753,4 +8692,71 @@ body.dark-mode #customViewWrapper .exam-cd-card.is-urgent-4d .exam-bell-countdow
         grid-template-columns: 1fr;
         padding: 12px;
     }
+}
+
+/* ==========================================================================
+   Q&A — CÔNG TẮC ADMIN & THÔNG BÁO ADMIN TÔ ĐỎ SUỐT 5 NGÀY
+   ========================================================================== */
+.qa-admin-switch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #fff1f2;
+    border: 1.5px solid #fda4af;
+    color: #be123c;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+.qa-admin-switch-pill:hover {
+    background: #ffe4e6;
+    border-color: #e11d48;
+}
+.qa-admin-switch-pill:has(input:checked) {
+    background: linear-gradient(135deg, #be123c, #e11d48);
+    border-color: #be123c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+}
+
+/* Thẻ Thông báo Admin trong suốt 5 ngày (tô đỏ kể cả khi đã có bình luận) */
+.qa-item.qa-admin-notice-active {
+    background: linear-gradient(135deg, #fff1f2 0%, #fff8f8 100%) !important;
+    border: 2px solid #f43f5e !important;
+    border-left: 6px solid #e11d48 !important;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px -6px rgba(225, 29, 72, 0.26) !important;
+}
+.qa-item.qa-admin-notice-active .qa-question {
+    color: #9f1239 !important;
+    font-weight: 700;
+}
+
+/* Thẻ Thông báo Admin sau khi hết 5 ngày */
+.qa-item.qa-admin-notice-past {
+    border-left: 4px solid #0f4c81 !important;
+    background: #f8fafc !important;
+}
+
+/* Dark Mode */
+body.dark-mode .qa-admin-switch-pill {
+    background: #3f1422;
+    border-color: #be123c;
+    color: #fecdd3;
+}
+body.dark-mode .qa-item.qa-admin-notice-active {
+    background: linear-gradient(135deg, rgba(225, 29, 72, 0.24) 0%, #1a1019 100%) !important;
+    border-color: #f43f5e !important;
+    border-left-color: #fb7185 !important;
+}
+body.dark-mode .qa-item.qa-admin-notice-active .qa-question {
+    color: #fecdd3 !important;
+}
+body.dark-mode .qa-item.qa-admin-notice-past {
+    background: #0f172a !important;
+    border-left-color: #38bdf8 !important;
 }
