@@ -22,7 +22,7 @@ function doGet(e) {
       case "getAllUsersAccessHistory": result = getAllUsersAccessHistory(); break;
       case "getHocPhanData": result = getHocPhanData(e.parameter.sheetName); break;
       case "getWebLinks": result = getWebLinks(e.parameter.mssv); break;
-      case "getQAData": result = getQAData(); break;
+      case "getQAData": result = getQAData(e.parameter.mssv); break;
       case "getTKB": result = getTKBData(); break;
       case "getTKBUser": result = getTKBUser(e.parameter.mssv); break; 
       case "getExerciseQuestions": result = getExerciseQuestions(e.parameter.course); break;
@@ -185,8 +185,8 @@ case "updateSingleProgress":
       case "submitQuestion": result = submitQuestion(payload.mssv, payload.question); break;
       case "replyToAdmin": result = replyToAdmin(payload.rowIndex, payload.replyText); break;
       case "adminReplyQuestion": result = adminReplyQuestion(payload.rowIndex, payload.replyText); break;
-      case "submitVote": result = submitVote(payload.rowIndex, payload.type); break;
-      case "undoVote": result = undoVote(payload.rowIndex, payload.type); break;
+      case "submitVote": result = submitVote(payload.rowIndex, payload.type, payload.mssv, payload.mode); break;
+      case "undoVote": result = undoVote(payload.rowIndex, payload.type, payload.mssv); break;
       case "updateQAThread": result = updateQAThread(payload.rowIndex, payload.fullText); break;
       case "saveGPAConfig": result = saveUserGPAConfig(payload.mssv, payload.config); break;
       case "deleteQA": result = deleteQA(payload.rowIndex); break;
@@ -1031,12 +1031,12 @@ function submitQuestion(mssv, questionText) {
   var qaSheet = ss.getSheetByName("Q&A");
   if (!qaSheet) {
     qaSheet = ss.insertSheet("Q&A");
-    qaSheet.appendRow(["Thời gian", "Mã số sinh viên", "Câu hỏi", "Trả lời của Admin", "👍 Hữu ích", "👎 Chưa rõ"]);
-    qaSheet.getRange("A1:F1").setFontWeight("bold").setBackground("#154c79").setFontColor("white");
+    qaSheet.appendRow(["Thời gian", "Mã số sinh viên", "Câu hỏi", "Trả lời của Admin", "👍 Hữu ích", "👎 Chưa rõ", "Trạng thái", "Lịch sử Vote"]);
+    qaSheet.getRange("A1:H1").setFontWeight("bold").setBackground("#154c79").setFontColor("white");
     qaSheet.setColumnWidths(1, 4, [150, 150, 350, 350]);
   }
   var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm:ss");
-  qaSheet.appendRow([timestamp, mssv, questionText, "", 0, 0, ""]);
+  qaSheet.appendRow([timestamp, mssv, questionText, "", 0, 0, "", "{}"]);
 if (String(questionText || "").indexOf("[ADMIN_NOTICE]") === -1) {
   try {
     var recipientEmail = "truongbaochi.toan.hcmue@outlook.com.vn"; 
@@ -1090,7 +1090,46 @@ if (String(questionText || "").indexOf("[ADMIN_NOTICE]") === -1) {
 }
   return "Đã gửi câu hỏi thành công!";
 }
+function extractQaFileIdsGAS_(rawText) {
+  var ids = [];
+  var str = String(rawText || "");
+  var regex = /\[QA_FILES\]([\s\S]*?)\[\/QA_FILES\]/g;
+  var m;
+  while ((m = regex.exec(str)) !== null) {
+    try {
+      var arr = JSON.parse(m[1]);
+      if (Array.isArray(arr)) {
+        arr.forEach(function(f) {
+          if (f && f.id && ids.indexOf(f.id) === -1) ids.push(f.id);
+        });
+      }
+    } catch (e) {}
+  }
+  return ids;
+}
 
+function formatQaFilesForEmailGAS_(rawText) {
+  return String(rawText || "").replace(/\[QA_FILES\]([\s\S]*?)\[\/QA_FILES\]/g, function(_, jsonStr) {
+    try {
+      var arr = JSON.parse(jsonStr);
+      if (Array.isArray(arr) && arr.length > 0) {
+        return "<br><strong>📎 Tệp đính kèm (" + arr.length + "):</strong> " + arr.map(function(f) { return f.name || "Tệp"; }).join(", ");
+      }
+    } catch (e) {}
+    return "";
+  });
+}
+
+function trashRemovedQaFilesGAS_(oldText, newText) {
+  var oldIds = extractQaFileIdsGAS_(oldText);
+  if (oldIds.length === 0) return;
+  var newIds = extractQaFileIdsGAS_(newText);
+  oldIds.forEach(function(id) {
+    if (newIds.indexOf(id) === -1) {
+      try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {}
+    }
+  });
+}
 function replyToAdmin(rowIndex, replyText) {
   var qaSheet = ss.getSheetByName("Q&A");
   var answerCell = qaSheet.getRange(rowIndex, 4); 
@@ -1112,11 +1151,11 @@ function replyToAdmin(rowIndex, replyText) {
           <p style="color: #334155; font-size: 15px;">Sinh viên (<strong style="color: #166534;">${svMssv}</strong>) vừa gửi một bình luận mới trong chuỗi thảo luận:</p>
           
           <div style="background-color: #f1f5f9; padding: 12px 18px; border-radius: 8px; margin: 16px 0; font-size: 14px; color: #475569;">
-            <p style="margin: 4px 0;"><strong>📌 Câu hỏi gốc:</strong> ${originalQuestion}</p>
+            <p style="margin: 4px 0;"><strong>📌 Câu hỏi gốc:</strong> ${formatQaFilesForEmailGAS_(qaSheet.getRange(rowIndex, 3).getValue()).replace(/<[^>]*>/g, '').trim()}</p>
           </div>
 
           <div style="background-color: #f0fdf4; border-left: 4px solid #166534; padding: 16px; border-radius: 0 8px 8px 0; color: #166534; font-size: 15px; line-height: 1.6; margin-bottom: 24px;">
-            <strong>Nội dung phản hồi:</strong><br>${replyText}
+            <strong>Nội dung phản hồi:</strong><br>${formatQaFilesForEmailGAS_(replyText)}
           </div>
         </div>
       </div>
@@ -1134,42 +1173,6 @@ function replyToAdmin(rowIndex, replyText) {
   return "Đã gửi phản hồi thành công!";
 }
 
-// THAY THẾ TOÀN BỘ HÀM NÀY:
-function submitVote(rowIndex, voteType, user) {
-    var qaSheet = ss.getSheetByName("Q&A");
-    var colIndex = (voteType === 'up') ? 5 : 6; 
-    
-    var cell = qaSheet.getRange(rowIndex, colIndex);
-    var currentVotes = parseInt(cell.getValue()) || 0;
-    
-    // Cộng thêm 1 điểm
-    cell.setValue(currentVotes + 1);
-    
-    // Tùy chọn: Bạn có thể lưu user vào cột 7 (G) để chống spam tuyệt đối (nếu muốn)
-    // var userCell = qaSheet.getRange(rowIndex, 7);
-    // var votedUsers = userCell.getValue();
-    // userCell.setValue(votedUsers + (votedUsers ? "," : "") + user);
-    
-    // Trả về số lượt Vote mới nhất của cả 2 cột để giao diện cập nhật
-    var totalUp = parseInt(qaSheet.getRange(rowIndex, 5).getValue()) || 0;
-    var totalDown = parseInt(qaSheet.getRange(rowIndex, 6).getValue()) || 0;
-    
-    return { up: totalUp, down: totalDown };
-}
-function getQAData() {
-  var qaSheet = ss.getSheetByName("Q&A");
-  if (!qaSheet || qaSheet.getLastRow() <= 1) return [];
-  // Quét 7 cột thay vì 6
-  var data = qaSheet.getRange(2, 1, qaSheet.getLastRow() - 1, 7).getDisplayValues(); 
-  var result = [];
-  for (var i = 0; i < data.length; i++) {
-     var row = data[i].slice(0, 6); // Giữ nguyên 6 cột gốc để không làm hỏng Frontend cũ
-     row.push(i + 2);               // Index 6: Trở thành rowIndex
-     row.push(data[i][6]);          // Index 7: Trạng thái Đọc (READ/UNREAD)
-     result.push(row);
-  }
-  return result.reverse(); 
-}
 function getStudentEmailByMssv(mssv) {
   try {
     var sheet = ss.getSheetByName("Users");
@@ -1234,7 +1237,7 @@ function adminReplyQuestion(rowIndex, adminReplyText) {
 
             <p style="color: #1e293b; font-size: 14.5px; font-weight: bold; margin-bottom: 6px;">💡 Câu trả lời từ Admin:</p>
             <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 16px; border-radius: 0 8px 8px 0; color: #166534; font-size: 15px; line-height: 1.6; word-break: break-word; margin-bottom: 24px;">
-              ${adminReplyText}
+              ${formatQaFilesForEmailGAS_(adminReplyText)}
             </div>
 
             <div style="text-align: center;">
@@ -1260,58 +1263,6 @@ function adminReplyQuestion(rowIndex, adminReplyText) {
 function isAdminMssvGAS_(mssv) {
   var clean = String(mssv || "").replace(/\./g, "").trim();
   return clean === "5101108008";
-}
-
-function deleteQA(rowIndex, mssv) {
-  var sheet = ss.getSheetByName("Q&A");
-  if (!sheet) return "Lỗi: Không tìm thấy bảng Q&A.";
-  try {
-    var rIdx = parseInt(rowIndex, 10);
-    var savedMssv = String(sheet.getRange(rIdx, 2).getValue() || "").replace(/\./g, "").trim();
-    var reqMssv = String(mssv || "").replace(/\./g, "").trim();
-
-    if (reqMssv && savedMssv !== reqMssv && !isAdminMssvGAS_(mssv)) {
-      return "Lỗi: Bạn không có quyền xóa bài viết này!";
-    }
-
-    // Dọn file đính kèm trên Drive (nếu có) vào thùng rác
-    var rawQ = String(sheet.getRange(rIdx, 3).getValue() || "");
-    var m = rawQ.match(/\[QA_FILES\]([\s\S]*?)\[\/QA_FILES\]/);
-    if (m && m[1]) {
-      try {
-        var files = JSON.parse(m[1]);
-        files.forEach(function(f) {
-          if (f && f.id) {
-            try { DriveApp.getFileById(f.id).setTrashed(true); } catch (e) {}
-          }
-        });
-      } catch (e) {}
-    }
-
-    sheet.deleteRow(rIdx);
-    return "Đã xóa bài đăng thành công!";
-  } catch (e) {
-    return "Lỗi khi xóa: " + e.toString();
-  }
-}
-
-function editQAQuestion(rowIndex, mssv, newQuestion) {
-  var sheet = ss.getSheetByName("Q&A");
-  if (!sheet) return "Lỗi: Không tìm thấy bảng Q&A.";
-  try {
-    var rIdx = parseInt(rowIndex, 10);
-    var savedMssv = String(sheet.getRange(rIdx, 2).getValue() || "").replace(/\./g, "").trim();
-    var reqMssv = String(mssv || "").replace(/\./g, "").trim();
-
-    if (savedMssv !== reqMssv && !isAdminMssvGAS_(mssv)) {
-      return "Lỗi: Bạn không có quyền chỉnh sửa bài viết này!";
-    }
-
-    sheet.getRange(rIdx, 3).setValue(newQuestion);
-    return "Đã cập nhật bài đăng thành công!";
-  } catch (e) {
-    return "Lỗi khi cập nhật: " + e.toString();
-  }
 }
 
 function uploadQAFile(mssv, base64Data, mimeType, fileName) {
@@ -1348,9 +1299,57 @@ function uploadQAFile(mssv, base64Data, mimeType, fileName) {
   }
 }
 
+function deleteQA(rowIndex, mssv) {
+  var sheet = ss.getSheetByName("Q&A");
+  if (!sheet) return "Lỗi: Không tìm thấy bảng Q&A.";
+  try {
+    var rIdx = parseInt(rowIndex, 10);
+    var savedMssv = String(sheet.getRange(rIdx, 2).getValue() || "").replace(/\./g, "").trim();
+    var reqMssv = String(mssv || "").replace(/\./g, "").trim();
+
+    if (reqMssv && savedMssv !== reqMssv && !isAdminMssvGAS_(mssv)) {
+      return "Lỗi: Bạn không có quyền xóa bài viết này!";
+    }
+
+    // Dọn sạch file đính kèm ở cả bài đăng chính (Cột 3) lẫn mọi bình luận (Cột 4)
+    var rowTexts = sheet.getRange(rIdx, 3, 1, 2).getValues()[0];
+    trashRemovedQaFilesGAS_(String(rowTexts[0] || "") + "\n" + String(rowTexts[1] || ""), "");
+
+    sheet.deleteRow(rIdx);
+    return "Đã xóa bài đăng thành công!";
+  } catch (e) {
+    return "Lỗi khi xóa: " + e.toString();
+  }
+}
+
+function editQAQuestion(rowIndex, mssv, newQuestion) {
+  var sheet = ss.getSheetByName("Q&A");
+  if (!sheet) return "Lỗi: Không tìm thấy bảng Q&A.";
+  try {
+    var rIdx = parseInt(rowIndex, 10);
+    var savedMssv = String(sheet.getRange(rIdx, 2).getValue() || "").replace(/\./g, "").trim();
+    var reqMssv = String(mssv || "").replace(/\./g, "").trim();
+
+    if (savedMssv !== reqMssv && !isAdminMssvGAS_(mssv)) {
+      return "Lỗi: Bạn không có quyền chỉnh sửa bài viết này!";
+    }
+
+    var oldQ = sheet.getRange(rIdx, 3).getValue();
+    trashRemovedQaFilesGAS_(oldQ, newQuestion);
+
+    sheet.getRange(rIdx, 3).setValue(newQuestion);
+    return "Đã cập nhật bài đăng thành công!";
+  } catch (e) {
+    return "Lỗi khi cập nhật: " + e.toString();
+  }
+}
+
 function updateQAThread(rowIndex, fullText) {
   var sheet = ss.getSheetByName("Q&A");
-  sheet.getRange(rowIndex, 4).setValue(fullText);
+  var rIdx = parseInt(rowIndex, 10);
+  var oldThread = sheet.getRange(rIdx, 4).getValue();
+  trashRemovedQaFilesGAS_(oldThread, fullText);
+  sheet.getRange(rIdx, 4).setValue(fullText);
   return "Cập nhật thành công!";
 }
 
@@ -1759,22 +1758,132 @@ function updateShareCode(rowIndex, codeData) {
   return "Lỗi: Không tìm thấy trang tính ShareCode.";
 }
 
-// THÊM HÀM NÀY VÀO DƯỚI CÙNG FILE HOẶC NGAY DƯỚI HÀM submitVote
-function undoVote(rowIndex, voteType, user) {
+function getQAData(requestMssv) {
+  var qaSheet = ss.getSheetByName("Q&A");
+  if (!qaSheet || qaSheet.getLastRow() <= 1) return [];
+
+  var lastRow = qaSheet.getLastRow();
+  var numCols = qaSheet.getLastColumn() >= 8 ? 8 : 7;
+  var data = qaSheet.getRange(2, 1, lastRow - 1, numCols).getDisplayValues();
+  var cleanReqMssv = String(requestMssv || "").replace(/\./g, "").trim();
+
+  var result = [];
+  for (var i = 0; i < data.length; i++) {
+     var row = data[i].slice(0, 6); // [0..5]: Thời gian, MSSV, Câu hỏi, Trả lời, Up, Down
+     row.push(i + 2);               // [6]: rowIndex
+     row.push(data[i][6] || "");    // [7]: Trạng thái Đọc (READ/UNREAD)
+
+     var myVote = "";
+     if (cleanReqMssv && numCols >= 8 && data[i][7]) {
+       try {
+         var vMap = JSON.parse(data[i][7]);
+         if (vMap && vMap[cleanReqMssv]) myVote = vMap[cleanReqMssv];
+       } catch (e) {}
+     }
+     row.push(myVote);              // [8]: Trạng thái vote của chính tài khoản đang xem ("up" | "down" | "")
+     result.push(row);
+  }
+  return result.reverse();
+}
+
+function submitVote(rowIndex, voteType, mssv, mode) {
+  var cleanMssv = String(mssv || "").replace(/\./g, "").trim();
+  if (!cleanMssv || cleanMssv.toLowerCase() === "khách" || cleanMssv.toLowerCase() === "guest") {
+    return { success: false, message: "Vui lòng đăng nhập tài khoản sinh viên để bình chọn!" };
+  }
+  if (voteType !== "up" && voteType !== "down") {
+    return { success: false, message: "Loại bình chọn không hợp lệ!" };
+  }
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    return { success: false, message: "Hệ thống đang bận, vui lòng thử lại sau vài giây!" };
+  }
+
+  try {
     var qaSheet = ss.getSheetByName("Q&A");
-    var colIndex = (voteType === 'up') ? 5 : 6; 
-    
-    var cell = qaSheet.getRange(rowIndex, colIndex);
-    var currentVotes = parseInt(cell.getValue()) || 0;
-    
-    // Trừ đi 1 điểm, không để số điểm nhỏ hơn 0
-    cell.setValue(Math.max(0, currentVotes - 1));
-    
-    // Trả về số lượt Vote mới nhất của cả 2 cột để giao diện cập nhật
-    var totalUp = parseInt(qaSheet.getRange(rowIndex, 5).getValue()) || 0;
-    var totalDown = parseInt(qaSheet.getRange(rowIndex, 6).getValue()) || 0;
-    
-    return { up: totalUp, down: totalDown };
+    if (!qaSheet) return { success: false, message: "Không tìm thấy bảng Q&A!" };
+
+    var rIdx = parseInt(rowIndex, 10);
+    if (isNaN(rIdx) || rIdx < 2 || rIdx > qaSheet.getLastRow()) {
+      return { success: false, message: "Không tìm thấy bài viết cần bình chọn!" };
+    }
+
+    // Tự động thêm tiêu đề Cột H nếu sheet cũ chưa có
+    if (!String(qaSheet.getRange(1, 8).getValue() || "").trim()) {
+      qaSheet.getRange(1, 8).setValue("Lịch sử Vote").setFontWeight("bold").setBackground("#154c79").setFontColor("white");
+    }
+
+    var rowVals = qaSheet.getRange(rIdx, 5, 1, 4).getValues()[0]; // Cột E(5), F(6), G(7), H(8)
+    var totalUp = parseInt(rowVals[0], 10) || 0;
+    var totalDown = parseInt(rowVals[1], 10) || 0;
+    var rawVoteMap = String(rowVals[3] || "").trim();
+
+    var voteMap = {};
+    if (rawVoteMap) {
+      try {
+        var parsed = JSON.parse(rawVoteMap);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          voteMap = parsed;
+        }
+      } catch (e) {
+        voteMap = {};
+      }
+    }
+
+    var prevVote = voteMap[cleanMssv] || "";
+    var alreadyVoted = false;
+    var msg = "";
+
+    if (mode === "undo") {
+      // Chủ động bấm lại nút đang chọn để hủy bình chọn
+      if (prevVote === voteType) {
+        delete voteMap[cleanMssv];
+        if (voteType === "up") totalUp = Math.max(0, totalUp - 1);
+        else totalDown = Math.max(0, totalDown - 1);
+      }
+    } else {
+      if (prevVote === voteType) {
+        // Chặn cộng trùng nếu mở 2 trình duyệt cùng lúc rồi bấm lại
+        alreadyVoted = true;
+        msg = "Tài khoản của bạn đã bình chọn mục này rồi!";
+      } else if (prevVote === "") {
+        // Chưa bình chọn -> cộng 1
+        voteMap[cleanMssv] = voteType;
+        if (voteType === "up") totalUp += 1;
+        else totalDown += 1;
+      } else {
+        // Đang chọn nút kia -> tự chuyển đổi sang nút mới (mỗi tài khoản chỉ giữ 1 lựa chọn)
+        voteMap[cleanMssv] = voteType;
+        if (voteType === "up") {
+          totalUp += 1;
+          totalDown = Math.max(0, totalDown - 1);
+        } else {
+          totalDown += 1;
+          totalUp = Math.max(0, totalUp - 1);
+        }
+      }
+    }
+
+    qaSheet.getRange(rIdx, 5, 1, 2).setValues([[totalUp, totalDown]]);
+    qaSheet.getRange(rIdx, 8).setValue(JSON.stringify(voteMap));
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      up: totalUp,
+      down: totalDown,
+      userVote: voteMap[cleanMssv] || "",
+      alreadyVoted: alreadyVoted,
+      message: msg
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function undoVote(rowIndex, voteType, mssv) {
+  return submitVote(rowIndex, voteType, mssv, "undo");
 }
 
 function updateUserProfile(mssv, chuyenNganh, khoa, khoaHoc, nhom, avatar) {

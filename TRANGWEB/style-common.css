@@ -9493,3 +9493,48 @@ body.dark-mode .btn-vote.down.voted {
     color: #fca5a5 !important;
     border-color: #ef4444 !important;
 }
+
+/* Thanh đính kèm tệp/ảnh gọn bên trong khung bình luận Q&A */
+.qa-upload-bar-mini {
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+}
+.qa-btn-attach-mini {
+    background: #ffffff;
+    color: #0f4c81;
+    border: 1px solid #93c5fd;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 11px;
+    transition: all 0.16s ease;
+}
+.qa-btn-attach-mini:hover {
+    background: #0f4c81;
+    color: #ffffff;
+    border-color: #0f4c81;
+}
+.msg-sv .qa-attachments-wrap,
+.msg-admin .qa-attachments-wrap {
+    margin-top: 8px;
+    margin-bottom: 4px;
+}
+.msg-sv .qa-attach-img-grid,
+.msg-admin .qa-attach-img-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 185px));
+}
+body.dark-mode .qa-upload-bar-mini {
+    background: #0f172a;
+    border-color: #334155;
+}
+body.dark-mode .qa-btn-attach-mini {
+    background: #1e293b;
+    color: #7dd3fc;
+    border-color: #334155;
+}
+body.dark-mode .qa-btn-attach-mini:hover {
+    background: #0284c7;
+    color: #ffffff;
+}

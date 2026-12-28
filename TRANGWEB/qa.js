@@ -457,7 +457,91 @@ function renderQaAttachmentsHtml(files) {
     return html;
 }
 
+window.qaSlotFiles = window.qaSlotFiles || {};
+
+window.renderQaMiniUploadBar = function(slotKey) {
+    return `
+    <div class="qa-upload-bar-mini mb-2">
+        <input type="file" id="qaFileInput_${slotKey}" class="d-none" multiple
+               accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.zip,.rar"
+               onchange="onQaSlotFilesSelected('${slotKey}', this)">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <button type="button" class="btn btn-sm qa-btn-attach-mini" onclick="document.getElementById('qaFileInput_${slotKey}').click()">
+                <i class="fa-solid fa-paperclip me-1"></i> Đính kèm tệp / Ảnh
+            </button>
+            <small class="text-muted" style="font-size: 11.5px;">Tối đa ${QA_MAX_FILES} tệp (10MB/tệp)</small>
+        </div>
+        <div id="qaFilePreview_${slotKey}" class="qa-upload-preview-list d-none mt-2"></div>
+    </div>`;
+};
+
+window.onQaSlotFilesSelected = function(slotKey, inputEl) {
+    window.qaSlotFiles[slotKey] = window.qaSlotFiles[slotKey] || [];
+    let files = Array.from(inputEl.files || []);
+    for (let f of files) {
+        if (window.qaSlotFiles[slotKey].length >= QA_MAX_FILES) {
+            alert(`Chỉ được đính kèm tối đa ${QA_MAX_FILES} tệp tin mỗi bình luận!`);
+            break;
+        }
+        if (f.size > QA_MAX_FILE_SIZE) {
+            alert(`Tệp "${f.name}" vượt quá giới hạn 10MB!`);
+            continue;
+        }
+        window.qaSlotFiles[slotKey].push(f);
+    }
+    inputEl.value = '';
+    renderQaSlotFilesPreview(slotKey);
+};
+
+window.removeQaSlotFile = function(slotKey, idx) {
+    if (!window.qaSlotFiles[slotKey]) return;
+    window.qaSlotFiles[slotKey].splice(idx, 1);
+    renderQaSlotFilesPreview(slotKey);
+};
+
+window.clearQaSlotFiles = function(slotKey) {
+    window.qaSlotFiles[slotKey] = [];
+    renderQaSlotFilesPreview(slotKey);
+};
+
+window.renderQaSlotFilesPreview = function(slotKey) {
+    let box = $(`#qaFilePreview_${slotKey}`);
+    if (!box.length) return;
+    let list = window.qaSlotFiles[slotKey] || [];
+    if (!list.length) {
+        box.addClass('d-none').html('');
+        return;
+    }
+    let html = list.map((f, idx) => {
+        let meta = getQaFileMetaStyle(f.name, f.type);
+        return `
+        <div class="qa-upload-chip">
+            <span class="qa-file-ico ${meta.cls}"><i class="${meta.icon}"></i></span>
+            <span class="qa-upload-chip-name" title="${escapeQaHtml(f.name)}">${escapeQaHtml(f.name)}</span>
+            <span class="qa-upload-chip-size">${formatQaFileSize(f.size)}</span>
+            <button type="button" class="qa-upload-chip-rm" onclick="removeQaSlotFile('${slotKey}', ${idx})" title="Gỡ tệp">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>`;
+    }).join('');
+    box.removeClass('d-none').html(html);
+};
+
+window.uploadQaSlotFiles = async function(slotKey, mssv, onProgress) {
+    let list = window.qaSlotFiles[slotKey] || [];
+    if (!list.length) return { files: [], filesTag: '' };
+    let uploaded = await uploadQaFilesBatch(list, mssv, onProgress);
+    let filesTag = uploaded.length > 0 ? `[QA_FILES]${JSON.stringify(uploaded)}[/QA_FILES]` : '';
+    return { files: uploaded, filesTag: filesTag };
+};
+
 window.openQaAttachmentFile = function(url, title, isImage, fileId) {
+    // Nếu đang mở Modal Q&A Học phần hoặc đang xem tài liệu sẵn -> mở tab mới để không bị đè/che mất bài đang học
+    if ($('#courseQAModal').is(':visible') || $('#documentViewerModal').is(':visible')) {
+        window.open(url, '_blank', 'noopener');
+        return;
+    }
+
     let previewUrl = (fileId && !isImage) ? `https://drive.google.com/file/d/${fileId}/preview` : url;
     let dlUrl = fileId ? `https://drive.google.com/uc?export=download&id=${fileId}` : url;
 
@@ -667,7 +751,9 @@ function parseThread(text, rowIndex) {
                 }
             }
 
-            let svFormattedMsg = window.safeFormatTextQA(svMsg);
+            let extractedSv = extractQaFilesFromRaw(svMsg);
+            let svFormattedMsg = extractedSv.textWithoutFiles ? window.safeFormatTextQA(extractedSv.textWithoutFiles) : '';
+            let svAttachHtml = renderQaAttachmentsHtml(extractedSv.files);
             let isMyComment = (myCleanMssv !== "" && cleanRawMssv !== "" && myCleanMssv === cleanRawMssv);
             let canManageComment = isMyComment || isSysAdmin;
 
@@ -682,13 +768,20 @@ function parseThread(text, rowIndex) {
                         ${avatarHtml}
                         <div class="flex-grow-1 min-w-0">
                             <strong style="color: #0f4c81;">${svName}</strong>${timeHtml}
-                            <div class="mt-1 bg-transparent p-0 pt-1" style="font-weight: normal; color: #334155;">${svFormattedMsg}</div>
+                            ${svFormattedMsg ? `<div class="mt-1 bg-transparent p-0 pt-1" style="font-weight: normal; color: #334155;">${svFormattedMsg}</div>` : ''}
+                            ${svAttachHtml}
                             ${actionBtnsHtml}
                         </div>
                     </div>`;
         } else {
-            let adminText = window.safeFormatTextQA(content);
-            html += `<div class="msg-admin"><i class="fa-solid fa-user-shield me-2"></i><strong>Admin:</strong><br><div class="mt-1" style="font-weight: normal;">${adminText}</div>`;
+            let extractedAdmin = extractQaFilesFromRaw(content);
+            let adminText = extractedAdmin.textWithoutFiles ? window.safeFormatTextQA(extractedAdmin.textWithoutFiles) : '';
+            let adminAttachHtml = renderQaAttachmentsHtml(extractedAdmin.files);
+            html += `<div class="msg-admin"><i class="fa-solid fa-user-shield me-2"></i><strong>Admin:</strong>`;
+            if (adminText) {
+                html += `<div class="mt-1" style="font-weight: normal;">${adminText}</div>`;
+            }
+            html += `${adminAttachHtml}`;
             if (isSysAdmin) {
                 html += `<div class="mt-2 d-flex justify-content-end gap-1">
                             <button class="btn btn-sm btn-outline-warning py-0 px-2" onclick="openEditQAModal(${rowIndex}, ${index})" style="font-size: 12px;"><i class="fa-solid fa-pen me-1"></i>Sửa</button>
@@ -922,6 +1015,7 @@ function loadQAData() {
                             
                             <div id="replyBox-${rowIndex}" class="reply-box d-none mt-3">
                                 <textarea id="txtReply-${rowIndex}" class="form-control mb-2 bg-transparent" rows="2" placeholder="Nhập bình luận hoặc ý kiến của bạn..."></textarea>
+                                ${renderQaMiniUploadBar('qa_sv_' + rowIndex)}
                                 <div class="d-flex gap-2">
                                     <button class="btn btn-sm btn-primary fw-bold" onclick="sendReply(${rowIndex})" id="btnSendReply-${rowIndex}" style="background: var(--primary-color); border:none;">Gửi bình luận</button>
                                     <button class="btn btn-sm btn-light border" onclick="$('#replyBox-${rowIndex}').addClass('d-none')">Hủy</button>
@@ -932,6 +1026,7 @@ function loadQAData() {
                         html += `<div class="mt-3 p-3 rounded" style="background: #fff; border: 1px dashed var(--accent-red);">
                                     <h6 class="mb-2" style="color: var(--accent-red); font-size: 14px; font-weight: 700;"><i class="fa-solid fa-user-shield"></i> Trả lời vào chuỗi (Admin)</h6>
                                     <textarea id="txtAdminReply-${rowIndex}" class="form-control mb-2" rows="2" placeholder="Nhập trả lời dành cho sinh viên..."></textarea>
+                                    ${renderQaMiniUploadBar('qa_admin_' + rowIndex)}
                                     <button class="btn btn-sm text-white fw-bold" style="background: var(--accent-red);" onclick="sendAdminReply(${rowIndex})" id="btnAdminSubmit-${rowIndex}"><i class="fa-solid fa-reply"></i> Đăng câu trả lời</button>
                                  </div>`;
                     }
@@ -978,12 +1073,16 @@ function deleteThreadPart(rowIndex, partIndex) {
 let editQARowIndex = -1;
 let editQAPartIndex = -1;
 window.editQACommentMeta = null;
+window.qaEditCommentExistingFiles = [];
+window.qaEditCommentNewFiles = [];
 
 function openEditQAModal(rowIndex, partIndex) {
     editQARowIndex = rowIndex;
     editQAPartIndex = partIndex;
 
     let rawPart = String((window.qaThreadParts[rowIndex] && window.qaThreadParts[rowIndex][partIndex]) || '').trim();
+    let rawBody = rawPart;
+
     if (rawPart.startsWith("[SV]") && rawPart.endsWith("[/SV]")) {
         let inner = rawPart.slice(4, -5).trim();
         let outerTimePrefix = "";
@@ -1005,40 +1104,141 @@ function openEditQAModal(rowIndex, partIndex) {
             }
         }
         window.editQACommentMeta = { isSV: true, outerTimePrefix: outerTimePrefix, metaPrefix: metaPrefix };
-        $('#editQAText').val(msgBody);
+        rawBody = msgBody;
     } else {
         window.editQACommentMeta = { isSV: false };
-        $('#editQAText').val(rawPart);
+        rawBody = rawPart;
     }
 
+    let extracted = extractQaFilesFromRaw(rawBody);
+    window.qaEditCommentExistingFiles = Array.isArray(extracted.files)
+        ? extracted.files.map(f => Object.assign({}, f))
+        : [];
+    window.qaEditCommentNewFiles = [];
+
+    $('#editQAText').val(extracted.textWithoutFiles || '');
+    renderQaEditCommentFilesPreview();
     $('#editQAModal').modal('show');
 }
 
-function saveEditQA() {
+window.onQaEditCommentFilesSelected = function(inputEl) {
+    let files = Array.from(inputEl.files || []);
+    for (let f of files) {
+        if (window.qaEditCommentExistingFiles.length + window.qaEditCommentNewFiles.length >= QA_MAX_FILES) {
+            alert(`Mỗi bình luận chỉ được đính kèm tối đa ${QA_MAX_FILES} tệp tin!`);
+            break;
+        }
+        if (f.size > QA_MAX_FILE_SIZE) {
+            alert(`Tệp "${f.name}" vượt quá giới hạn 10MB!`);
+            continue;
+        }
+        window.qaEditCommentNewFiles.push(f);
+    }
+    inputEl.value = '';
+    renderQaEditCommentFilesPreview();
+};
+
+window.removeQaEditCommentExistingFile = function(idx) {
+    window.qaEditCommentExistingFiles.splice(idx, 1);
+    renderQaEditCommentFilesPreview();
+};
+
+window.removeQaEditCommentNewFile = function(idx) {
+    window.qaEditCommentNewFiles.splice(idx, 1);
+    renderQaEditCommentFilesPreview();
+};
+
+function renderQaEditCommentFilesPreview() {
+    let box = $('#qaEditCommentFilesPreview');
+    if (!box.length) return;
+    if (!window.qaEditCommentExistingFiles.length && !window.qaEditCommentNewFiles.length) {
+        box.addClass('d-none').html('');
+        return;
+    }
+
+    let html = '';
+    window.qaEditCommentExistingFiles.forEach((f, idx) => {
+        let meta = getQaFileMetaStyle(f.name, f.mime);
+        html += `
+        <div class="qa-upload-chip">
+            <span class="qa-file-ico ${meta.cls}"><i class="${meta.icon}"></i></span>
+            <span class="qa-upload-chip-name" title="${escapeQaHtml(f.name)}">${escapeQaHtml(f.name)}</span>
+            <span class="qa-upload-chip-size">${formatQaFileSize(f.size)}</span>
+            <button type="button" class="qa-upload-chip-rm" onclick="removeQaEditCommentExistingFile(${idx})" title="Xóa tệp này">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>`;
+    });
+
+    window.qaEditCommentNewFiles.forEach((f, idx) => {
+        let meta = getQaFileMetaStyle(f.name, f.type);
+        html += `
+        <div class="qa-upload-chip is-new">
+            <span class="qa-file-ico ${meta.cls}"><i class="${meta.icon}"></i></span>
+            <span class="qa-upload-chip-name" title="${escapeQaHtml(f.name)}">${escapeQaHtml(f.name)}</span>
+            <span class="qa-upload-chip-size">${formatQaFileSize(f.size)} • Mới</span>
+            <button type="button" class="qa-upload-chip-rm" onclick="removeQaEditCommentNewFile(${idx})" title="Gỡ tệp">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>`;
+    });
+
+    box.removeClass('d-none').html(html);
+}
+
+async function saveEditQA() {
     let newText = $('#editQAText').val().trim();
-    if (newText === "") { alert("Nội dung không được để trống!"); return; }
+    if (newText === "" && window.qaEditCommentExistingFiles.length === 0 && window.qaEditCommentNewFiles.length === 0) {
+        alert("Nội dung bình luận không được để trống!");
+        return;
+    }
 
     let btn = $('#btnSaveEditQA');
-    btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...').prop('disabled', true);
+    let origHtml = btn.html();
+    btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Đang lưu...').prop('disabled', true);
 
-    let finalPart = newText;
-    if (window.editQACommentMeta && window.editQACommentMeta.isSV) {
-        finalPart = `[SV]\n${window.editQACommentMeta.outerTimePrefix}${window.editQACommentMeta.metaPrefix}${newText}\n[/SV]`;
+    try {
+        let activeUser = (typeof currentUser !== 'undefined' && currentUser)
+            ? currentUser
+            : (JSON.parse(localStorage.getItem('currentUser') || 'null'));
+        let mssvVal = activeUser ? activeUser.mssv : '';
+
+        let newlyUploaded = [];
+        if (window.qaEditCommentNewFiles.length > 0) {
+            newlyUploaded = await uploadQaFilesBatch(window.qaEditCommentNewFiles, mssvVal, (cur, total) => {
+                btn.html(`<i class="fa-solid fa-spinner fa-spin me-1"></i> Tải tệp ${cur}/${total}...`);
+            });
+            btn.html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Đang lưu...');
+        }
+
+        let finalFiles = window.qaEditCommentExistingFiles.concat(newlyUploaded);
+        let bodyParts = [];
+        if (newText) bodyParts.push(newText);
+        if (finalFiles.length > 0) bodyParts.push(`[QA_FILES]${JSON.stringify(finalFiles)}[/QA_FILES]`);
+        let combinedBody = bodyParts.join('\n\n');
+
+        let finalPart = combinedBody;
+        if (window.editQACommentMeta && window.editQACommentMeta.isSV) {
+            finalPart = `[SV]\n${window.editQACommentMeta.outerTimePrefix}${window.editQACommentMeta.metaPrefix}${combinedBody}\n[/SV]`;
+        }
+        window.qaThreadParts[editQARowIndex][editQAPartIndex] = finalPart;
+
+        postToGAS({
+            action: "updateQAThread",
+            rowIndex: editQARowIndex,
+            fullText: window.qaThreadParts[editQARowIndex].join("\n\n")
+        }, function() {
+            btn.html(origHtml).prop('disabled', false);
+            $('#editQAModal').modal('hide');
+            refreshActiveQAViews();
+        }, function() {
+            alert("Lỗi kết nối máy chủ!");
+            btn.html(origHtml).prop('disabled', false);
+        });
+    } catch (err) {
+        alert(err.message || "Lỗi khi tải tệp tin!");
+        btn.html(origHtml).prop('disabled', false);
     }
-    window.qaThreadParts[editQARowIndex][editQAPartIndex] = finalPart;
-
-    postToGAS({
-        action: "updateQAThread",
-        rowIndex: editQARowIndex,
-        fullText: window.qaThreadParts[editQARowIndex].join("\n\n")
-    }, function() {
-        btn.html('Lưu thay đổi').prop('disabled', false);
-        $('#editQAModal').modal('hide');
-        refreshActiveQAViews();
-    }, function() {
-        alert("Lỗi kết nối máy chủ!");
-        btn.html('Lưu thay đổi').prop('disabled', false);
-    });
 }
 
 // CHỈNH SỬA BÀI ĐĂNG CHÍNH (CHO CHÍNH CHỦ SV & ADMIN)
@@ -1181,8 +1381,8 @@ window.saveEditQAQuestion = async function() {
 function deleteQA(rowIndex) {
     if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ bài đăng này không?")) return;
     let btn = $(`#btnDelQA-${rowIndex}`);
-    let origHtml = btn.html();
-    btn.html('<i class="fa-solid fa-spinner fa-spin"></i>').prop('disabled', true);
+    let origHtml = btn.length ? btn.html() : '';
+    if (btn.length) btn.html('<i class="fa-solid fa-spinner fa-spin"></i>').prop('disabled', true);
 
     postToGAS({
         action: "deleteQA",
@@ -1190,39 +1390,86 @@ function deleteQA(rowIndex) {
         mssv: currentUser ? currentUser.mssv : ""
     }, function(res) {
         alert(res);
-        loadQAData();
-        checkNewQA();
+        refreshActiveQAViews();
     }, function() {
         alert("Lỗi kết nối máy chủ!");
-        btn.html(origHtml).prop('disabled', false);
+        if (btn.length) btn.html(origHtml).prop('disabled', false);
     });
 }
 
+async function sendReply(rowIndex) {
+    let slotKey = 'qa_sv_' + rowIndex;
+    let replyText = $(`#txtReply-${rowIndex}`).val().trim();
+    let hasFiles = (window.qaSlotFiles[slotKey] || []).length > 0;
+    if (!replyText && !hasFiles) {
+        alert("Vui lòng nhập nội dung bình luận hoặc đính kèm tệp!");
+        return;
+    }
 
-function sendReply(rowIndex) { 
-    let replyText = $(`#txtReply-${rowIndex}`).val().trim(); 
-    if (!replyText) { alert("Vui lòng nhập nội dung phản hồi!"); return; } 
-    
     let studentMssv = currentUser ? currentUser.mssv : "Ẩn danh";
-    
-    // Lấy thời gian hiện tại
     let now = new Date();
     let timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-    
-    // Đóng gói cấu trúc mới: MSSV:::Thời gian:::Nội dung
-    let formattedReply = studentMssv + ":::" + timeStr + ":::" + replyText;
-    
-    let btn = $(`#btnSendReply-${rowIndex}`); 
-    btn.html('<i class="fa-solid fa-spinner fa-spin"></i>').prop('disabled', true); 
-    
-    postToGAS({ action: "replyToAdmin", rowIndex: rowIndex, replyText: formattedReply }, function(response) { 
-        alert(response); loadQAData(); checkNewQA(); 
-    }, function() { 
-        alert("Lỗi khi gửi phản hồi."); btn.html('Gửi phản hồi').prop('disabled', false); 
-    }); 
+
+    let btn = $(`#btnSendReply-${rowIndex}`);
+    let origHtml = btn.html();
+    btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi...').prop('disabled', true);
+
+    try {
+        let upRes = await uploadQaSlotFiles(slotKey, studentMssv, (cur, total) => {
+            btn.html(`<i class="fa-solid fa-spinner fa-spin"></i> Tải tệp ${cur}/${total}...`);
+        });
+        let combinedBody = [replyText, upRes.filesTag].filter(Boolean).join('\n\n');
+        let formattedReply = studentMssv + ":::" + timeStr + ":::" + combinedBody;
+
+        postToGAS({ action: "replyToAdmin", rowIndex: rowIndex, replyText: formattedReply }, function(response) {
+            alert(response);
+            clearQaSlotFiles(slotKey);
+            loadQAData();
+            checkNewQA();
+        }, function() {
+            alert("Lỗi khi gửi phản hồi.");
+            btn.html(origHtml).prop('disabled', false);
+        });
+    } catch (err) {
+        alert(err.message || "Lỗi khi tải tệp đính kèm!");
+        btn.html(origHtml).prop('disabled', false);
+    }
 }
 
-        function sendAdminReply(rowIndex) { let replyText = $(`#txtAdminReply-${rowIndex}`).val().trim(); if (!replyText) { alert("Vui lòng nhập nội dung trả lời!"); return; } let btn = $(`#btnAdminSubmit-${rowIndex}`); btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...').prop('disabled', true); postToGAS({ action: "adminReplyQuestion", rowIndex: rowIndex, replyText: replyText }, function(response) { alert(response); loadQAData(); checkNewQA();  }, function() { alert("Lỗi khi gửi trả lời."); btn.html('<i class="fa-solid fa-reply"></i> Đăng câu trả lời').prop('disabled', false); }); }
+async function sendAdminReply(rowIndex) {
+    let slotKey = 'qa_admin_' + rowIndex;
+    let replyText = $(`#txtAdminReply-${rowIndex}`).val().trim();
+    let hasFiles = (window.qaSlotFiles[slotKey] || []).length > 0;
+    if (!replyText && !hasFiles) {
+        alert("Vui lòng nhập nội dung trả lời hoặc đính kèm tệp!");
+        return;
+    }
+
+    let btn = $(`#btnAdminSubmit-${rowIndex}`);
+    let origHtml = btn.html();
+    btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...').prop('disabled', true);
+
+    try {
+        let adminMssv = currentUser ? currentUser.mssv : "ADMIN";
+        let upRes = await uploadQaSlotFiles(slotKey, adminMssv, (cur, total) => {
+            btn.html(`<i class="fa-solid fa-spinner fa-spin"></i> Tải tệp ${cur}/${total}...`);
+        });
+        let combinedBody = [replyText, upRes.filesTag].filter(Boolean).join('\n\n');
+
+        postToGAS({ action: "adminReplyQuestion", rowIndex: rowIndex, replyText: combinedBody }, function(response) {
+            alert(response);
+            clearQaSlotFiles(slotKey);
+            loadQAData();
+            checkNewQA();
+        }, function() {
+            alert("Lỗi khi gửi trả lời.");
+            btn.html(origHtml).prop('disabled', false);
+        });
+    } catch (err) {
+        alert(err.message || "Lỗi khi tải tệp đính kèm!");
+        btn.html(origHtml).prop('disabled', false);
+    }
+}
 
 // Hàm áp dụng KaTeX cho một khu vực cụ thể
 function applyKaTeX(elementId) {
@@ -1616,15 +1863,16 @@ $(document).ready(function() {
                     <div class="p-3 bg-white rounded border border-primary-subtle shadow-sm">
                         <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-pen-nib me-2"></i>Đặt câu hỏi / Thảo luận mới</h6>
                         <textarea id="txtCourseNewQA" class="form-control mb-2 border-primary-subtle" rows="3" placeholder="Nhập thắc mắc hoặc nội dung trao đổi của bạn tại đây..."></textarea>
-                        <div class="text-end">
-                            <button class="btn text-white fw-bold px-4" style="background-color: #0f4c81; border-radius: 8px;" onclick="submitCourseNewQA()">
+                        ${renderQaMiniUploadBar('course_new')}
+                        <div class="text-end mt-2">
+                            <button id="btnSubmitCourseNewQA" class="btn text-white fw-bold px-4" style="background-color: #0f4c81; border-radius: 8px;" onclick="submitCourseNewQA()">
                                 <i class="fa-solid fa-paper-plane me-1"></i> Gửi thảo luận
                             </button>
                         </div>
                     </div>
-<br>
- <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-pen-nib me-2"></i>Lịch sử trao đổi</h6> <br>
-<div id="courseQAList" class="mb-4"></div>
+                    <br>
+                    <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-comments me-2"></i>Lịch sử trao đổi</h6>
+                    <div id="courseQAList" class="mb-4 mt-2"></div>
                 </div>
             </div>
         </div>
@@ -1633,7 +1881,6 @@ $(document).ready(function() {
 });
 
 window.currentCourseQaTopic = "";
-
 window.currentCourseQaLesson = "";
 
 window.openCourseQAModal = function(topic, lessonName) {
@@ -1642,12 +1889,15 @@ window.openCourseQAModal = function(topic, lessonName) {
     $('#courseQAModalTitle').html(`<i class="fa-solid fa-comments me-2"></i> ${lessonName}`);
     $('#courseQAList').html('<div class="text-center py-4"><i class="fa-solid fa-spinner fa-spin fs-3 text-muted"></i><br>Đang tải dữ liệu trao đổi...</div>');
     $('#txtCourseNewQA').val('');
+    clearQaSlotFiles('course_new');
     $('#courseQAModal').modal('show');
     loadCourseQAList();
 };
 
 window.loadCourseQAList = function() {
-    let activeUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+    let activeUser = (typeof currentUser !== 'undefined' && currentUser)
+        ? currentUser
+        : (JSON.parse(localStorage.getItem('currentUser') || 'null'));
 
     let userMapPromise = new Promise((resolve) => {
         if (!window.allUsersMap) {
@@ -1657,11 +1907,11 @@ window.loadCourseQAList = function() {
                 dataType: "json",
                 success: function(users) {
                     window.allUsersMap = {};
-                   users.forEach(u => { 
-    let cleanMssv = String(u.mssv).replace(/\./g, "").trim();
-    window.allUsersMap[u.mssv] = u; 
-    window.allUsersMap[cleanMssv] = u;
-});
+                    users.forEach(u => {
+                        let cleanMssv = String(u.mssv).replace(/\./g, "").trim();
+                        window.allUsersMap[u.mssv] = u;
+                        window.allUsersMap[cleanMssv] = u;
+                    });
                     resolve();
                 },
                 error: () => resolve()
@@ -1679,27 +1929,25 @@ window.loadCourseQAList = function() {
             success: function(data) {
                 let html = '';
                 let count = 0;
+                let isSysAdmin = isCurrentUserSystemAdmin();
 
                 if (data && data.length > 0) {
                     data.forEach(row => {
                         let rawQuestion = row[2] || '';
-                        
+
                         if (rawQuestion.includes(`[LESSON:${window.currentCourseQaLesson}]`)) {
                             count++;
                             let time = row[0];
                             let rawMssv = String(row[1]).replace(/[-|]/g, '');
-                            let cleanRawMssv = rawMssv.replace(/\./g, ""); 
-                            
-                            // Lấy Tên và Avatar từ Map dữ liệu
-                           // Lấy Tên và Avatar từ Map dữ liệu
+                            let cleanRawMssv = rawMssv.replace(/\./g, "").trim();
+
                             let userObj = window.allUsersMap ? window.allUsersMap[cleanRawMssv] : null;
                             let authorName = userObj ? getNaturalShortName(userObj.name) : "Sinh viên";
 
-                            let isSystemAdmin = activeUser && (activeUser.mssv === "51.01.108.008" || activeUser.mssv === "5101108008");
-                            let isMyPost = activeUser && activeUser.mssv && activeUser.mssv.replace(/\./g, "") === cleanRawMssv;
+                            let isMyPost = activeUser && activeUser.mssv && activeUser.mssv.replace(/\./g, "").trim() === cleanRawMssv;
 
                             let displayMssv = "";
-                            if (isSystemAdmin) {
+                            if (isSysAdmin) {
                                 displayMssv = `${rawMssv} - ${authorName}`;
                             } else if (isMyPost) {
                                 displayMssv = `${rawMssv} - ${authorName} <span class="badge bg-success ms-1" style="font-size: 10px;">Bạn</span>`;
@@ -1710,61 +1958,97 @@ window.loadCourseQAList = function() {
                             let answer = row[3] || '';
                             let rowIndex = row[6];
 
-                            let cleanQuestion = rawQuestion.replace(/<span class="badge.*?>.*?<\/span>\s*/g, '')
-                                                           .replace(`[LESSON:${window.currentCourseQaLesson}]`, '')
-                                                           .replace(/<strong>Bài học:.*?<\/strong>\s*/i, '')
-                                                           .trim();
-                            let questionFormatted = window.safeFormatTextQA(cleanQuestion);
+                            // Tách tệp đính kèm + giữ metadata để Sửa bài không mất tag bài học
+                            let extractedFiles = extractQaFilesFromRaw(rawQuestion);
+                            let textNoFiles = extractedFiles.textWithoutFiles;
+                            let postAttachments = extractedFiles.files;
 
-                            // --- BẮT ĐẦU: XỬ LÝ AVATAR TỐI ƯU ---
+                            let topicBadgeRaw = '';
+                            let badgeMatch = textNoFiles.match(/(<span class="badge[^>]*>.*?<\/span>)\s*/);
+                            if (badgeMatch) {
+                                topicBadgeRaw = badgeMatch[1];
+                                textNoFiles = textNoFiles.replace(badgeMatch[0], '');
+                            }
+
+                            let extraHeaderRaw = '';
+                            let cleanQuestion = textNoFiles.trim();
+                            let lessonHeaderMatch = cleanQuestion.match(/^(\[LESSON:[^\]]+\]\s*<strong>Bài học:[\s\S]*?<\/strong>)\s*/i);
+                            if (lessonHeaderMatch) {
+                                extraHeaderRaw = lessonHeaderMatch[1];
+                                cleanQuestion = cleanQuestion.slice(lessonHeaderMatch[0].length).trim();
+                            } else {
+                                extraHeaderRaw = `[LESSON:${window.currentCourseQaLesson}]\n<strong>Bài học: ${window.currentCourseQaLesson}</strong>`;
+                                cleanQuestion = cleanQuestion
+                                    .replace(`[LESSON:${window.currentCourseQaLesson}]`, '')
+                                    .replace(/<strong>Bài học:.*?<\/strong>\s*/i, '')
+                                    .trim();
+                            }
+
+                            window.qaPostCache[rowIndex] = {
+                                rowIndex: rowIndex,
+                                isAdminNotice: false,
+                                topicBadgeRaw: topicBadgeRaw,
+                                extraHeaderRaw: extraHeaderRaw,
+                                editableBody: cleanQuestion,
+                                attachments: postAttachments
+                            };
+
+                            let questionFormatted = cleanQuestion ? window.safeFormatTextQA(cleanQuestion) : '';
+                            let attachmentsHtml = renderQaAttachmentsHtml(postAttachments);
+
+                            // Xử lý Avatar
                             let avatarHtml = '';
                             let userAvatar = userObj ? userObj.avatar : "";
-                            
-                            // Kiểm tra xem User này có Avatar hợp lệ không
                             if (userAvatar && userAvatar.trim() !== '') {
-    let cleanUrl = userAvatar.trim();
-    if (cleanUrl.includes("drive.google.com/file/d/")) {
-        let matchId = cleanUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
-        if (matchId && matchId[1]) cleanUrl = `https://drive.google.com/thumbnail?id=${matchId[1]}&sz=w100`;
-    } else if (cleanUrl.includes("googleusercontent.com")) {
-        cleanUrl = cleanUrl.replace(/=w\d+|-h\d+|-p|-no|-k/g, '').replace(/=s\d+/g, '') + "=w100-h100-p";
-    } else if (cleanUrl.includes("photos.google.com") || cleanUrl.includes("photos.app.goo.gl")) {
-        cleanUrl = `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&w=100&h=100&fit=cover`;
-    }
-    avatarHtml = `<img src="${cleanUrl}" class="rounded-circle me-2 shadow-sm flex-shrink-0 mt-1" style="width: 32px; height: 32px; object-fit: cover; border: 1.5px solid #0f4c81; user-select: none; -webkit-user-drag: none;">`;
-} else {
-                                // Nếu không có Avatar: Tạo Avatar bằng Chữ cái đầu của Tên
+                                let cleanUrl = userAvatar.trim();
+                                if (cleanUrl.includes("drive.google.com/file/d/")) {
+                                    let matchId = cleanUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+                                    if (matchId && matchId[1]) cleanUrl = `https://drive.google.com/thumbnail?id=${matchId[1]}&sz=w100`;
+                                } else if (cleanUrl.includes("googleusercontent.com")) {
+                                    cleanUrl = cleanUrl.replace(/=w\d+|-h\d+|-p|-no|-k/g, '').replace(/=s\d+/g, '') + "=w100-h100-p";
+                                } else if (cleanUrl.includes("photos.google.com") || cleanUrl.includes("photos.app.goo.gl")) {
+                                    cleanUrl = `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&w=100&h=100&fit=cover`;
+                                }
+                                avatarHtml = `<img src="${cleanUrl}" class="rounded-circle me-2 shadow-sm flex-shrink-0 mt-1" style="width: 32px; height: 32px; object-fit: cover; border: 1.5px solid #0f4c81; user-select: none; -webkit-user-drag: none;">`;
+                            } else {
                                 let firstChar = authorName !== "Sinh viên" ? authorName.charAt(0).toUpperCase() : "S";
-                                
-                                // Danh sách màu nền ngẫu nhiên dựa trên mã ASCII của ký tự đầu (giữ cố định màu cho 1 người)
                                 let bgColors = ['#0f4c81', '#10b981', '#e61d4a', '#f59e0b', '#8b5cf6', '#0ea5e9'];
-                                let colorIndex = firstChar.charCodeAt(0) % bgColors.length;
-                                let selectedColor = bgColors[colorIndex];
-
+                                let selectedColor = bgColors[firstChar.charCodeAt(0) % bgColors.length];
                                 avatarHtml = `<div class="text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm flex-shrink-0" style="width: 32px; height: 32px; font-size: 15px; font-weight: bold; background-color: ${selectedColor}; user-select: none;">${firstChar}</div>`;
                             }
-                            // --- KẾT THÚC XỬ LÝ AVATAR ---
+
+                            let canManagePost = isMyPost || isSysAdmin;
+                            let postActionBtns = canManagePost
+                                ? `<div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                        <button class="btn btn-sm btn-outline-warning py-0 px-2 fw-bold" style="font-size: 12px;" onclick="openEditQAQuestionModal(${rowIndex})"><i class="fa-solid fa-pen me-1"></i>Sửa</button>
+                                        <button class="btn btn-sm btn-outline-danger py-0 px-2 fw-bold" style="font-size: 12px;" onclick="deleteQA(${rowIndex})" id="btnDelQA-${rowIndex}"><i class="fa-solid fa-trash me-1"></i>Xóa</button>
+                                   </div>`
+                                : '';
 
                             html += `
                             <div class="mb-4" style="border-left: 3px solid #cbd5e1; padding-left: 15px; margin-left: 5px;">
-                                <div class="d-flex align-items-center mb-2">
-                                    ${avatarHtml}
-                                    <div>
-                                        <div class="fw-bold" style="color: #0f4c81; font-size: 14.5px;">SV: ${displayMssv}</div>
-                                        <div class="text-muted" style="font-size: 12px;"><i class="fa-regular fa-clock me-1"></i>${time}</div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap">
+                                    <div class="d-flex align-items-center">
+                                        ${avatarHtml}
+                                        <div>
+                                            <div class="fw-bold" style="color: #0f4c81; font-size: 14.5px;">SV: ${displayMssv}</div>
+                                            <div class="text-muted" style="font-size: 12px;"><i class="fa-regular fa-clock me-1"></i>${time}</div>
+                                        </div>
                                     </div>
+                                    ${postActionBtns}
                                 </div>
                                 
                                 <div class="bg-white p-3 rounded shadow-sm border border-primary-subtle" style="font-size: 15px; color: #334155; border-radius: 0 12px 12px 12px;">
                                     ${questionFormatted}
+                                    ${attachmentsHtml}
                                 </div>`;
-                                        
+
                             if (answer.trim() !== "") {
-                                html += `<div class="mt-2 ms-4 ps-3" style="border-left: 2px dashed #93c5fd;">${parseThread(answer, rowIndex)}</div>`; 
+                                html += `<div class="mt-2 ms-4 ps-3" style="border-left: 2px dashed #93c5fd;">${parseThread(answer, rowIndex)}</div>`;
                             } else {
                                 html += `<div class="mt-2 ms-4 ps-3 text-muted small fst-italic"><i class="fa-solid fa-reply fa-rotate-180 me-2"></i>Đang chờ Admin phản hồi...</div>`;
                             }
-                            
+
                             html += `
                                 <div class="mt-2 ms-4 ps-3">
                                     <button class="btn btn-sm btn-outline-primary fw-bold mt-2 shadow-sm" onclick="$('#course-replyBox-${rowIndex}').toggleClass('d-none')">
@@ -1772,28 +2056,30 @@ window.loadCourseQAList = function() {
                                     </button>
                                     
                                     <div id="course-replyBox-${rowIndex}" class="d-none mt-3 p-3 bg-light rounded border border-primary-subtle shadow-sm">
-                                         <textarea id="course-txtReply-${rowIndex}" class="form-control mb-2 bg-transparent" rows="2" placeholder="Nhập bình luận của bạn..."></textarea>
-                                        <div class="d-flex gap-2 justify-content-end">
+                                        <textarea id="course-txtReply-${rowIndex}" class="form-control mb-2 bg-transparent" rows="2" placeholder="Nhập bình luận của bạn..."></textarea>
+                                        ${renderQaMiniUploadBar('course_sv_' + rowIndex)}
+                                        <div class="d-flex gap-2 justify-content-end mt-2">
                                             <button class="btn btn-sm btn-light border fw-bold" onclick="$('#course-replyBox-${rowIndex}').addClass('d-none')">Hủy</button>
                                             <button class="btn btn-sm text-white fw-bold" onclick="sendCourseQAReply(${rowIndex})" id="course-btnSendReply-${rowIndex}" style="background: #0f4c81; border:none;">
                                                 <i class="fa-solid fa-paper-plane me-1"></i> Gửi phản hồi
                                             </button>
                                         </div>
                                     </div>`;
-                                    
-                            if (typeof isAdmin !== 'undefined' && isAdmin) { 
+
+                            if (isSysAdmin) {
                                 html += `
                                     <div class="mt-3 p-3 rounded bg-white shadow-sm" style="border: 1px dashed var(--accent-red);">
                                         <h6 class="mb-2" style="color: var(--accent-red); font-size: 14px; font-weight: 700;"><i class="fa-solid fa-user-shield"></i> Trả lời vào chuỗi (Admin)</h6>
                                         <textarea id="course-txtAdminReply-${rowIndex}" class="form-control mb-2" rows="2" placeholder="Nhập trả lời dành cho sinh viên..."></textarea>
+                                        ${renderQaMiniUploadBar('course_admin_' + rowIndex)}
                                         <div class="text-end mt-2">
                                             <button class="btn btn-sm text-white fw-bold" style="background: var(--accent-red);" onclick="sendCourseQAAdminReply(${rowIndex})" id="course-btnAdminSubmit-${rowIndex}">
                                                 <i class="fa-solid fa-reply me-1"></i> Đăng câu trả lời
                                             </button>
                                         </div>
-                                    </div>`; 
+                                    </div>`;
                             }
-                            
+
                             html += `</div></div>`;
                         }
                     });
@@ -1802,7 +2088,7 @@ window.loadCourseQAList = function() {
                 if (count === 0) {
                     html = '<div class="text-center text-muted py-4"><i class="fa-regular fa-comments fs-2 mb-2 opacity-50"></i><br>Chưa có thảo luận nào cho bài học này.<br>Bạn hãy là người đầu tiên nhé!</div>';
                 }
-                
+
                 $('#courseQAList').html(html);
                 if (window.Prism) Prism.highlightAllUnder(document.getElementById('courseQAList'));
                 if (typeof applyKaTeX === 'function') applyKaTeX('courseQAList');
@@ -1811,75 +2097,108 @@ window.loadCourseQAList = function() {
     });
 };
 
-window.submitCourseNewQA = function() {
+window.submitCourseNewQA = async function() {
     let mssvValue = currentUser ? currentUser.mssv : "Khách";
     if (mssvValue === "Khách") { alert("Vui lòng đăng nhập Sinh viên để thảo luận!"); return; }
 
     let text = $('#txtCourseNewQA').val().trim();
-    if (!text) { alert("Vui lòng nhập nội dung!"); return; }
+    let hasFiles = (window.qaSlotFiles['course_new'] || []).length > 0;
+    if (!text && !hasFiles) { alert("Vui lòng nhập nội dung hoặc đính kèm tệp!"); return; }
 
     let topic = window.currentCourseQaTopic || currentSheetName;
     let lesson = window.currentCourseQaLesson;
 
-    // Đóng gói 3 lớp: Thẻ Badge Topic + Mã Ẩn Định Danh Bài + Header in đậm
-    let finalPayload = `<span class="badge mb-2 shadow-sm" style="background-color: #f1f5f9; color: #475569; font-size: 12.5px; border: 1px solid #e2e8f0;"><i class="fa-solid fa-tag me-1" style="color: #0f4c81;"></i> ${topic}</span>\n[LESSON:${lesson}]\n<strong>Bài học: ${lesson}</strong>\n\n${text}`;
-
-    // Fix nút Load bằng ID chính xác
-    let btn = $('#courseQAModal button').last(); 
+    let btn = $('#btnSubmitCourseNewQA');
     let originalHtml = btn.html();
     btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi...').prop('disabled', true);
 
-    postToGAS({ action: "submitQuestion", mssv: mssvValue, question: finalPayload }, function(res) {
-        alert("Đã gửi nội dung trao đổi thành công!");
-        $('#txtCourseNewQA').val('');
+    try {
+        let upRes = await uploadQaSlotFiles('course_new', mssvValue, (cur, total) => {
+            btn.html(`<i class="fa-solid fa-spinner fa-spin"></i> Tải tệp ${cur}/${total}...`);
+        });
+        let body = [text, upRes.filesTag].filter(Boolean).join('\n\n');
+        let finalPayload = `<span class="badge mb-2 shadow-sm" style="background-color: #f1f5f9; color: #475569; font-size: 12.5px; border: 1px solid #e2e8f0;"><i class="fa-solid fa-tag me-1" style="color: #0f4c81;"></i> ${topic}</span>\n[LESSON:${lesson}]\n<strong>Bài học: ${lesson}</strong>\n\n${body}`;
+
+        postToGAS({ action: "submitQuestion", mssv: mssvValue, question: finalPayload }, function() {
+            alert("Đã gửi nội dung trao đổi thành công!");
+            $('#txtCourseNewQA').val('');
+            clearQaSlotFiles('course_new');
+            btn.html(originalHtml).prop('disabled', false);
+            loadCourseQAList();
+            if (typeof checkNewQA === 'function') checkNewQA();
+        }, function() {
+            alert("Lỗi kết nối máy chủ!");
+            btn.html(originalHtml).prop('disabled', false);
+        });
+    } catch (err) {
+        alert(err.message || "Lỗi khi tải tệp đính kèm!");
         btn.html(originalHtml).prop('disabled', false);
-        loadCourseQAList();
-        
-        // Tải ngầm list QA tổng để cập nhật thông báo (nếu có)
-        if (typeof checkNewQA === 'function') checkNewQA();
-    }, function() {
-        alert("Lỗi kết nối máy chủ!");
-        btn.html(originalHtml).prop('disabled', false);
-    });
+    }
 };
 
-window.sendCourseQAReply = function(rowIndex) {
+window.sendCourseQAReply = async function(rowIndex) {
+    let slotKey = 'course_sv_' + rowIndex;
     let replyText = $(`#course-txtReply-${rowIndex}`).val().trim();
-    if (!replyText) { alert("Vui lòng nhập nội dung!"); return; }
+    let hasFiles = (window.qaSlotFiles[slotKey] || []).length > 0;
+    if (!replyText && !hasFiles) { alert("Vui lòng nhập nội dung hoặc đính kèm tệp!"); return; }
 
     let studentMssv = currentUser ? currentUser.mssv : "Ẩn danh";
     let now = new Date();
     let pad = (n) => String(n).padStart(2, '0');
     let timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())} ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
 
-    let formattedReply = studentMssv + ":::" + timeStr + ":::" + replyText;
-
     let btn = $(`#course-btnSendReply-${rowIndex}`);
     let originalBtnHtml = btn.html();
-    btn.html('<i class="fa-solid fa-spinner fa-spin"></i>').prop('disabled', true);
+    btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi...').prop('disabled', true);
 
-    postToGAS({ action: "replyToAdmin", rowIndex: rowIndex, replyText: formattedReply }, function(response) {
-        alert(response);
-        loadCourseQAList();
-    }, function() {
-        alert("Lỗi khi gửi phản hồi.");
+    try {
+        let upRes = await uploadQaSlotFiles(slotKey, studentMssv, (cur, total) => {
+            btn.html(`<i class="fa-solid fa-spinner fa-spin"></i> Tải tệp ${cur}/${total}...`);
+        });
+        let combinedBody = [replyText, upRes.filesTag].filter(Boolean).join('\n\n');
+        let formattedReply = studentMssv + ":::" + timeStr + ":::" + combinedBody;
+
+        postToGAS({ action: "replyToAdmin", rowIndex: rowIndex, replyText: formattedReply }, function(response) {
+            alert(response);
+            clearQaSlotFiles(slotKey);
+            loadCourseQAList();
+        }, function() {
+            alert("Lỗi khi gửi phản hồi.");
+            btn.html(originalBtnHtml).prop('disabled', false);
+        });
+    } catch (err) {
+        alert(err.message || "Lỗi khi tải tệp đính kèm!");
         btn.html(originalBtnHtml).prop('disabled', false);
-    });
+    }
 };
 
-window.sendCourseQAAdminReply = function(rowIndex) {
+window.sendCourseQAAdminReply = async function(rowIndex) {
+    let slotKey = 'course_admin_' + rowIndex;
     let replyText = $(`#course-txtAdminReply-${rowIndex}`).val().trim();
-    if (!replyText) { alert("Vui lòng nhập trả lời!"); return; }
+    let hasFiles = (window.qaSlotFiles[slotKey] || []).length > 0;
+    if (!replyText && !hasFiles) { alert("Vui lòng nhập trả lời hoặc đính kèm tệp!"); return; }
 
     let btn = $(`#course-btnAdminSubmit-${rowIndex}`);
     let originalBtnHtml = btn.html();
-    btn.html('<i class="fa-solid fa-spinner fa-spin"></i>').prop('disabled', true);
+    btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi...').prop('disabled', true);
 
-    postToGAS({ action: "adminReplyQuestion", rowIndex: rowIndex, replyText: replyText }, function(response) {
-        alert(response);
-        loadCourseQAList();
-    }, function() {
-        alert("Lỗi khi gửi trả lời.");
+    try {
+        let adminMssv = currentUser ? currentUser.mssv : "ADMIN";
+        let upRes = await uploadQaSlotFiles(slotKey, adminMssv, (cur, total) => {
+            btn.html(`<i class="fa-solid fa-spinner fa-spin"></i> Tải tệp ${cur}/${total}...`);
+        });
+        let combinedBody = [replyText, upRes.filesTag].filter(Boolean).join('\n\n');
+
+        postToGAS({ action: "adminReplyQuestion", rowIndex: rowIndex, replyText: combinedBody }, function(response) {
+            alert(response);
+            clearQaSlotFiles(slotKey);
+            loadCourseQAList();
+        }, function() {
+            alert("Lỗi khi gửi trả lời.");
+            btn.html(originalBtnHtml).prop('disabled', false);
+        });
+    } catch (err) {
+        alert(err.message || "Lỗi khi tải tệp đính kèm!");
         btn.html(originalBtnHtml).prop('disabled', false);
-    });
+    }
 };

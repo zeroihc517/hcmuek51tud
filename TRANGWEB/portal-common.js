@@ -3545,7 +3545,42 @@
 </div>
     <div class="modal fade" id="adminLoginModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow"><div class="modal-header bg-primary text-white"><h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-user-shield me-2"></i>Xác thực Quản trị viên</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body p-4"><label class="form-label fw-bold">Mật khẩu truy cập</label><input type="password" id="txtAdminPass" class="form-control"><small class="text-danger d-none mt-2 fw-bold" id="adminLoginError">Mật khẩu không chính xác!</small></div><div class="modal-footer border-0"><button type="button" class="btn btn-primary px-4 fw-bold" onclick="verifyAdmin()">Đăng nhập</button></div></div></div></div>
   
-    <div class="modal fade" id="editQAModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content border-0 shadow"><div class="modal-header bg-warning text-dark"><h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh sửa câu trả lời Q&A</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body p-4"><div class="mb-3"><label class="form-label fw-bold">Nội dung câu trả lời</label><textarea id="editQAText" class="form-control" rows="6"></textarea></div></div><div class="modal-footer border-0"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button type="button" class="btn btn-warning px-4 fw-bold" onclick="saveEditQA()" id="btnSaveEditQA">Lưu thay đổi</button></div></div></div></div>
+  <div class="modal fade" id="editQAModal" tabindex="-1" aria-hidden="true" style="z-index: 1075;">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-warning text-dark">
+                <h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh sửa bình luận / câu trả lời</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-muted">Nội dung bình luận</label>
+                    <textarea id="editQAText" class="form-control" rows="5" placeholder="Nhập nội dung mới..."></textarea>
+                </div>
+
+                <!-- Quản lý tệp đính kèm khi sửa bình luận (Xóa tệp cũ / Thêm tệp mới) -->
+                <div class="qa-upload-bar">
+                    <input type="file" id="qaEditCommentFileInput" class="d-none" multiple
+                           accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.zip,.rar"
+                           onchange="onQaEditCommentFilesSelected(this)">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <span class="fw-bold small text-secondary"><i class="fa-solid fa-paperclip me-1"></i>Tệp đính kèm</span>
+                        <button type="button" class="btn btn-sm qa-btn-attach" onclick="document.getElementById('qaEditCommentFileInput').click()">
+                            <i class="fa-solid fa-plus me-1"></i> Thêm tệp / Ảnh
+                        </button>
+                    </div>
+                    <div id="qaEditCommentFilesPreview" class="qa-upload-preview-list d-none mt-2"></div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-light border fw-bold" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-warning px-4 fw-bold" onclick="saveEditQA()" id="btnSaveEditQA">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 <!-- MODAL CHỈNH SỬA BÀI ĐĂNG CHÍNH Q&A (CHÍNH CHỦ SV & ADMIN) -->
 <div class="modal fade" id="editQAQuestionModal" tabindex="-1" aria-hidden="true" style="z-index: 1075;">
     <div class="modal-dialog modal-dialog-centered modal-lg">
