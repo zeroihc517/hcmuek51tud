@@ -3190,7 +3190,7 @@
         </div>
            </header>
 
-                <div class="instructor-card border-start-0" style="border-top: 4px solid var(--primary-color);">
+                <div class="instructor-card border-start-0" id="qaComposerCard" style="border-top: 4px solid var(--primary-color);">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <h6 class="m-0" id="qaComposerHeading">Đặt câu hỏi cho Admin</h6>
 
@@ -3255,7 +3255,21 @@
 
 <!-- Khung 1: Nhập văn bản thường (Giữ nguyên của bạn) -->
 <textarea id="txtQuestion" class="form-control mb-3 p-3" rows="3" placeholder="Nhập câu hỏi hoặc vướng mắc của bạn tại đây... Bạn có thể nhập công thức Toán học bằng cách gõ LaTeX, ví dụ: $\int_{0}^{y} f(x) dx$"></textarea>
-
+<!-- KHU VỰC ĐÍNH KÈM TỆP TIN / HÌNH ẢNH -->
+<div class="qa-upload-bar mb-3">
+    <input type="file" id="qaFileInput" class="d-none" multiple
+           accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.zip,.rar"
+           onchange="onQaFilesSelected(this)">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <button type="button" class="btn btn-sm qa-btn-attach" onclick="document.getElementById('qaFileInput').click()">
+            <i class="fa-solid fa-paperclip me-1"></i> Đính kèm tệp tin / Ảnh
+        </button>
+        <small class="text-muted" style="font-size: 12px;">
+            Hỗ trợ Ảnh, PDF, Word, Excel, PPT, ZIP... (Tối đa 5 tệp, 10MB/tệp)
+        </small>
+    </div>
+    <div id="qaSelectedFilesPreview" class="qa-upload-preview-list d-none mt-2"></div>
+</div>
 <!-- Khung 2: Nhập Code (Ace Editor sẽ chèn vào đây) -->
 <div id="codeEditorContainer" class="mb-3 d-none" style="height: 250px; border: 1px solid #ced4da; border-radius: 8px;"></div>
                     <button class="btn btn-primary fw-bold px-4 py-2" onclick="sendQuestion()" id="btnSubmitQ" style="background: var(--primary-color); border:none;">
@@ -3979,7 +3993,45 @@
     <div class="modal fade" id="adminLoginModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow"><div class="modal-header bg-primary text-white"><h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-user-shield me-2"></i>Xác thực Quản trị viên</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body p-4"><label class="form-label fw-bold">Mật khẩu truy cập</label><input type="password" id="txtAdminPass" class="form-control"><small class="text-danger d-none mt-2 fw-bold" id="adminLoginError">Mật khẩu không chính xác!</small></div><div class="modal-footer border-0"><button type="button" class="btn btn-primary px-4 fw-bold" onclick="verifyAdmin()">Đăng nhập</button></div></div></div></div>
   
     <div class="modal fade" id="editQAModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content border-0 shadow"><div class="modal-header bg-warning text-dark"><h6 class="modal-title m-0 fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh sửa câu trả lời Q&A</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body p-4"><div class="mb-3"><label class="form-label fw-bold">Nội dung câu trả lời</label><textarea id="editQAText" class="form-control" rows="6"></textarea></div></div><div class="modal-footer border-0"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button type="button" class="btn btn-warning px-4 fw-bold" onclick="saveEditQA()" id="btnSaveEditQA">Lưu thay đổi</button></div></div></div></div>
+<!-- MODAL CHỈNH SỬA BÀI ĐĂNG CHÍNH Q&A (CHÍNH CHỦ SV & ADMIN) -->
+<div class="modal fade" id="editQAQuestionModal" tabindex="-1" aria-hidden="true" style="z-index: 1075;">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header text-white" style="background-color: #0f4c81;">
+                <h6 class="modal-title m-0 fw-bold" id="editQAQuestionModalTitle">
+                    <i class="fa-solid fa-pen-to-square me-2"></i>Chỉnh sửa bài đăng
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-muted">Nội dung bài đăng / Thông báo</label>
+                    <textarea id="editQAQuestionText" class="form-control" rows="6" placeholder="Nhập nội dung mới..."></textarea>
+                </div>
 
+                <!-- Quản lý tệp đính kèm khi sửa bài -->
+                <div class="qa-upload-bar">
+                    <input type="file" id="qaEditFileInput" class="d-none" multiple
+                           accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.zip,.rar"
+                           onchange="onQaEditFilesSelected(this)">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <span class="fw-bold small text-secondary"><i class="fa-solid fa-paperclip me-1"></i>Tệp đính kèm</span>
+                        <button type="button" class="btn btn-sm qa-btn-attach" onclick="document.getElementById('qaEditFileInput').click()">
+                            <i class="fa-solid fa-plus me-1"></i> Thêm tệp mới
+                        </button>
+                    </div>
+                    <div id="qaEditFilesPreview" class="qa-upload-preview-list d-none mt-2"></div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-light border fw-bold" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn text-white fw-bold px-4" style="background-color: #0f4c81;" onclick="saveEditQAQuestion()" id="btnSaveEditQAQuestion">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
   
 <!-- BẢNG ĐỒNG BỘ HỌC PHẦN HỆ THỐNG (GIAO DIỆN CHUẨN CỔNG ĐĂNG KÝ) -->
 <div class="modal fade" id="systemTkbModal" tabindex="-1" aria-hidden="true">

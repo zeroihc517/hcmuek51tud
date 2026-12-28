@@ -31,7 +31,6 @@ function doGet(e) {
       case "pingPresence": result = pingPresence(e.parameter.uuid, e.parameter.mssv, e.parameter.lastView); break;
       case "getConfigHocKy": result = getConfigHocKy(); break;
       case "getAppDatabase": result = getAppDatabase(); break;
-      case "getChatMessages": result = getChatMessages(); break;
       case "getPrivateMessages": result = getPrivateMessages(e.parameter.mssv); break;
       case "getExerciseStatus": result = getExerciseStatus(e.parameter.mssv, e.parameter.course); break;
       case "getGPAUser": result = getGPAUser(e.parameter.mssv); break;
@@ -90,7 +89,6 @@ function doPost(e) {
     switch(action) {
       case "login": result = loginUser(payload.mssv, payload.password); break;
       case "register": result = registerUser(payload.mssv, payload.password, payload.name); break;
-      case "deleteChatMessage": result = deleteChatMessage(payload.rowIndex, payload.mssv); break;
       case "copySystemTkbToPersonal": 
         result = copySystemTkbToPersonal(payload.mssv, payload.courses); 
         break;
@@ -109,6 +107,9 @@ function doPost(e) {
     payload.base64Data, payload.mimeType, payload.fileName
   );
   break;
+  case "deleteQA": result = deleteQA(payload.rowIndex, payload.mssv); break;
+      case "editQAQuestion": result = editQAQuestion(payload.rowIndex, payload.mssv, payload.question); break;
+      case "uploadQAFile": result = uploadQAFile(payload.mssv, payload.base64Data, payload.mimeType, payload.fileName); break;
   case "saveSingleNote":
         result = saveSingleNote(payload.mssv, payload.hocPhan, payload.maBai, payload.content, payload.updatedAt);
         break;
@@ -162,7 +163,6 @@ case "deleteGroupStudy": result = deleteGroupStudy(payload); break;
 case "editGroupLink": result = editGroupLink(payload.rowIndex, payload.mssv, payload.title, payload.platform, payload.desc, payload.url, payload.assigned); break;
 case "deleteGroupLink": result = deleteGroupLink(payload.rowIndex, payload.mssv); break;
       case "saveGPAUser": result = saveGPAUser(payload.mssv, payload.gpaData); break;  
-      case "sendChat": result = sendChat(payload.mssv, payload.name, payload.message); break;
       case "addDeadlineUser": result = addDeadlineUser(payload.mssv, payload.title, payload.duration, payload.tag, payload.icon, payload.emoji, payload.startDate, payload.endDate); break;
       case "editDeadlineUser": result = editDeadlineUser(payload.rowIndex, payload.mssv, payload.title, payload.duration, payload.tag, payload.icon, payload.emoji, payload.startDate, payload.endDate); break;
       case "updateUserProfile": 
@@ -179,7 +179,6 @@ case "updateSingleProgress":
   result = updateSingleProgress(payload.mssv, payload.hocPhan, payload.progKey, payload.progVal, payload.protectGreen); 
   break;
       case "deleteDeadlineUser": result = deleteDeadlineUser(payload.rowIndex, payload.mssv); break;
-      case "editChatMessage": result = editChatMessage(payload.rowIndex, payload.mssv, payload.newMessage); break;
       case "changePassword": result = changePassword(payload.mssv, payload.oldPassword, payload.newPassword); break;
       case "requestPasswordReset": result = requestPasswordReset(payload.mssv); break;
       case "confirmPasswordReset": result = confirmPasswordReset(payload.mssv, payload.otp, payload.newPassword); break;
@@ -823,75 +822,6 @@ function getAllUsersAccessHistory() {
   return usersList;
 }
 
-function sendChat(mssv, name, message) {
-  var sheet = ss.getSheetByName("ChatHistory");
-  if (!sheet) {
-    sheet = ss.insertSheet("ChatHistory");
-    sheet.appendRow(["Thời gian", "MSSV", "Tên", "Nội dung"]);
-    sheet.getRange("A1:D1").setFontWeight("bold").setBackground("#154c79").setFontColor("white");
-  }
-  
-  var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm:ss");
-  sheet.appendRow([timestamp, mssv, name, message]);
-  
-  var maxRows = 500;
-  if (sheet.getLastRow() > maxRows + 1) {
-    sheet.deleteRows(2, sheet.getLastRow() - maxRows - 1);
-  }
-  return "Đã gửi tin nhắn!";
-}
-
-function getChatMessages() {
-  var sheet = ss.getSheetByName("ChatHistory");
-  if (!sheet || sheet.getLastRow() <= 1) return [];
-  
-  var lastRow = sheet.getLastRow();
-  // Chỉ lấy tối đa 10 tin nhắn mới nhất
-  var startRow = Math.max(2, lastRow - 9); 
-  var numRows = lastRow - startRow + 1;
-  
-  var data = sheet.getRange(startRow, 1, numRows, 4).getDisplayValues();
-  var result = [];
-  
-  for (var i = 0; i < data.length; i++) {
-    result.push({
-      rowIndex: startRow + i, 
-      time: data[i][0],
-      mssv: data[i][1],
-      name: data[i][2],
-      message: data[i][3]
-    });
-  }
-  return result;
-}
-
-function deleteChatMessage(rowIndex, mssv) {
-  var sheet = ss.getSheetByName("ChatHistory");
-  if (!sheet) return "Lỗi: Không tìm thấy dữ liệu.";
-  var row = Number(rowIndex); 
-  var savedMssv = String(sheet.getRange(row, 2).getValue()).trim();
-  var reqMssv = String(mssv).trim();
-  
-  // Chính chủ hoặc Admin mới được xóa
-  if (savedMssv !== reqMssv && reqMssv !== "51.01.108.008" && reqMssv !== "5101108008") {
-    return "Lỗi: Bạn không có quyền xóa tin nhắn này.";
-  }
-  sheet.deleteRow(row);
-  return "Đã xóa tin nhắn.";
-}
-
-function editChatMessage(rowIndex, mssv, newMessage) {
-  var sheet = ss.getSheetByName("ChatHistory");
-  if (!sheet) return "Lỗi: Không tìm thấy dữ liệu.";
-  var row = Number(rowIndex); 
-  var savedMssv = sheet.getRange(row, 2).getValue();
-  if (String(savedMssv).trim() !== String(mssv).trim()) return "Lỗi: Bạn không có quyền sửa tin nhắn này.";
-  sheet.getRange(row, 4).setValue(newMessage);
-  return "Đã cập nhật tin nhắn.";
-}
-
-
-
 // ==========================================
 // CÁC HÀM GET DỮ LIỆU & QUẢN LÝ (WEB/HỌC PHẦN/QA)
 // ==========================================
@@ -1107,13 +1037,18 @@ function submitQuestion(mssv, questionText) {
   }
   var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm:ss");
   qaSheet.appendRow([timestamp, mssv, questionText, "", 0, 0, ""]);
-
+if (String(questionText || "").indexOf("[ADMIN_NOTICE]") === -1) {
   try {
     var recipientEmail = "truongbaochi.toan.hcmue@outlook.com.vn"; 
     var cleanQuestion = questionText.replace(/<[^>]*>/g, '').trim(); 
 
     var subject = "🔔 [Q&A Mới] Có câu hỏi mới từ SV: " + mssv;
-    
+    var emailQuestionHtml = String(questionText || "").replace(/\[QA_FILES\]([\s\S]*?)\[\/QA_FILES\]/, function(_, jsonStr) {
+      try {
+        var arr = JSON.parse(jsonStr);
+        return "<br><br><strong>📎 Tệp đính kèm (" + arr.length + "):</strong> " + arr.map(function(f){ return f.name; }).join(", ");
+      } catch (e) { return ""; }
+    });
     // Thiết kế giao diện Email HTML chuyên nghiệp, có khung màu mè
     var htmlBody = `
       <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
@@ -1152,7 +1087,7 @@ function submitQuestion(mssv, questionText) {
   } catch (emailError) {
     Logger.log("Lỗi khi gửi mail thông báo: " + emailError.toString());
   }
-
+}
   return "Đã gửi câu hỏi thành công!";
 }
 
@@ -1322,9 +1257,95 @@ function adminReplyQuestion(rowIndex, adminReplyText) {
   return "Đã đăng câu trả lời và gửi email thông báo thành công!";
 }
 
-function deleteQA(rowIndex) {
+function isAdminMssvGAS_(mssv) {
+  var clean = String(mssv || "").replace(/\./g, "").trim();
+  return clean === "5101108008";
+}
+
+function deleteQA(rowIndex, mssv) {
   var sheet = ss.getSheetByName("Q&A");
-  try { sheet.deleteRow(rowIndex); return "Đã xóa toàn bộ Q&A này!"; } catch (e) { return "Lỗi khi xóa: " + e.toString(); }
+  if (!sheet) return "Lỗi: Không tìm thấy bảng Q&A.";
+  try {
+    var rIdx = parseInt(rowIndex, 10);
+    var savedMssv = String(sheet.getRange(rIdx, 2).getValue() || "").replace(/\./g, "").trim();
+    var reqMssv = String(mssv || "").replace(/\./g, "").trim();
+
+    if (reqMssv && savedMssv !== reqMssv && !isAdminMssvGAS_(mssv)) {
+      return "Lỗi: Bạn không có quyền xóa bài viết này!";
+    }
+
+    // Dọn file đính kèm trên Drive (nếu có) vào thùng rác
+    var rawQ = String(sheet.getRange(rIdx, 3).getValue() || "");
+    var m = rawQ.match(/\[QA_FILES\]([\s\S]*?)\[\/QA_FILES\]/);
+    if (m && m[1]) {
+      try {
+        var files = JSON.parse(m[1]);
+        files.forEach(function(f) {
+          if (f && f.id) {
+            try { DriveApp.getFileById(f.id).setTrashed(true); } catch (e) {}
+          }
+        });
+      } catch (e) {}
+    }
+
+    sheet.deleteRow(rIdx);
+    return "Đã xóa bài đăng thành công!";
+  } catch (e) {
+    return "Lỗi khi xóa: " + e.toString();
+  }
+}
+
+function editQAQuestion(rowIndex, mssv, newQuestion) {
+  var sheet = ss.getSheetByName("Q&A");
+  if (!sheet) return "Lỗi: Không tìm thấy bảng Q&A.";
+  try {
+    var rIdx = parseInt(rowIndex, 10);
+    var savedMssv = String(sheet.getRange(rIdx, 2).getValue() || "").replace(/\./g, "").trim();
+    var reqMssv = String(mssv || "").replace(/\./g, "").trim();
+
+    if (savedMssv !== reqMssv && !isAdminMssvGAS_(mssv)) {
+      return "Lỗi: Bạn không có quyền chỉnh sửa bài viết này!";
+    }
+
+    sheet.getRange(rIdx, 3).setValue(newQuestion);
+    return "Đã cập nhật bài đăng thành công!";
+  } catch (e) {
+    return "Lỗi khi cập nhật: " + e.toString();
+  }
+}
+
+function uploadQAFile(mssv, base64Data, mimeType, fileName) {
+  try {
+    if (!base64Data) return { success: false, message: "Dữ liệu tệp tin trống!" };
+
+    var cleanBase64 = base64Data.indexOf(",") !== -1 ? base64Data.split(",")[1] : base64Data;
+    var bytes = Utilities.base64Decode(cleanBase64);
+    var safeFileName = fileName || ("qa_file_" + Date.now());
+    var blob = Utilities.newBlob(bytes, mimeType || "application/octet-stream", safeFileName);
+
+    var rootFolder = DriveApp.getFolderById("0B94dawwGKWlgfm1YSk9aTVRvb2ctYzhLOVROT0VQZ1YwX2tjcGhwb1YwdjgyMUJYTFZLVzg");
+    var subFolders = rootFolder.getFoldersByName("QA_Attachments");
+    var targetFolder = subFolders.hasNext() ? subFolders.next() : rootFolder.createFolder("QA_Attachments");
+
+    var file = targetFolder.createFile(blob);
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (shareErr) {}
+
+    var fileId = file.getId();
+    return {
+      success: true,
+      file: {
+        id: fileId,
+        name: safeFileName,
+        mime: mimeType || "",
+        size: bytes.length,
+        url: "https://drive.google.com/file/d/" + fileId + "/view"
+      }
+    };
+  } catch (err) {
+    return { success: false, message: "Lỗi tải tệp lên Drive: " + err.toString() };
+  }
 }
 
 function updateQAThread(rowIndex, fullText) {

@@ -8760,3 +8760,336 @@ body.dark-mode .qa-item.qa-admin-notice-past {
     background: #0f172a !important;
     border-left-color: #38bdf8 !important;
 }
+
+/* ==========================================================================
+   Q&A — CÔNG TẮC ADMIN, THÔNG BÁO ADMIN TÔ ĐỎ VỪA PHẢI & TỆP ĐÍNH KÈM
+   ========================================================================== */
+.qa-admin-switch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #fff1f2;
+    border: 1.5px solid #fda4af;
+    color: #be123c;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+.qa-admin-switch-pill:hover {
+    background: #ffe4e6;
+    border-color: #e11d48;
+}
+.qa-admin-switch-pill:has(input:checked) {
+    background: #e11d48;
+    border-color: #be123c;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.22);
+}
+
+/* Thông báo Admin trong 5 ngày: nền trắng sạch, chỉ nhấn viền đỏ tinh tế */
+.qa-item.qa-admin-notice-active {
+    background: #ffffff !important;
+    border: 1px solid #fecdd3 !important;
+    border-left: 4px solid #e11d48 !important;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px -4px rgba(225, 29, 72, 0.12) !important;
+}
+.qa-item.qa-admin-notice-active .qa-question {
+    color: #1e293b !important;
+    font-weight: 500;
+}
+.qa-admin-pill-red {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #fff1f2;
+    color: #be123c;
+    border: 1px solid #fecdd3;
+}
+
+/* Thông báo Admin sau khi hết 5 ngày */
+.qa-item.qa-admin-notice-past {
+    border-left: 4px solid #0f4c81 !important;
+    background: #ffffff !important;
+}
+
+/* Thanh chọn đính kèm tệp trong khung soạn thảo */
+.qa-upload-bar {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+}
+.qa-btn-attach {
+    background: #ffffff;
+    color: #0f4c81;
+    border: 1.5px solid #0f4c81;
+    border-radius: 999px;
+    font-weight: 700;
+    padding: 4px 14px;
+    font-size: 13px;
+    transition: all 0.16s ease;
+}
+.qa-btn-attach:hover {
+    background: #0f4c81;
+    color: #ffffff;
+}
+.qa-upload-preview-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.qa-upload-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #dbe4ee;
+    font-size: 12.5px;
+    max-width: 100%;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.qa-upload-chip.is-new {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+.qa-upload-chip-name {
+    font-weight: 600;
+    color: #1e293b;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.qa-upload-chip-size {
+    color: #64748b;
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+.qa-upload-chip-rm {
+    border: none;
+    background: #fee2e2;
+    color: #dc2626;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+}
+.qa-upload-chip-rm:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+/* Hiển thị tệp đính kèm bên dưới bài đăng */
+.qa-attachments-wrap {
+    margin-top: 12px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.qa-attach-img-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 220px));
+    gap: 10px;
+}
+.qa-attach-img-card {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.qa-attach-img-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 76, 129, 0.12);
+}
+.qa-attach-img-link {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+.qa-attach-img-link img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.25s ease;
+}
+.qa-attach-img-card:hover .qa-attach-img-link img {
+    transform: scale(1.04);
+}
+.qa-attach-img-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    background: #ffffff;
+    border-top: 1px solid #f1f5f9;
+}
+.qa-attach-dl-mini {
+    color: #0f4c81;
+    font-size: 12.5px;
+    flex-shrink: 0;
+}
+.qa-attach-dl-mini:hover {
+    color: #e11d48;
+}
+
+.qa-attach-doc-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+}
+.qa-attach-doc-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #dbe4ee;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+.qa-attach-doc-card:hover {
+    background: #f1f6fc;
+    border-color: #93b4d4;
+    transform: translateY(-1px);
+}
+.qa-file-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+.qa-upload-chip .qa-file-ico {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+.qa-file-ico.is-pdf   { background: #fee2e2; color: #dc2626; }
+.qa-file-ico.is-doc   { background: #dbeafe; color: #2563eb; }
+.qa-file-ico.is-xls   { background: #dcfce7; color: #16a34a; }
+.qa-file-ico.is-ppt   { background: #ffedd5; color: #ea580c; }
+.qa-file-ico.is-img   { background: #f3e8ff; color: #9333ea; }
+.qa-file-ico.is-zip   { background: #fef3c7; color: #d97706; }
+.qa-file-ico.is-other { background: #e2e8f0; color: #475569; }
+
+.qa-attach-doc-info {
+    flex: 1;
+    min-width: 0;
+}
+.qa-attach-doc-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.qa-attach-doc-meta {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 1px;
+}
+.qa-attach-doc-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+.qa-attach-act-btn {
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.qa-attach-act-btn.is-view {
+    background: #eef4fa;
+    color: #0f4c81;
+    border: 1px solid #cbd5e1;
+}
+.qa-attach-act-btn.is-view:hover {
+    background: #0f4c81;
+    color: #ffffff;
+    border-color: #0f4c81;
+}
+.qa-attach-act-btn.is-dl {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+.qa-attach-act-btn.is-dl:hover {
+    background: #16a34a;
+    color: #ffffff;
+    border-color: #16a34a;
+}
+
+/* Dark Mode */
+body.dark-mode .qa-admin-switch-pill {
+    background: #3f1422;
+    border-color: #be123c;
+    color: #fecdd3;
+}
+body.dark-mode .qa-item.qa-admin-notice-active {
+    background: #131c30 !important;
+    border-color: #4c1d2e !important;
+    border-left-color: #f43f5e !important;
+}
+body.dark-mode .qa-item.qa-admin-notice-active .qa-question {
+    color: #f1f5f9 !important;
+}
+body.dark-mode .qa-admin-pill-red {
+    background: #3f1422;
+    color: #fda4af;
+    border-color: #881337;
+}
+body.dark-mode .qa-item.qa-admin-notice-past {
+    background: #131c30 !important;
+    border-left-color: #38bdf8 !important;
+}
+body.dark-mode .qa-upload-bar,
+body.dark-mode .qa-attach-doc-card,
+body.dark-mode .qa-attach-img-card {
+    background: #0f172a;
+    border-color: #334155;
+}
+body.dark-mode .qa-upload-chip,
+body.dark-mode .qa-attach-img-bar {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+body.dark-mode .qa-upload-chip-name,
+body.dark-mode .qa-attach-doc-name {
+    color: #f8fafc;
+}
