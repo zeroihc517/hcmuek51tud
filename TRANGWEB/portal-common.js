@@ -2904,7 +2904,7 @@
 <h6 class="text-muted fw-bold mb-3"><i class="fa-solid fa-code me-2"></i>Tài nguyên & Hỗ trợ</h6>
 
     <!-- HÀNG 1: CÁC KÊNH HỖ TRỢ CHUNG -->
-<div class="row row-cols-2 row-cols-lg-5 g-4 mb-5">
+<div class="row row-cols-2 row-cols-lg-4 g-4 mb-5">
         <div class="col">
             <div class="link-card-modern" style="cursor:pointer; border-bottom: 4px solid #f59e0b;" onclick="loadTongHopView()">
                 <div class="icon-box position-relative">
@@ -2913,20 +2913,6 @@
                 <div class="card-text-wrapper">
                     <h5>Tổng hợp Link</h5>
                     <p class="card-desc">Các liên kết quan trọng</p>
-                </div>
-            </div>
-        </div>
-        <!-- Thẻ 1: Giải đáp thắc mắc -->
-        <div class="col">
-            <div class="link-card-modern" style="cursor:pointer; border-bottom: 4px solid var(--primary-color);" onclick="openQASection()">
-                <div class="icon-box position-relative">
-            <i class="fa-solid fa-comments" style="color: var(--primary-color);"></i>
-            <!-- Đổi id thành qaInsideBadge -->
-            <span id="qaInsideBadge" class="badge-new-qa d-none" style="position: absolute; top: -5px; right: -25px; padding: 2px 6px;">Mới</span>
-        </div>
-                <div class="card-text-wrapper">
-                    <h5>Giải đáp thắc mắc</h5>
-                    <p class="card-desc">Hỏi đáp & Hỗ trợ chung</p>
                 </div>
             </div>
         </div>

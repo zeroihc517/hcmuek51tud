@@ -52,7 +52,7 @@ window.isQAUnanswered = false;
 window.qaUnansweredCount = 0;
 window.qaAdminNoticeCount = 0;
 window.noticeQAAlertCount = 0;
-window.qaReturnTarget = 'tienich';
+window.qaReturnTarget = 'thongbao';
 
 function parseQATimestampMs(timeStr) {
     let str = String(timeStr || '').trim();
@@ -147,14 +147,8 @@ window.updateNoticeQuickQABadge = function() {
 };
 
 function updateSidebarThaoLuanBadge() {
-    let hasAlert = window.isQAUnanswered || (window.qaAdminNoticeCount > 0);
-    if (hasAlert) {
-        $('#shareCodeSidebarBadge').removeClass('d-none');
-        $('#qaInsideBadge').removeClass('d-none');
-    } else {
-        $('#shareCodeSidebarBadge').addClass('d-none');
-        $('#qaInsideBadge').addClass('d-none');
-    }
+    // Q&A chỉ còn ở trang Thông báo -> không bật nhãn "Mới" trên nút Tiện ích
+    $('#shareCodeSidebarBadge').addClass('d-none');
     updateNoticeQuickQABadge();
 }
 
@@ -225,22 +219,14 @@ window.toggleQaAdminNoticeMode = function() {
 };
 
 window.backFromQASection = function() {
-    if (window.qaReturnTarget === 'thongbao') {
-        loadDataByHocPhan('Thông báo', document.getElementById('btnNavThongBao'));
-    } else {
-        openShareCodeSection();
-    }
+    loadDataByHocPhan('Thông báo', document.getElementById('btnNavThongBao'));
 };
 
-function openQASection(fromSource) {
-    window.qaReturnTarget = (fromSource === 'thongbao') ? 'thongbao' : 'tienich';
+function openQASection() {
+    window.qaReturnTarget = 'thongbao';
     document.title = "Hỗ trợ & Giải đáp | APMA K51 HCMUE";
     resetNavActive();
-    if (window.qaReturnTarget === 'thongbao') {
-        $('#btnNavThongBao').addClass('active');
-    } else {
-        $('#btnNavShareCode').addClass('active');
-    }
+    $('#btnNavThongBao').addClass('active');
     $('#qaSection').removeClass('d-none');
     if (typeof window.setDetailedView === 'function') window.setDetailedView("Giải đáp thắc mắc");
     updateSystemUrl('view', 'qa');
@@ -252,7 +238,6 @@ function openQASection(fromSource) {
         $('#txtMSSV').val('').prop('readonly', false).css({ 'background-color': '#ffffff', 'cursor': 'text' });
     }
 
-    // Hiện công tắc Đăng Thông báo Admin nếu là tài khoản Admin
     if (isCurrentUserSystemAdmin()) {
         $('#qaAdminNoticeModeBox').removeClass('d-none');
     } else {
@@ -758,8 +743,12 @@ function loadQAData() {
     });
 
     userMapPromise.then(() => {
+        let reqMssvParam = (activeUser && !activeUser.isGuest && activeUser.mssv)
+            ? "&mssv=" + encodeURIComponent(activeUser.mssv)
+            : "";
+
         $.ajax({
-            url: SCRIPT_URL + "?action=getQAData",
+            url: SCRIPT_URL + "?action=getQAData" + reqMssvParam,
             method: "GET",
             dataType: "json",
             success: function(data) {
@@ -917,18 +906,14 @@ function loadQAData() {
                         html += `<div class="qa-no-answer"><i class="fa-solid fa-hourglass-half me-2"></i> Đang chờ giải đáp...</div>`;
                     }
 
-                    let uniqueId = "QA_" + time.replace(/\D/g, '') + "_" + rawMssv.replace(/\D/g, '');
-                    let currentUserId = activeUser ? activeUser.mssv : (localStorage.getItem('user_uuid') || "guest");
-                    let voteKey = `voted_qa_${uniqueId}_${currentUserId}`;
-                    let votedType = localStorage.getItem(voteKey);
-
-                    let upClass = votedType === 'up' ? 'btn-vote up voted' : 'btn-vote up';
-                    let downClass = votedType === 'down' ? 'btn-vote down voted' : 'btn-vote down';
+                    let myVote = String(row[8] || '').trim(); // Lấy trực tiếp từ Cột H trong Sheet
+                    let upClass = myVote === 'up' ? 'btn-vote up voted' : 'btn-vote up';
+                    let downClass = myVote === 'down' ? 'btn-vote down voted' : 'btn-vote down';
 
                     html += `<div class="vote-action-bar">
-                                <div class="vote-group" id="voteArea-${rowIndex}">
-                                    <button class="${upClass}" onclick="castVote(${rowIndex}, 'up', this, '${uniqueId}')"><i class="fa-solid fa-thumbs-up"></i> Hữu ích (${upvotes})</button>
-                                    <button class="${downClass}" onclick="castVote(${rowIndex}, 'down', this, '${uniqueId}')"><i class="fa-solid fa-thumbs-down"></i> Chưa rõ (${downvotes})</button>
+                                <div class="vote-group" id="voteArea-${rowIndex}" data-voted="${myVote}">
+                                    <button type="button" class="${upClass}" onclick="castVote(${rowIndex}, 'up', this)"><i class="fa-solid fa-thumbs-up"></i> Hữu ích (${upvotes})</button>
+                                    <button type="button" class="${downClass}" onclick="castVote(${rowIndex}, 'down', this)"><i class="fa-solid fa-thumbs-down"></i> Chưa rõ (${downvotes})</button>
                                 </div>
                                 <button class="btn-reply-toggle m-0" onclick="$('#replyBox-${rowIndex}').toggleClass('d-none')">
                                     <i class="fa-solid fa-comment-dots"></i> Bình luận / Phản hồi
@@ -1260,36 +1245,44 @@ function applyKaTeX(elementId) {
 window.lastQADataString = "";
 
 function silentCheckNewQA() {
+    let activeUser = (typeof currentUser !== 'undefined' && currentUser)
+        ? currentUser
+        : (JSON.parse(localStorage.getItem('currentUser') || 'null'));
+    let reqMssvParam = (activeUser && !activeUser.isGuest && activeUser.mssv)
+        ? "&mssv=" + encodeURIComponent(activeUser.mssv)
+        : "";
+
     $.ajax({ 
-        url: SCRIPT_URL + "?action=getQAData", 
+        url: SCRIPT_URL + "?action=getQAData" + reqMssvParam, 
         method: "GET", 
         dataType: "json", 
         success: function(data) {
             if (!data || data.length === 0) return;
             
             let newDataString = JSON.stringify(data);
-            if (window.lastQADataString === newDataString) return; // Không có gì thay đổi
+            if (window.lastQADataString === newDataString) return;
 
-            // Nếu danh sách mới nhiều hơn danh sách cũ -> Có câu hỏi mới
-            if (data.length > window.thongBaoDataLength) {
-                // Chỉ append câu hỏi mới vào đầu danh sách thay vì xóa trắng
-                loadQAData(); // Nếu có câu hỏi mới hoàn toàn, load lại vẫn ổn
+            if (window.thongBaoDataLength && data.length > window.thongBaoDataLength) {
+                loadQAData();
             } else {
-                // Nếu chỉ là update lượt vote hoặc trả lời: Cập nhật từng dòng
+                let nowMs = Date.now();
                 data.forEach(row => {
                     let rowIndex = row[6];
-                    let upvotes = row[4];
-                    let downvotes = row[5];
-                    let answer = row[3];
+                    let upvotes = parseInt(row[4], 10) || 0;
+                    let downvotes = parseInt(row[5], 10) || 0;
+                    let myVote = String(row[8] || '').trim();
 
-                    // Cập nhật số vote mà không load lại trang
-                    $(`#voteArea-${rowIndex} .up`).html(`<i class="fa-solid fa-thumbs-up"></i> Hữu ích (${upvotes})`);
-                    $(`#voteArea-${rowIndex} .down`).html(`<i class="fa-solid fa-thumbs-down"></i> Chưa rõ (${downvotes})`);
-                    
-                    // Nếu admin vừa trả lời, cập nhật phần nội dung trả lời
-                    if (answer.trim() !== "") {
-                        // Tìm div chứa câu trả lời và thay thế nội dung
-                        // Logic này giúp giữ nguyên trạng thái các ô textarea đang mở
+                    let voteArea = $(`#voteArea-${rowIndex}`);
+                    let lastVotedAt = voteArea.data('lastVotedAt') || 0;
+                    // Tránh nhịp quét cũ ghi đè ngược khi người dùng vừa bấm xong
+                    if (voteArea.length && !voteArea.data('voting') && (nowMs - lastVotedAt > 3500)) {
+                        voteArea.attr('data-voted', myVote);
+                        voteArea.find('.up')
+                            .html(`<i class="fa-solid fa-thumbs-up"></i> Hữu ích (${upvotes})`)
+                            .toggleClass('voted', myVote === 'up');
+                        voteArea.find('.down')
+                            .html(`<i class="fa-solid fa-thumbs-down"></i> Chưa rõ (${downvotes})`)
+                            .toggleClass('voted', myVote === 'down');
                     }
                 });
             }
@@ -1299,6 +1292,114 @@ function silentCheckNewQA() {
     });
 }
 
+function castVote(rowIndex, type, btnElement) {
+    let activeUser = (typeof currentUser !== 'undefined' && currentUser)
+        ? currentUser
+        : (JSON.parse(localStorage.getItem('currentUser') || 'null'));
+
+    if (!activeUser || activeUser.isGuest || !activeUser.mssv || activeUser.mssv === 'Khách') {
+        alert("Vui lòng đăng nhập tài khoản sinh viên để đánh giá!");
+        return;
+    }
+
+    let voteArea = $(`#voteArea-${rowIndex}`);
+    if (voteArea.data('voting')) return;
+
+    let upBtn = voteArea.find('.btn-vote.up');
+    let downBtn = voteArea.find('.btn-vote.down');
+    let clickedBtn = $(btnElement);
+
+    // Đọc trạng thái hiện tại để lưu dự phòng (hoàn tác nếu lỗi mạng)
+    const readCount = (btn) => {
+        let m = btn.text().match(/\((\d+)\)/);
+        return m ? parseInt(m[1], 10) : 0;
+    };
+    let prevUp = readCount(upBtn);
+    let prevDown = readCount(downBtn);
+    let prevVoted = upBtn.hasClass('voted') ? 'up' : (downBtn.hasClass('voted') ? 'down' : '');
+
+    let mode = (prevVoted === type) ? 'undo' : 'vote';
+    let nextUp = prevUp;
+    let nextDown = prevDown;
+    let nextVoted = prevVoted;
+
+    if (mode === 'undo') {
+        nextVoted = '';
+        if (type === 'up') nextUp = Math.max(0, prevUp - 1);
+        else nextDown = Math.max(0, prevDown - 1);
+    } else {
+        nextVoted = type;
+        if (type === 'up') {
+            nextUp = prevUp + 1;
+            if (prevVoted === 'down') nextDown = Math.max(0, prevDown - 1);
+        } else {
+            nextDown = prevDown + 1;
+            if (prevVoted === 'up') nextUp = Math.max(0, prevUp - 1);
+        }
+    }
+
+    const renderVoteBtns = (uCount, dCount, activeType, syncingType) => {
+        let upSpin = syncingType === 'up' ? ' <i class="fa-solid fa-circle-notch fa-spin vote-sync-ico"></i>' : '';
+        let downSpin = syncingType === 'down' ? ' <i class="fa-solid fa-circle-notch fa-spin vote-sync-ico"></i>' : '';
+
+        upBtn.html(`<i class="fa-solid fa-thumbs-up"></i> Hữu ích (${uCount})${upSpin}`)
+             .toggleClass('voted', activeType === 'up')
+             .toggleClass('is-syncing', syncingType === 'up');
+
+        downBtn.html(`<i class="fa-solid fa-thumbs-down"></i> Chưa rõ (${dCount})${downSpin}`)
+               .toggleClass('voted', activeType === 'down')
+               .toggleClass('is-syncing', syncingType === 'down');
+
+        voteArea.attr('data-voted', activeType || '');
+    };
+
+    // 1. HIỂN THỊ PHẢN HỒI & HIỆU ỨNG NẢY NGAY LẬP TỨC (0ms)
+    voteArea.data('voting', true);
+    renderVoteBtns(nextUp, nextDown, nextVoted, type);
+
+    clickedBtn.removeClass('vote-pop');
+    void clickedBtn[0].offsetWidth; // Ép chạy lại animation mỗi lần bấm
+    clickedBtn.addClass('vote-pop');
+
+    upBtn.prop('disabled', true);
+    downBtn.prop('disabled', true);
+
+    // 2. ĐỒNG BỘ XUỐNG GOOGLE SHEET
+    postToGAS({
+        action: "submitVote",
+        rowIndex: rowIndex,
+        type: type,
+        mssv: activeUser.mssv,
+        mode: mode
+    }, function(res) {
+        let data = typeof res === 'string'
+            ? (() => { try { return JSON.parse(res); } catch (e) { return null; } })()
+            : res;
+
+        if (data && data.success) {
+            renderVoteBtns(data.up, data.down, data.userVote || '', '');
+            if (data.alreadyVoted && data.message) {
+                alert(data.message);
+            }
+        } else {
+            // Hoàn tác về trạng thái cũ nếu server từ chối
+            renderVoteBtns(prevUp, prevDown, prevVoted, '');
+            if (data && data.message) alert(data.message);
+            else if (typeof res === 'string' && res.trim() !== '') alert(res);
+        }
+
+        voteArea.data('voting', false);
+        voteArea.data('lastVotedAt', Date.now());
+        upBtn.prop('disabled', false);
+        downBtn.prop('disabled', false);
+    }, function() {
+        renderVoteBtns(prevUp, prevDown, prevVoted, '');
+        alert("Lỗi kết nối máy chủ khi gửi bình chọn!");
+        voteArea.data('voting', false);
+        upBtn.prop('disabled', false);
+        downBtn.prop('disabled', false);
+    });
+}
 function toggleQaTopicOther() {
     let selected = $('#qaTopic').val();
     if (selected === 'Khác') {
