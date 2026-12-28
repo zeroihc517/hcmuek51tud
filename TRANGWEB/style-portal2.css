@@ -1,0 +1,25 @@
+/* ==========================================================================
+   TRANGWEB/style-portal2.css — CSS RIÊNG CHO PORTAL 2 (THANH ĐIỀU HƯỚNG ĐỨNG)
+   ========================================================================== */
+
+/* Huy hiệu số trên nút Thông báo ở Sidebar dọc */
+#navThongBaoAlertBadge {
+    min-width: 20px;
+    text-align: center;
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+    line-height: 1.2;
+}
+
+/* Responsive cho Web 2 (có sidebar 160px trên màn hình >= 992px) */
+@media (max-width: 1199.98px) {
+    #customViewWrapper .nt-quick-btn {
+        padding: 11px 12px;
+        gap: 10px;
+    }
+    #customViewWrapper .nt-quick-icon-wrap {
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+    }
+}
