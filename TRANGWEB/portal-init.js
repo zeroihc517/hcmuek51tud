@@ -211,7 +211,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 loaderEl.style.setProperty('opacity', '0', 'important');
                 setTimeout(() => {
                     loaderEl.style.setProperty('display', 'none', 'important');
+                    if (typeof checkForceChangePasswordOnPortal === 'function') {
+                        checkForceChangePasswordOnPortal();
+                    }
                 }, 300);
+            } else if (typeof checkForceChangePasswordOnPortal === 'function') {
+                checkForceChangePasswordOnPortal();
             }
         }
     }, 1000);

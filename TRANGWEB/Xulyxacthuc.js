@@ -26,7 +26,7 @@ function loginStudent() {
             isAdmin = false;
             localStorage.removeItem('isAdmin');
             localStorage.setItem('lastActiveTime', Date.now().toString());
-
+			markWeakPasswordIfNeeded(pass, response.mssv);
             if (response.isSurveyDone === true) {
                 localStorage.setItem('survey_done_' + response.mssv, 'true');
             } else {
@@ -115,7 +115,9 @@ function loginStudent() {
                     clearInterval(checkLoaded);
                     let authModal = bootstrap.Modal.getInstance(document.getElementById('userAuthModal'));
                     if (authModal) authModal.hide();
-
+					if (isForceChangePasswordActive()) {
+    setTimeout(() => openChangePasswordModal(true), 400);
+}
                     alert("Xin chào, " + response.name + "! Dữ liệu đã sẵn sàng.");
                     btn.html('Đăng nhập ngay').prop('disabled', false);
                 }
@@ -139,24 +141,142 @@ function loginStudent() {
     });
 }
 
+// =========================================================================
+// KIỂM TRA MẬT KHẨU YẾU & ÉP ĐỔI MẬT KHẨU KHI ĐĂNG NHẬP
+// =========================================================================
+const FORCE_CHANGE_PASS_KEY = 'mustChangePassword';
+
+function getWeakPasswordReason(password, mssv = '') {
+    const p = String(password || '').trim();
+    const lower = p.toLowerCase();
+
+    if (p.length < 6) {
+        return "Mật khẩu quá ngắn (tối thiểu 6 ký tự).";
+    }
+
+    // Toàn ký tự giống nhau: 111111, 000000, aaaaaa...
+    if (/^(.)\1+$/.test(p)) {
+        return "Mật khẩu không được gồm toàn ký tự giống nhau.";
+    }
+
+    // Lặp mẫu ngắn: 121212, 123123, abcabc...
+    if (/^(.{1,3})\1+$/.test(lower)) {
+        return "Mật khẩu có mẫu lặp quá dễ đoán (như 123123, 121212...).";
+    }
+
+    // Dãy tăng/giảm liên tiếp trên bàn phím hoặc số: 123456, 12345678, 987654, qwerty...
+    const weakSequences = [
+        '01234567890',
+        '09876543210',
+        'abcdefghijklmnopqrstuvwxyz',
+        'zyxwvutsrqponmlkjihgfedcba',
+        'qwertyuiop',
+        'asdfghjkl',
+        'zxcvbnm'
+    ];
+    if (weakSequences.some(seq => seq.includes(lower))) {
+        return "Mật khẩu đang là dãy số/chữ liên tiếp quá dễ đoán (như 123456, qwerty...).";
+    }
+
+    // Danh sách mật khẩu mặc định / phổ biến
+    const commonWeak = [
+        '123456a', '12345678a', '123456789a', 'abc123', 'abc1234',
+        'qwerty123', 'password', 'password123', 'matkhau', 'matkhau123',
+        'sinhvien', 'hcmue', 'apma', 'admin', 'admin123', 'iloveyou'
+    ];
+    if (commonWeak.includes(lower)) {
+        return "Mật khẩu nằm trong danh sách quá phổ biến, dễ bị đoán ra.";
+    }
+
+    // Trùng với MSSV (có hoặc không có dấu chấm)
+    if (mssv) {
+        const cleanMssv = String(mssv).replace(/\./g, '').toLowerCase();
+        const cleanPass = lower.replace(/\./g, '');
+        if (cleanMssv && (cleanPass === cleanMssv || lower === String(mssv).toLowerCase())) {
+            return "Mật khẩu không được trùng với Mã số sinh viên.";
+        }
+    }
+
+    return null; // Mật khẩu đạt yêu cầu
+}
+
+function markWeakPasswordIfNeeded(password, mssv = '') {
+    const reason = getWeakPasswordReason(password, mssv);
+    if (reason) {
+        localStorage.setItem(FORCE_CHANGE_PASS_KEY, reason);
+        return true;
+    }
+    localStorage.removeItem(FORCE_CHANGE_PASS_KEY);
+    return false;
+}
+
+function isForceChangePasswordActive() {
+    return !!localStorage.getItem(FORCE_CHANGE_PASS_KEY);
+}
+
+function checkForceChangePasswordOnPortal() {
+    if (!isMainPortalPage() || !currentUser) return;
+    const reason = localStorage.getItem(FORCE_CHANGE_PASS_KEY);
+    if (reason) {
+        openChangePasswordModal(true, reason);
+    }
+}
+
 function logoutStudent() {
     localStorage.removeItem('currentUser');
     localStorage.removeItem('isAdmin');
     localStorage.removeItem('lastActiveTime');
+    localStorage.removeItem(FORCE_CHANGE_PASS_KEY);
     currentUser = null;
     isAdmin = false;
     window.location.href = "login.html";
 }
 
-function openChangePasswordModal() {
+function openChangePasswordModal(isForced = false, customReason = '') {
+    const forceMode = isForced || isForceChangePasswordActive();
+    const modalEl = document.getElementById('changePasswordModal');
+    if (!modalEl) return;
+
     $('#txtOldPass').val('');
     $('#txtNewPass').val('');
     $('#txtConfirmPass').val('');
     $('#changePassError').addClass('d-none');
     $('.eye-icon').removeClass('fa-eye-slash').addClass('fa-eye');
     $('#txtOldPass, #txtNewPass, #txtConfirmPass').attr('type', 'password');
-    $('#changePasswordModal').modal('show');
+
+    if (forceMode) {
+        const reason = customReason || localStorage.getItem(FORCE_CHANGE_PASS_KEY) || "Mật khẩu hiện tại của bạn quá đơn giản.";
+        $('#changePassModalTitle').html('<i class="fa-solid fa-shield-exclamation me-2"></i>Bắt buộc đổi mật khẩu');
+        $('#forceChangePassReason').text(reason + " Vui lòng đổi sang mật khẩu mới an toàn hơn để tiếp tục sử dụng web.");
+        $('#forceChangePassAlert').removeClass('d-none');
+        $('#btnCloseChangePassModal').addClass('d-none');
+        $('#btnForceLogoutFromPassModal').removeClass('d-none');
+    } else {
+        $('#changePassModalTitle').html('<i class="fa-solid fa-shield-halved me-2"></i>Đổi mật khẩu');
+        $('#forceChangePassAlert').addClass('d-none');
+        $('#btnCloseChangePassModal').removeClass('d-none');
+        $('#btnForceLogoutFromPassModal').addClass('d-none');
+    }
+
+    // Khởi tạo lại instance Bootstrap 5 để áp dụng đúng cấu hình static/keyboard
+    const existingInstance = bootstrap.Modal.getInstance(modalEl);
+    if (existingInstance) existingInstance.dispose();
+
+    const modalInstance = new bootstrap.Modal(modalEl, {
+        backdrop: forceMode ? 'static' : true,
+        keyboard: !forceMode
+    });
+    modalInstance.show();
+
+    setTimeout(() => $('#txtOldPass').focus(), 350);
 }
+
+// Chốt chặn tuyệt đối: không cho đóng modal khi đang bị ép đổi mật khẩu
+$(document).on('hide.bs.modal', '#changePasswordModal', function(e) {
+    if (isForceChangePasswordActive()) {
+        e.preventDefault();
+    }
+});
 
 function submitChangePassword() {
     let oldPass = $('#txtOldPass').val().trim();
@@ -171,15 +291,35 @@ function submitChangePassword() {
         $('#changePassError').removeClass('d-none').text("Mật khẩu mới và Nhập lại mật khẩu không khớp!");
         return;
     }
+    if (newPass === oldPass) {
+        $('#changePassError').removeClass('d-none').text("Mật khẩu mới phải khác mật khẩu cũ!");
+        return;
+    }
 
+    // Không cho sinh viên đổi từ 123 sang 1234 hay 123456
+    const weakReason = getWeakPasswordReason(newPass, currentUser ? currentUser.mssv : '');
+    if (weakReason) {
+        $('#changePassError').removeClass('d-none').text(weakReason);
+        return;
+    }
+
+    $('#changePassError').addClass('d-none');
     let btn = $('#btnConfirmChangePass');
     btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...').prop('disabled', true);
+
     postToGAS({ action: "changePassword", mssv: currentUser.mssv, oldPassword: oldPass, newPassword: newPass }, function(res) {
-        if (res.includes("thành công")) {
-            alert(res);
-            $('#changePasswordModal').modal('hide');
+        const resText = String(res || '');
+        if (resText.toLowerCase().includes("thành công")) {
+            // Xóa cờ TRƯỚC khi đóng modal để chốt chặn hide.bs.modal cho phép đóng
+            localStorage.removeItem(FORCE_CHANGE_PASS_KEY);
+
+            const modalEl = document.getElementById('changePasswordModal');
+            const modalInstance = bootstrap.Modal.getInstance(modalEl);
+            if (modalInstance) modalInstance.hide();
+
+            alert(resText);
         } else {
-            $('#changePassError').removeClass('d-none').text(res);
+            $('#changePassError').removeClass('d-none').text(resText);
         }
         btn.html('Đổi mật khẩu').prop('disabled', false);
     }, function() {
@@ -385,6 +525,7 @@ function autoLogoutStudent(isSilent = false) {
         localStorage.removeItem('currentUser');
         localStorage.removeItem('isAdmin');
         localStorage.removeItem('lastActiveTime');
+		localStorage.removeItem(FORCE_CHANGE_PASS_KEY);
         currentUser = null;
         isAdmin = false;
 

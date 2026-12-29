@@ -3081,36 +3081,51 @@
   
     
 <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-                <div class="modal-header text-white" style="background-color: #0f4c81; border-top-left-radius: 20px; border-top-right-radius: 20px;">
-                    <h6 class="modal-title m-0 fw-bold text-center w-100 text-uppercase"><i class="fa-solid fa-shield-halved me-2"></i>Đổi mật khẩu</h6>
-                    <button type="button" class="btn-close btn-close-white position-absolute end-0 me-3" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4 p-md-5">
-                    <div class="form-floating form-floating-custom mb-4 position-relative">
-                        <input type="password" id="txtOldPass" class="form-control" placeholder="Mật khẩu cũ">
-                        <label for="txtOldPass">Mật khẩu cũ</label>
-                        <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('txtOldPass', this)"></i>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header text-white" style="background-color: #0f4c81; border-top-left-radius: 20px; border-top-right-radius: 20px;">
+                <h6 class="modal-title m-0 fw-bold text-center w-100 text-uppercase" id="changePassModalTitle">
+                    <i class="fa-solid fa-shield-halved me-2"></i>Đổi mật khẩu
+                </h6>
+                <button type="button" id="btnCloseChangePassModal" class="btn-close btn-close-white position-absolute end-0 me-3" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 p-md-5">
+                <!-- Cảnh báo chỉ hiện khi mật khẩu đang quá yếu -->
+                <div id="forceChangePassAlert" class="alert alert-danger border-0 d-none mb-4" style="border-radius: 12px; font-size: 13.5px; line-height: 1.5; background-color: #fff1f2; color: #be123c;">
+                    <div class="fw-bold mb-1">
+                        <i class="fa-solid fa-triangle-exclamation me-1"></i> Yêu cầu bảo mật tài khoản
                     </div>
-                    <div class="form-floating form-floating-custom mb-4 position-relative">
-                        <input type="password" id="txtNewPass" class="form-control" placeholder="Mật khẩu mới">
-                        <label for="txtNewPass">Mật khẩu mới</label>
-                        <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('txtNewPass', this)"></i>
+                    <div id="forceChangePassReason">
+                        Mật khẩu hiện tại của bạn quá đơn giản. Vui lòng đổi sang mật khẩu mới (tối thiểu 6 ký tự, không dùng dãy số dễ đoán) để tiếp tục sử dụng web!
                     </div>
-                    <div class="form-floating form-floating-custom mb-3 position-relative">
-                        <input type="password" id="txtConfirmPass" class="form-control" placeholder="Nhập lại mật khẩu mới">
-                        <label for="txtConfirmPass">Nhập lại mật khẩu mới</label>
-                        <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('txtConfirmPass', this)"></i>
-                    </div>
-                    <small class="text-danger d-block d-none mt-2 fw-bold text-center" id="changePassError"></small>
                 </div>
-                <div class="modal-footer border-0 d-flex justify-content-center pb-4">
-                    <button type="button" class="btn text-white fw-bold w-100 mx-3" style="background-color: #0f4c81; border-radius: 50px; height: 50px; font-size: 16px;" onclick="submitChangePassword()" id="btnConfirmChangePass">Đổi mật khẩu</button>
+
+                <div class="form-floating form-floating-custom mb-4 position-relative">
+                    <input type="password" id="txtOldPass" class="form-control" placeholder="Mật khẩu cũ">
+                    <label for="txtOldPass">Mật khẩu cũ</label>
+                    <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('txtOldPass', this)"></i>
                 </div>
+                <div class="form-floating form-floating-custom mb-4 position-relative">
+                    <input type="password" id="txtNewPass" class="form-control" placeholder="Mật khẩu mới">
+                    <label for="txtNewPass">Mật khẩu mới (ít nhất 6 ký tự)</label>
+                    <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('txtNewPass', this)"></i>
+                </div>
+                <div class="form-floating form-floating-custom mb-3 position-relative">
+                    <input type="password" id="txtConfirmPass" class="form-control" placeholder="Nhập lại mật khẩu mới" onkeypress="if(event.key === 'Enter') submitChangePassword()">
+                    <label for="txtConfirmPass">Nhập lại mật khẩu mới</label>
+                    <i class="fa-solid fa-eye eye-icon" onclick="togglePassword('txtConfirmPass', this)"></i>
+                </div>
+                <small class="text-danger d-block d-none mt-2 fw-bold text-center" id="changePassError"></small>
+            </div>
+            <div class="modal-footer border-0 d-flex flex-column justify-content-center gap-2 pb-4 px-4">
+                <button type="button" class="btn text-white fw-bold w-100" style="background-color: #0f4c81; border-radius: 50px; height: 50px; font-size: 16px;" onclick="submitChangePassword()" id="btnConfirmChangePass">Đổi mật khẩu</button>
+                <button type="button" id="btnForceLogoutFromPassModal" class="btn btn-link text-danger fw-bold text-decoration-none d-none" style="font-size: 14px;" onclick="logoutStudent()">
+                    <i class="fa-solid fa-right-from-bracket me-1"></i> Đăng xuất tài khoản khác
+                </button>
             </div>
         </div>
     </div>
+</div>
     
 <!-- MODAL SINH VIÊN ĐĂNG THÔNG BÁO -->
 <div class="modal fade" id="studentAddThongBaoModal" tabindex="-1" aria-hidden="true">
