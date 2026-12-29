@@ -1127,23 +1127,19 @@ $(document).ready(function() {
 
 
         // KHÔI PHỤC ĐÚNG TRẠNG THÁI LỊCH SỬ KHI ĐÓNG BẢNG TÀI LIỆU / ĐỀ THI
+        // KHÔI PHỤC ĐÚNG TRẠNG THÁI LỊCH SỬ KHI ĐÓNG BẢNG TÀI LIỆU / LATEX
         if (typeof window.setDetailedView === 'function') {
-            if (!$('#datLichSection').hasClass('d-none')) {
-                // Nếu đóng khi đang ở trang Kỳ thi / TEMP
-                if (window.currentDatLichMode === 'kythi') {
-                    window.setDetailedView("Kỳ thi");
-                } else {
-                    window.setDetailedView("Tiện ích - TEMP");
-                }
-            } else if (!$('#shareCodeSection').hasClass('d-none')) {
-                // Nếu đóng khi đang ở trang Thảo luận ShareCode
-                if (!$('#shareContentView').hasClass('d-none')) {
-                    window.setDetailedView("Tiện ích - Không gian Code - " + currentShareCategory);
-                } else {
-                    window.setDetailedView("Tiện ích");
-                }
-            } else if (typeof currentSheetName !== 'undefined') {
-                // Mặc định trả về tên môn học
+            if ($('#shareCodeSection').length && !$('#shareCodeSection').hasClass('d-none')) {
+                window.setDetailedView("Tiện ích");
+            } else if ($('#personalFolderSection').length && !$('#personalFolderSection').hasClass('d-none')) {
+                window.setDetailedView("Kho của tôi");
+            } else if ($('#tongHopSection').length && !$('#tongHopSection').hasClass('d-none')) {
+                window.setDetailedView("Tổng hợp Link");
+            } else if ($('#qaSection').length && !$('#qaSection').hasClass('d-none')) {
+                window.setDetailedView("Giải đáp thắc mắc");
+            } else if ($('#tkbSection').length && !$('#tkbSection').hasClass('d-none')) {
+                window.setDetailedView("Thời gian biểu");
+            } else if ($('#courseSection').length && !$('#courseSection').hasClass('d-none') && typeof currentSheetName !== 'undefined' && currentSheetName) {
                 window.setDetailedView(currentSheetName);
             }
         }
