@@ -468,8 +468,7 @@ for (const [groupName, html] of Object.entries(groupHtml)) {
 	
         'Hình học vi phân', 
         'Cấu trúc đại số', 
-    'Năm 1',
-	
+	'Giải trí lập trình'
     ];
 
     // 2. Chỉ khi nào Admin bật "Dành cho bản quản trị" (isAdmin = true) mới load từ Sheet
