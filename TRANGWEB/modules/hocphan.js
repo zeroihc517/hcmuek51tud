@@ -465,10 +465,9 @@ for (const [groupName, html] of Object.entries(groupHtml)) {
       function fetchAndRenderCategories() {
     // 1. Danh sách gõ sẵn (Load tức thì)
     let hardcodedCategories = [ 
-	
+		'Lập trình Python',
         'Hình học vi phân', 
         'Cấu trúc đại số', 
-	'Giải trí lập trình'
     ];
 
     // 2. Chỉ khi nào Admin bật "Dành cho bản quản trị" (isAdmin = true) mới load từ Sheet
