@@ -468,7 +468,6 @@ for (const [groupName, html] of Object.entries(groupHtml)) {
 	
         'Hình học vi phân', 
         'Cấu trúc đại số', 
-        'Cấu trúc dữ liệu', 
     'Năm 1',
 	
     ];
