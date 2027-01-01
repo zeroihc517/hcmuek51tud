@@ -1,7 +1,128 @@
 // =========================================================================
 // TRANGWEB/modules/hocphan.js — DANH MỤC HỌC PHẦN, COURSE HUB, TIẾN ĐỘ & GHI CHÚ BÀI HỌC
 // =========================================================================
+// --- HÀM LỌC PENDING (CỘT A & CỘT E) & MỤC TIÊU DÙNG CHUNG ---
+function normalizeCourseCellText(str) {
+    return String(str || '')
+        .replace(/<[^>]*>?/gm, '')
+        .replace(/&nbsp;/gi, ' ')
+        .normalize('NFC')
+        .trim();
+}
 
+function removeVietnameseAccentsCourse(str) {
+    return normalizeCourseCellText(str)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .toLowerCase();
+}
+
+// Kiểm tra PENDING ở Cột A (row[0]) hoặc Cột E (row[4])
+function isCourseRowPending(row) {
+    if (!row) return false;
+    let c1 = removeVietnameseAccentsCourse(row[0]).replace(/[\u200B-\u200D\uFEFF\u00A0\s]+/g, '');
+    let c5 = removeVietnameseAccentsCourse(row[4]).replace(/[\u200B-\u200D\uFEFF\u00A0\s]+/g, '');
+    return c1.includes('pending') || c5.includes('pending');
+}
+// Kiểm tra "Mục tiêu" ở Cột A (row[0]), đầu Cột B (row[1]) hoặc Cột E (row[4])
+function isCourseRowMucTieu(row) {
+    if (!row) return false;
+    let c1NoAcc = removeVietnameseAccentsCourse(row[0]).replace(/[\u200B-\u200D\uFEFF\u00A0\s]+/g, '');
+    let c2NoAcc = removeVietnameseAccentsCourse(row[1]).trim();
+    let c5NoAcc = removeVietnameseAccentsCourse(row[4]).replace(/[\u200B-\u200D\uFEFF\u00A0\s]+/g, '');
+    return c1NoAcc.includes('muctieu')
+        || c5NoAcc.includes('muctieu')
+        || /^(?:\d+[\.\)\-\s]*)?muc\s*tieu\b/i.test(c2NoAcc);
+}
+// Đếm tiến độ học phần cho Trang tổng (loại sạch PENDING ở Cột A/E, nhánh con của Phần/Chương/Bài PENDING và Mục tiêu)
+function countCourseHubProgress(courseData, courseName, mssv) {
+    let totalLessons = 0;
+    let learnedLessons = 0;
+    let isPartPending = false;
+    let isChapterPending = false;
+    let isLessonPending = false;
+
+    courseData.forEach((row, rowIndex) => {
+        if (rowIndex === 0) return;
+        if (!row || row.length === 0 || row.filter(cell => String(cell).trim() !== '').length === 0) return;
+
+        let c1Plain = normalizeCourseCellText(row[0]);
+        let c2Plain = normalizeCourseCellText(row[1]);
+        let c4Plain = normalizeCourseCellText(row[3]);
+
+        let fullRowText = row.map(cell => normalizeCourseCellText(cell)).join(' ').toLowerCase().replace(/\s+/g, ' ');
+        let textToCheck = fullRowText.replace(/\s+/g, '');
+
+        // 1. Bỏ qua dòng thông tin học phần / giảng viên
+        if (/mãhọcphần|họcphần|giảngviênphụtrách|emailgiảngviên/.test(textToCheck)) return;
+
+        let firstCellText = c1Plain.toLowerCase().replace(/\s+/g, '');
+        let c1NoAccent = removeVietnameseAccentsCourse(c1Plain).replace(/\s+/g, '');
+        let c2NoAccent = removeVietnameseAccentsCourse(c2Plain).trim();
+        let rowPending = isCourseRowPending(row) || /^\[?pending\]?\b/i.test(c2NoAccent);
+
+        // 2. Xử lý Minigame / Đề thi thử (độc lập, không kế thừa cờ PENDING của Chương/Bài)
+        if (/(minigame tuần|minigame hè|minigame số|đề thi thử|đề demo)/i.test(fullRowText)) {
+            if (rowPending || isCourseRowMucTieu(row)) return;
+            let dangMatch = c4Plain.match(/ĐĂNG=((?:\d{2}:\d{2}\s)?\d{2}\/\d{2}\/\d{4})/i);
+            if (dangMatch) {
+                let dp = dangMatch[1].match(/(?:(\d{1,2}):(\d{2}))?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+                if (dp) {
+                    let publishDate = new Date(
+                        parseInt(dp[5], 10),
+                        parseInt(dp[4], 10) - 1,
+                        parseInt(dp[3], 10),
+                        dp[1] ? parseInt(dp[1], 10) : 0,
+                        dp[2] ? parseInt(dp[2], 10) : 0,
+                        0
+                    );
+                    if (publishDate > new Date() && !isAdmin) return;
+                }
+            }
+            totalLessons++;
+            let rawCardName = String(row[1] || row[0] || '').replace(/<[^>]*>?/gm, '').replace(/[^a-zA-Z0-9_]/g, '');
+            let cardKey = rawCardName ? rawCardName : (rowIndex + 1);
+            let cardProg = localStorage.getItem(`prog_${mssv}_${courseName}_${cardKey}`) || 'white';
+            if (cardProg === 'yellow' || cardProg === 'green') learnedLessons++;
+            return;
+        }
+
+        // 3. Dòng tiêu đề phân cấp Phần / Chương / Bài -> lưu trạng thái PENDING cho các dòng con rồi bỏ qua
+        if (/phần/.test(firstCellText)) {
+            isPartPending = rowPending;
+            isChapterPending = false;
+            isLessonPending = false;
+            return;
+        }
+        if (/chủđề|chương/.test(firstCellText)) {
+            isChapterPending = rowPending;
+            isLessonPending = false;
+            return;
+        }
+        if (/bài/.test(firstCellText)) {
+            isLessonPending = rowPending;
+            return;
+        }
+
+        // 4. Bỏ qua mọi bài PENDING (chính nó hoặc nằm trong Phần/Chương/Bài PENDING)
+        if (rowPending || isPartPending || isChapterPending || isLessonPending) return;
+
+// 5. Bỏ qua dòng Mục tiêu (ở Cột A, đầu Cột B hoặc Cột E)
+        if (isCourseRowMucTieu(row)) return;
+
+        // 6. Bài học hợp lệ
+        totalLessons++;
+        let rawLessonName = String(row[1] || row[0] || '').replace(/<[^>]*>?/gm, '').replace(/[^a-zA-Z0-9_]/g, '');
+        let stableKey = rawLessonName ? rawLessonName : (rowIndex + 1);
+        let progVal = localStorage.getItem(`prog_${mssv}_${courseName}_${stableKey}`) || 'white';
+        if (progVal === 'yellow' || progVal === 'green') {
+            learnedLessons++;
+        }
+    });
+
+    return { totalLessons, learnedLessons };
+}
 // 1. Hàm lấy màu nền theo trạng thái tiến độ
 function getProgressColor(val) {
     if (val === 'yellow') return '#fef08a'; // Vàng nhạt (Còn học)
@@ -772,7 +893,9 @@ let isMinigame = /(minigame tuần|minigame hè|minigame số)/i.test(fullRowTex
 let isMockExam = /(đề thi thử|đề demo)/i.test(fullRowText);
 
 if (isMinigame || isMockExam) {
-    let rawColD = String(row[3] || '').trim(); 
+    let isRealAdminCard = currentUser && (currentUser.mssv === "51.01.108.008" || currentUser.mssv === "5101108008");
+    if (isCourseRowPending(row) && !isRealAdminCard) return;
+    let rawColD = String(row[3] || '').trim();
     
     // --- BẮT ĐẦU THÊM MỚI: KIỂM TRA THỜI GIAN ĐĂNG BÀI ĐỐI VỚI ĐỀ THI/MINIGAME ---
     let dangMatch = rawColD.match(/ĐĂNG=((?:\d{2}:\d{2}\s)?\d{2}\/\d{2}\/\d{4})/i);
@@ -917,6 +1040,23 @@ let rawColE = String(row[4] || '').trim();
 }
 
 
+              // KIỂM TRA TRẠNG THÁI CHỜ DUYỆT (PENDING Ở CỘT A HOẶC CỘT E)
+                let isPendingColA = normalizeCourseCellText(row[0]).toLowerCase().includes('pending');
+                let isPendingColE = normalizeCourseCellText(row[4]).toLowerCase().includes('pending');
+                let isPending = isPendingColA || isPendingColE;
+                let isRealAdmin = currentUser && (currentUser.mssv === "51.01.108.008" || currentUser.mssv === "5101108008");
+                let isMyPending = false;
+
+                if (currentUser) {
+                    let pMatch = String(row[1] || '').match(/\[POSTER:(.*?)\|.*?\]/);
+                    if (pMatch && pMatch[1] === currentUser.mssv) isMyPending = true;
+                }
+
+                // Ẩn bài PENDING đối với sinh viên khác (trước khi vẽ thẻ <tr>)
+                if (isPending && !isRealAdmin && !isMyPending) {
+                    return;
+                }
+
                 // 4. Nhận diện trạng thái "Mới" và Phân cấp Chương/Bài
                let isNewRow = false;
     let rowClass = 'grid-row'; let iconPrefix = '';
@@ -1031,21 +1171,6 @@ let rawColE = String(row[4] || '').trim();
 // LOGIC MỚI CHO DANH MỤC HỌC PHẦN
                     let c1 = String(row[0] || '').trim(); // Cột 1: STT
                     let c2 = String(row[1] || '').trim(); // Cột 2: Hình thức / Tên bài học
-// KIỂM TRA TRẠNG THÁI BÀI CHỜ DUYỆT (PENDING)
-let isPending = /^pending$/i.test(c1) || c1.toLowerCase().includes('pending');
-let isRealAdmin = currentUser && (currentUser.mssv === "51.01.108.008" || currentUser.mssv === "5101108008");
-let isMyPending = false;
-
-if (currentUser) {
-    let pMatch = c2.match(/\[POSTER:(.*?)\|.*?\]/);
-    if (pMatch && pMatch[1] === currentUser.mssv) isMyPending = true;
-}
-
-// Ẩn bài pending đối với sinh viên khác
-if (isPending && !isRealAdmin && !isMyPending) {
-    return; 
-}
-
 if (isPending) {
     let myPendingBtns = '';
     if (isMyPending) {
@@ -1055,7 +1180,8 @@ if (isPending) {
             <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 fw-bold" title="Xóa bài chờ duyệt" onclick="deleteStudentCoursePost(${rowIndex + 1})"><i class="fa-solid fa-trash" style="font-size: 11px;"></i></button>
         </div>`;
     }
-    c1 = `<span class="badge bg-warning text-dark shadow-sm"><i class="fa-solid fa-hourglass-half"></i> Chờ duyệt</span>${myPendingBtns}`;
+    let pendingBadgeHtml = `<span class="badge bg-warning text-dark shadow-sm"><i class="fa-solid fa-hourglass-half"></i> Chờ duyệt</span>${myPendingBtns}`;
+    c1 = isPendingColA ? pendingBadgeHtml : (c1 ? `${c1}<br>${pendingBadgeHtml}` : pendingBadgeHtml);
 }
 
 // XỬ LÝ NHẬN DIỆN VÀ RENDER TÊN TÁC GIẢ BÀI ĐĂNG
@@ -1233,17 +1359,16 @@ let noteBtnIcon = hasNote ? '<i class="fa-solid fa-clipboard-check fs-6"></i>' :
 let tdProg = '';
 let tdNote = '';
 
-// Nhận diện hàng Mục tiêu (Cột A hoặc đầu Cột B) để ẩn cột Tiến độ đồng bộ với Trang tổng học phần
-let c1NoAccRow = removeVietnameseAccentsCourse(row[0]).replace(/\s+/g, '');
-let c2NoAccRow = removeVietnameseAccentsCourse(row[1]).trim();
-let isMucTieu = c1NoAccRow.includes('muctieu') || /^(?:\d+[\.\)\-\s]*)?muc\s*tieu\b/i.test(c2NoAccRow);
+// Nhận diện hàng Mục tiêu (Cột A, đầu Cột B hoặc Cột E) để ẩn cột Tiến độ đồng bộ với Trang tổng học phần
+let isMucTieu = isCourseRowMucTieu(row);
 
 if (isPart || isChapter || isLesson) {
     // 1. Hàng "PHẦN / CHƯƠNG / BÀI": Ẩn hoàn toàn cả Tiến độ và Ghi chú
     tdProg = '<td></td>';
     tdNote = '<td></td>';
 
-} else if (isMucTieu || isPending) {
+} else if (isMucTieu || (isPending && !isAdmin && !isRealAdmin)) {
+    // 2. Hàng "MỤC TIÊU" (luôn ẩn) hoặc "PENDING" (ẩn với SV, Admin vẫn hiện ô Tiến độ)
     // 2. Hàng "MỤC TIÊU" hoặc "PENDING": Ẩn Tiến độ, CHỈ HIỆN Ghi chú
     tdProg = '<td></td>';
     tdNote = `<td class="text-center align-middle" style="padding-top: 6px !important; padding-bottom: 6px !important;" onclick="event.stopPropagation();"><button id="btnNote_${stableKey}" class="btn btn-sm ${noteBtnClass} shadow-sm d-inline-flex align-items-center justify-content-center m-0" style="border-radius: 8px; width: 36px; height: 32px; padding: 0;" onclick="openPersonalNoteModal('${currentSheetName}', '${stableKey}')" title="${hasNote ? 'Xem ghi chú' : 'Thêm ghi chú'}">${noteBtnIcon}</button></td>`;
@@ -1367,7 +1492,7 @@ tdTraoDoi = `<td class="text-center align-middle" style="padding-top: 6px !impor
                     while(escapedCells.length < 7) escapedCells.push(''); 
                     
                     // FIX LỖI TẠI ĐÂY: Quét trực tiếp Cột 1 (row[0]) để lấy trạng thái PENDING
-                    let isRowPending = /^pending$/i.test(String(row[0] || '').trim());
+                    let isRowPending = isCourseRowPending(row);
                     let approveBtnHtml = isRowPending ? `<button class="btn btn-sm btn-primary py-1 px-2 fw-bold text-white shadow-sm" onclick="approveCoursePost(${sheetRowIndex})"><i class="fa-solid fa-check-circle me-1"></i>Duyệt</button>` : '';
                     
                     bodyHtml += `<td class="admin-action-col d-none" onclick="event.stopPropagation();"><div class="d-flex flex-wrap gap-1">
@@ -1632,27 +1757,39 @@ $(document).ready(function() {
 });
 
 // Duyệt bài đăng cho Admin
+// Duyệt bài đăng cho Admin (Hỗ trợ PENDING ở cả Cột A và Cột E)
 window.approveCoursePost = function(rowIndex) {
     if (!confirm("Bạn có chắc muốn duyệt và hiển thị bài đăng này?")) return;
     let dataRow = window.currentSubjectData[rowIndex - 1];
     if (!dataRow) return;
-    
+
+    let origCol1 = String(dataRow[0] || '').trim();
+    let origCol5 = String(dataRow[4] || '').trim();
+
+    let hasPendingColA = origCol1.toLowerCase().includes('pending');
+    let hasPendingColE = origCol5.toLowerCase().includes('pending');
+
+    let newCol1 = hasPendingColA ? "NEW" : origCol1;
+    let newCol5 = hasPendingColE
+        ? origCol5.replace(/\[?\s*pending\s*\]?/gi, '').replace(/[\s,;|/\-]+/g, ' ').trim()
+        : origCol5;
+
     postToGAS({
         action: "editSheetRow",
         sheetName: currentSheetName,
         rowIndex: rowIndex,
-        col1: "NEW", // Xóa trạng thái PENDING
+        col1: newCol1,
         col2: dataRow[1] || '',
         col3: dataRow[2] || '',
         col4: dataRow[3] || '',
-        col5: dataRow[4] || '',
+        col5: newCol5,
         col6: dataRow[5] || '',
         col7: dataRow[6] || ''
     }, res => {
         alert("Duyệt bài thành công!");
         refreshCurrentCourseData();
-    }, err => { 
-        alert("Lỗi kết nối máy chủ!"); 
+    }, err => {
+        alert("Lỗi kết nối máy chủ!");
     });
 };
 
@@ -1717,79 +1854,7 @@ window.openCourseHubView = function(element) {
 
     renderCourseHubCards();
 };
-// Chuẩn hóa text (bỏ thẻ HTML, khoảng trắng thừa, chuẩn NFC)
-function normalizeCourseCellText(str) {
-    return String(str || '')
-        .replace(/<[^>]*>?/gm, '')
-        .replace(/&nbsp;/gi, ' ')
-        .normalize('NFC')
-        .trim();
-}
 
-function removeVietnameseAccentsCourse(str) {
-    return normalizeCourseCellText(str)
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/gi, 'd')
-        .toLowerCase();
-}
-
-// Kiểm tra 1 dòng trong sheet có phải là bài học được tính vào "Đã học X/Y" không
-function isCountableCourseLessonRow(row, rowIndex) {
-    if (rowIndex === 0) return false;
-    if (!row || row.length === 0 || row.filter(cell => String(cell).trim() !== '').length === 0) return false;
-
-    let c1Plain = normalizeCourseCellText(row[0]);
-    let c2Plain = normalizeCourseCellText(row[1]);
-    let c4Plain = normalizeCourseCellText(row[3]);
-
-    let fullRowText = row.map(cell => normalizeCourseCellText(cell)).join(' ').toLowerCase().replace(/\s+/g, ' ');
-    let textToCheck = fullRowText.replace(/\s+/g, '');
-
-    // 1. Bỏ qua dòng thông tin học phần / giảng viên
-    if (/mãhọcphần|họcphần|giảngviênphụtrách|emailgiảngviên/.test(textToCheck)) return false;
-
-    let firstCellText = c1Plain.toLowerCase().replace(/\s+/g, '');
-    let c1NoAccent = removeVietnameseAccentsCourse(c1Plain).replace(/\s+/g, '');
-    let c2NoAccent = removeVietnameseAccentsCourse(c2Plain).trim();
-
-    // 2. Bỏ qua bài đang chờ duyệt (PENDING)
-    let isPending = c1NoAccent.includes('pending') || /^\[?pending\]?\b/i.test(c2NoAccent);
-    if (isPending) return false;
-
-    // 3. Bỏ qua các dòng tiêu đề phân cấp (Phần, Chương/Chủ đề, Bài)
-    let isPart = /phần/.test(firstCellText);
-    let isChapter = /chủđề|chương/.test(firstCellText);
-    let isLesson = /bài/.test(firstCellText);
-    if (isPart || isChapter || isLesson) return false;
-
-    // 4. Bỏ qua dòng Mục tiêu (ở Cột A hoặc đầu Cột B, tránh loại nhầm "Hàm mục tiêu")
-    let isMucTieu = c1NoAccent.includes('muctieu') || /^(?:\d+[\.\)\-\s]*)?muc\s*tieu\b/i.test(c2NoAccent);
-    if (isMucTieu) return false;
-
-    // 5. Bỏ qua Minigame / Đề thi thử hẹn giờ chưa tới ngày ĐĂNG (đối với sinh viên)
-    let isMinigame = /(minigame tuần|minigame hè|minigame số)/i.test(fullRowText);
-    let isMockExam = /(đề thi thử|đề demo)/i.test(fullRowText);
-    if (isMinigame || isMockExam) {
-        let dangMatch = c4Plain.match(/ĐĂNG=((?:\d{2}:\d{2}\s)?\d{2}\/\d{2}\/\d{4})/i);
-        if (dangMatch) {
-            let dp = dangMatch[1].match(/(?:(\d{1,2}):(\d{2}))?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-            if (dp) {
-                let publishDate = new Date(
-                    parseInt(dp[5], 10),
-                    parseInt(dp[4], 10) - 1,
-                    parseInt(dp[3], 10),
-                    dp[1] ? parseInt(dp[1], 10) : 0,
-                    dp[2] ? parseInt(dp[2], 10) : 0,
-                    0
-                );
-                if (publishDate > new Date() && !isAdmin) return false;
-            }
-        }
-    }
-
-    return true;
-}
 // 4. Hàm vẽ các Khung Học Phần (Chia theo từng nhóm Học kỳ) có Tính toán Tiến độ %
 window.renderCourseHubCards = function() {
     let container = $('#courseHubCardsContainer');
@@ -1861,24 +1926,10 @@ window.renderCourseHubCards = function() {
             let courseData = (window.boNhoDemHocPhan && window.boNhoDemHocPhan[courseName]) ? window.boNhoDemHocPhan[courseName] : null;
             
             if (courseData && Array.isArray(courseData)) {
-                let totalLessons = 0;
-                let learnedLessons = 0;
                 let mssv = (currentUser && currentUser.mssv) ? currentUser.mssv : 'guest';
-
-                courseData.forEach((row, rowIndex) => {
-                    if (!isCountableCourseLessonRow(row, rowIndex)) return;
-
-                    totalLessons++;
-
-                    let rawLessonName = String(row[1] || row[0] || '').replace(/<[^>]*>?/gm, '').replace(/[^a-zA-Z0-9_]/g, '');
-                    let stableKey = rawLessonName ? rawLessonName : (rowIndex + 1);
-
-                    let progVal = localStorage.getItem(`prog_${mssv}_${courseName}_${stableKey}`) || 'white';
-                    // Tính gộp "Còn học" (yellow) và "Đã xong" (green) đều là đã học
-                    if (progVal === 'yellow' || progVal === 'green') {
-                        learnedLessons++;
-                    }
-                });
+                let stats = countCourseHubProgress(courseData, courseName, mssv);
+                let totalLessons = stats.totalLessons;
+                let learnedLessons = stats.learnedLessons;
 
                 let percent = totalLessons > 0 ? Math.round((learnedLessons / totalLessons) * 100) : 0;
                 progressHtml = `
@@ -2082,8 +2133,9 @@ function populateStuCoursePositions() {
     let data = window.currentSubjectData || [];
     let html = `<option value="1">📌 Đầu danh sách học phần</option>`;
 
-    data.forEach((row, idx) => {
+   data.forEach((row, idx) => {
         if (idx === 0) return;
+        if (isCourseRowPending(row) && !isAdmin) return;
         let c1 = String(row[0] || '').trim();
         let c2 = String(row[1] || '').replace(/<[^>]*>?/gm, '').replace(/\[POSTER:.*?\]/g, '').trim();
         let c1Clean = c1.toLowerCase().replace(/\s+/g, '');
