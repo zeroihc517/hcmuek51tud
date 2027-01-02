@@ -107,6 +107,7 @@ function doPost(e) {
     payload.base64Data, payload.mimeType, payload.fileName
   );
   break;
+  case "postToGoogleClassroom": result = postToGoogleClassroom(payload); break;
   case "deleteQA": result = deleteQA(payload.rowIndex, payload.mssv); break;
       case "editQAQuestion": result = editQAQuestion(payload.rowIndex, payload.mssv, payload.question); break;
       case "uploadQAFile": result = uploadQAFile(payload.mssv, payload.base64Data, payload.mimeType, payload.fileName); break;
@@ -4507,4 +4508,69 @@ function deleteStudentCoursePost(sheetName, rowIndex, mssv) {
   } catch (err) {
     return { success: false, message: "Lỗi máy chủ: " + err.toString() };
   }
+}
+function postToGoogleClassroom(payload) {
+  try {
+    var cleanMssv = String(payload.mssv || "").replace(/\./g, "").trim();
+    var isAdminOk = (typeof isAdminMssvGAS_ === "function")
+      ? isAdminMssvGAS_(payload.mssv)
+      : (cleanMssv === "5101108008");
+
+    if (!isAdminOk) {
+      return JSON.stringify({ success: false, message: "Bạn không có quyền gửi thông báo lên Google Classroom!" });
+    }
+
+    if (typeof Classroom === "undefined" || !Classroom.Courses || !Classroom.Courses.Announcements) {
+      return JSON.stringify({
+        success: false,
+        message: "Chưa bật Google Classroom API trong Apps Script (vào Dịch vụ '+' -> thêm Google Classroom API rồi Deploy lại)."
+      });
+    }
+
+    var courseId = String(payload.courseId || "824266474941").trim();
+    var text = String(payload.text || "").trim();
+    var state = (String(payload.state || "PUBLISHED").toUpperCase() === "DRAFT") ? "DRAFT" : "PUBLISHED";
+
+    if (!text) {
+      return JSON.stringify({ success: false, message: "Nội dung thông báo đang trống!" });
+    }
+
+    var announcement = {
+      text: text,
+      state: state
+    };
+
+    var links = Array.isArray(payload.links) ? payload.links : [];
+    var materials = [];
+    for (var i = 0; i < links.length; i++) {
+      var u = String(links[i] || "").trim();
+      if (/^https?:\/\//i.test(u)) {
+        materials.push({ link: { url: u } });
+      }
+    }
+    if (materials.length > 0) {
+      announcement.materials = materials;
+    }
+
+    var created = Classroom.Courses.Announcements.create(announcement, courseId);
+
+    return JSON.stringify({
+      success: true,
+      message: state === "DRAFT"
+        ? "Đã lưu thành bản nháp trên Google Classroom!"
+        : "Đã đăng thông báo công khai lên Google Classroom thành công!",
+      id: created.id || "",
+      alternateLink: created.alternateLink || ""
+    });
+  } catch (e) {
+    var errText = e && e.message ? e.message : String(e);
+    if (errText.indexOf("PERMISSION_DENIED") !== -1 || errText.indexOf("403") !== -1) {
+      errText = "Tài khoản chạy Apps Script chưa có quyền Giáo viên trong lớp Classroom này (lỗi 403).";
+    }
+    return JSON.stringify({ success: false, message: "Lỗi Google Classroom API: " + errText });
+  }
+}
+function testClassroomPermission() {
+  var course = Classroom.Courses.get("824266474941");
+  Logger.log("Kết nối thành công tới lớp: " + course.name);
 }
