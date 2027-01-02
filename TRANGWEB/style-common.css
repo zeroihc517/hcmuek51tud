@@ -9538,3 +9538,68 @@ body.dark-mode .qa-btn-attach-mini:hover {
     background: #0284c7;
     color: #ffffff;
 }
+/* ==========================================================================
+   CHI TIẾT THÔNG BÁO — NÚT GỬI GOOGLE CLASSROOM & BÌNH LUẬN THÔNG BÁO ADMIN
+   ========================================================================== */
+#customViewWrapper .nt-btn-classroom {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #86efac;
+    background: #137333;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+#customViewWrapper .nt-btn-classroom:hover {
+    background: #0d5b28;
+    border-color: #ffffff;
+    transform: translateY(-1px);
+}
+
+#customViewWrapper .nt-comment-composer.is-admin-notice {
+    background: #fff5f6 !important;
+    border-color: #fda4af !important;
+    border-left: 4px solid #e11d48 !important;
+}
+
+.tb-comment-wrap {
+    border-left: 3px solid #cbd5e1;
+    padding-left: 15px;
+    margin-left: 4px;
+}
+.tb-comment-wrap.tb-admin-notice-active {
+    border-left: 4px solid #e11d48;
+    background: #fff9fa;
+    padding: 12px 14px 12px 15px;
+    border-radius: 12px;
+    border-top: 1px solid #fecdd3;
+    border-right: 1px solid #fecdd3;
+    border-bottom: 1px solid #fecdd3;
+    margin-left: 0;
+}
+.tb-comment-wrap.tb-admin-notice-active .tb-comment-bubble {
+    border-color: #fecdd3 !important;
+}
+.tb-comment-wrap.tb-admin-notice-past {
+    border-left: 4px solid #0f4c81;
+}
+
+body.dark-mode #customViewWrapper .nt-comment-composer.is-admin-notice {
+    background: #2b131b !important;
+    border-color: #be123c !important;
+}
+body.dark-mode .tb-comment-wrap.tb-admin-notice-active {
+    background: rgba(225, 29, 72, 0.14);
+    border-color: #881337;
+    border-left-color: #f43f5e;
+}
+body.dark-mode .tb-comment-wrap .tb-comment-bubble {
+    background: #131c30 !important;
+    border-color: #1e293b !important;
+    color: #f1f5f9 !important;
+}
