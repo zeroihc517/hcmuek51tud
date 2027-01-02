@@ -1119,7 +1119,44 @@ window.renderThongBaoSheet = function(data) {
         
 
     let urlParamsTemp = new URLSearchParams(window.location.search);
-    let hideMainClass = ((currentUser && currentUser.isGuest) || urlParamsTemp.get('tb')) ? 'd-none' : '';
+    let isGuestUser = !!(window.__isGuestSingleNoticeMode || !currentUser || currentUser.isGuest);
+
+    if (isGuestUser) {
+        let urlTb = (urlParamsTemp.get('tb') || '').trim().toUpperCase();
+        let foundIndex = -1;
+        for (let i = 0; i < detailData.length; i++) {
+            if (detailData[i] && detailData[i].tbCode && detailData[i].tbCode.toUpperCase() === urlTb) {
+                foundIndex = i;
+                break;
+            }
+        }
+
+        if (foundIndex === -1) {
+            alert("Liên kết thông báo không tồn tại hoặc chỉ dành cho sinh viên đã đăng nhập!");
+            window.location.replace("login.html");
+            return;
+        }
+
+        let singleData = {};
+        singleData[foundIndex] = detailData[foundIndex];
+        window.thongBaoData = singleData;
+
+        let guestViewHtml = `
+        <div class="row g-3 mt-1 mb-4">
+            <div class="col-12 d-none" id="tbMainView"></div>
+            <div class="col-12">${detailHtml}</div>
+        </div>`;
+
+        if ($('#customViewWrapper').length === 0) {
+            $('#tableWrapper').before('<div id="customViewWrapper" class="w-100"></div>');
+        }
+        $('#customViewWrapper').html(guestViewHtml).removeClass('d-none');
+        $('#loadingStatus').addClass('d-none');
+
+        setTimeout(() => viewThongBaoDetail(foundIndex), 30);
+        return;
+    }
+	let hideMainClass = urlParamsTemp.get('tb') ? 'd-none' : '';
 
     let customViewHtml = `
     <div class="row g-3 mt-1 mb-4">
@@ -1149,7 +1186,7 @@ window.renderThongBaoSheet = function(data) {
         `);
     }
 
-  if (typeof window.adminShowHidden === 'undefined') window.adminShowHidden = false;
+    if (typeof window.adminShowHidden === 'undefined') window.adminShowHidden = false;
     updateNoticeTabCounts();
     renderThongBaoPage('HocThuat', 1);
     renderThongBaoPage('RenLuyen', 1);

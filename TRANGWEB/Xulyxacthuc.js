@@ -449,12 +449,18 @@ function isMainPortalPage() {
     return path.includes("portal") || document.querySelector(".app-container") !== null;
 }
 
+function isGuestSingleNoticeAllowed() {
+    const p = new URLSearchParams(window.location.search);
+    const hasOnlyTb = !!((p.get('tb') || '').trim() && !p.get('view') && !p.get('course') && !p.get('category'));
+    return hasOnlyTb && (!!window.__isGuestSingleNoticeMode || !safeGetCurrentUser());
+}
+
 function safeGetCurrentUser() {
     const raw = localStorage.getItem('currentUser');
     if (!raw) return null;
     try {
         const parsed = JSON.parse(raw);
-        return (parsed && parsed.mssv) ? parsed : null;
+        return (parsed && parsed.mssv && !parsed.isGuest) ? parsed : null;
     } catch (e) {
         localStorage.removeItem('currentUser');
         return null;
@@ -470,11 +476,19 @@ function redirectToLoginSafe() {
     }
 }
 
-
-
 // Chốt an toàn: không bao giờ để lộ nền xám trống trên portal
 function ensurePortalVisible() {
     if (!isMainPortalPage()) return;
+
+    // Cho phép chế độ Khách xem 1 thông báo cụ thể mà không đá về login
+    if (isGuestSingleNoticeAllowed()) {
+        const appEl = document.querySelector('.app-container');
+        if (appEl && window.getComputedStyle(appEl).display === 'none') {
+            $('.app-container').css('display', '');
+            $('#globalScreenLoader').fadeOut(200);
+        }
+        return;
+    }
 
     currentUser = safeGetCurrentUser();
     if (!currentUser) {
@@ -499,6 +513,12 @@ function ensurePortalVisible() {
 function checkSessionExpiryOnLoad() {
     if (!isMainPortalPage()) return;
 
+    // Bỏ qua kiểm tra phiên cho Khách đang xem link ?tb=...
+    if (isGuestSingleNoticeAllowed()) {
+        window.__isGuestSingleNoticeMode = true;
+        return;
+    }
+
     currentUser = safeGetCurrentUser();
     if (!currentUser) {
         window.location.replace("login.html");
@@ -515,8 +535,8 @@ function checkSessionExpiryOnLoad() {
 
 function autoLogoutStudent(isSilent = false) {
     if (!isMainPortalPage()) return;
+    if (isGuestSingleNoticeAllowed()) return;
 
-    // Nếu tab đang ẩn ở nền thì chuyển thẳng về login, không chờ toast 1.5 giây
     if (document.visibilityState !== 'visible') {
         isSilent = true;
     }
@@ -525,7 +545,7 @@ function autoLogoutStudent(isSilent = false) {
         localStorage.removeItem('currentUser');
         localStorage.removeItem('isAdmin');
         localStorage.removeItem('lastActiveTime');
-		localStorage.removeItem(FORCE_CHANGE_PASS_KEY);
+        localStorage.removeItem(FORCE_CHANGE_PASS_KEY);
         currentUser = null;
         isAdmin = false;
 
@@ -552,12 +572,12 @@ function autoLogoutStudent(isSilent = false) {
         redirectToLoginSafe();
     }
 }
+
 function resetInactivityTimer(forceWrite = false) {
-    if (!isMainPortalPage() || !currentUser) return;
+    if (!isMainPortalPage() || !currentUser || currentUser.isGuest || window.__isGuestSingleNoticeMode) return;
 
     const now = Date.now();
 
-    // Chặn lỗi: máy ngủ dậy / quay lại cửa sổ vừa nhích chuột đã bị reset ngược thời gian
     if (!forceWrite) {
         const lastActive = parseInt(localStorage.getItem('lastActiveTime') || '0', 10);
         if (lastActive && (now - lastActive > IDLE_TIMEOUT_MS)) {
@@ -576,7 +596,7 @@ function resetInactivityTimer(forceWrite = false) {
 }
 
 function initInactivityTracker() {
-    if (!isMainPortalPage()) return;
+    if (!isMainPortalPage() || isGuestSingleNoticeAllowed()) return;
 
     const userEvents = ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll', 'wheel'];
     userEvents.forEach(event => {

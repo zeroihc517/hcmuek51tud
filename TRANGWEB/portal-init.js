@@ -6,22 +6,36 @@
 // 1. KIỂM TRA PHIÊN ĐĂNG NHẬP (IDLE TIMEOUT 3 TIẾNG)
 (function () {
     const IDLE_TIMEOUT_MS = 10800000; // 3 tiếng
+    const params = new URLSearchParams(window.location.search);
+    const tbParam = (params.get('tb') || '').trim();
+    const hasOtherRoute = !!(params.get('view') || params.get('course') || params.get('category'));
+    const isGuestTbRoute = !!tbParam && !hasOtherRoute;
+
+    let isValidSession = false;
     try {
         const raw = localStorage.getItem('currentUser');
         const user = raw ? JSON.parse(raw) : null;
         const lastActive = parseInt(localStorage.getItem('lastActiveTime') || '0', 10);
 
-        if (!user || !user.mssv || !lastActive || isNaN(lastActive) || (Date.now() - lastActive > IDLE_TIMEOUT_MS)) {
-            localStorage.removeItem('currentUser');
-            localStorage.removeItem('isAdmin');
-            localStorage.removeItem('lastActiveTime');
-            window.location.replace("login.html");
+        if (user && user.mssv && !user.isGuest && lastActive && !isNaN(lastActive) && (Date.now() - lastActive <= IDLE_TIMEOUT_MS)) {
+            isValidSession = true;
         }
     } catch (e) {
+        isValidSession = false;
+    }
+
+    if (!isValidSession) {
         localStorage.removeItem('currentUser');
         localStorage.removeItem('isAdmin');
         localStorage.removeItem('lastActiveTime');
-        window.location.replace("login.html");
+
+        if (isGuestTbRoute) {
+            // Cho phép chế độ Khách đi qua đối với link 1 bài thông báo cụ thể
+            window.__isGuestSingleNoticeMode = true;
+        } else {
+            // Chặn tất cả trang khác, kể cả trang Thông báo tổng
+            window.location.replace("login.html");
+        }
     }
 })();
 
@@ -82,9 +96,10 @@ async function initSystemUrlRouter() {
     let tbParam = urlParams.get('tb');
 
     // KIỂM TRA QUYỀN KHÁCH NGAY TỪ ĐẦU
-    if (typeof currentUser !== 'undefined' && currentUser && currentUser.isGuest) {
-        if (!tbParam || viewParam || courseParam) {
-            window.location.href = 'login.html';
+    let isGuestUser = !!(window.__isGuestSingleNoticeMode || (typeof currentUser !== 'undefined' && currentUser && currentUser.isGuest));
+    if (isGuestUser) {
+        if (!tbParam || viewParam || courseParam || categoryParam) {
+            window.location.replace('login.html');
             return;
         }
     }
@@ -100,17 +115,20 @@ async function initSystemUrlRouter() {
 
         for (let key in tbData) {
             if (tbData[key] && tbData[key].tbCode && tbData[key].tbCode.toUpperCase() === cleanTbParam) {
-                setTimeout(() => viewThongBaoDetail(key), 50);
+                setTimeout(() => {
+                    if ($('#tbDetailContainer').hasClass('d-none')) {
+                        viewThongBaoDetail(key);
+                    }
+                }, 50);
                 isFound = true;
                 break;
             }
         }
 
         if (!isFound) {
-            if (typeof currentUser !== 'undefined' && currentUser && currentUser.isGuest) {
+            if (isGuestUser) {
                 alert("Liên kết thông báo không tồn tại hoặc bạn không có quyền xem!");
-                resetUrlToDefault();
-                location.reload();
+                window.location.replace('login.html');
             } else {
                 alert("Liên kết thông báo không tồn tại hoặc đã bị xóa!");
                 resetUrlToDefault();
@@ -171,6 +189,13 @@ async function initSystemUrlRouter() {
 
 window.addEventListener('popstate', function () {
     let urlParams = new URLSearchParams(window.location.search);
+    let isGuestUser = !!(window.__isGuestSingleNoticeMode || (typeof currentUser !== 'undefined' && currentUser && currentUser.isGuest));
+    if (isGuestUser) {
+        if (!urlParams.get('tb') || urlParams.get('view') || urlParams.get('course') || urlParams.get('category')) {
+            window.location.replace('login.html');
+            return;
+        }
+    }
     if (!urlParams.get('tb') && $('#tbDetailContainer').length && !$('#tbDetailContainer').hasClass('d-none')) {
         $('#tbDetailContainer').addClass('d-none');
         $('#tbMainView').removeClass('d-none');
@@ -178,7 +203,6 @@ window.addEventListener('popstate', function () {
         initSystemUrlRouter();
     }
 });
-
 $(document).ready(function () {
     initSystemUrlRouter();
 });

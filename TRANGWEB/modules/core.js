@@ -404,6 +404,24 @@ if (allowedRenLuyen.includes(userObj.mssv)) {
 
 function initGlobalApp() {
     $('.app-container, .mobile-header').css('display', '');
+	// CHẾ ĐỘ KHÁCH: CHỈ XEM ĐÚNG 1 BÀI THÔNG BÁO CỤ THỂ (?tb=...)
+    if (window.__isGuestSingleNoticeMode || !currentUser || currentUser.isGuest) {
+        let urlParamsGuest = new URLSearchParams(window.location.search);
+        let hasOnlyTb = !!(
+            (urlParamsGuest.get('tb') || '').trim() &&
+            !urlParamsGuest.get('view') &&
+            !urlParamsGuest.get('course') &&
+            !urlParamsGuest.get('category')
+        );
+        if (!hasOnlyTb) {
+            window.location.replace("login.html");
+            return;
+        }
+        $('body').addClass('guest-single-notice-mode');
+        $('#sidebarMenu, .mobile-header, .fixed-bottom-footer, #courseSection > header.top-header, #adminAddRowArea').addClass('d-none');
+        $('#instructorWrapper, #minigameWrapper, #mockExamWrapper, #groupLinkWrapper, #studentPostWrapper').addClass('d-none');
+        return;
+    }
     setTimeout(pingOnlineStatus, 1000); 
     
     // --- BẮT ĐẦU: PING LIÊN TỤC 30 GIÂY BẤT CHẤP CHUYỂN TAB (WEB WORKER) ---
